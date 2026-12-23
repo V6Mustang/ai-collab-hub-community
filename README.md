@@ -1,6 +1,8 @@
 # AI Collab Hub Community · AI 协作中心
 
-**我自己做着玩的小工具，欢迎大家一起玩！**　— V6Mustang
+**这个项目是我 100% 用 Vibe Coding 做出来的。**　— V6Mustang
+
+我说想法，AI 写代码，我再自己动手试。哪儿用着不顺手，就接着聊、接着改。本来是自己做着玩，欢迎大家一起玩！
 
 我经常在好几个 AI 窗口之间来回复制需求，传完材料又要整理不同意见。于是我做了这个 Windows 本机网页。现在可以让 Codex、Claude 和 Gemini 各自交一份方案，互相挑问题，再把改好的版本交回来。有时我只是打开它，点点右下角的四个小家伙。
 
@@ -44,6 +46,6 @@
 
 ## English
 
-AI Collab Hub Community is a hobby project by V6Mustang. Come play, try it and help improve it! Run a local multi-agent collaboration dashboard on Windows. Compare independent proposals from Codex, Claude and Gemini, share selected images and files, pause for human input, then run cross-review. Claude and Gemini require a separately configured Antigravity bridge. DeepSeek is a visual preview only.
+**I built this project entirely through vibe coding.** — V6Mustang. I made it for fun. Come try it and make it your own! Run a local multi-agent collaboration dashboard on Windows. Compare independent proposals from Codex, Claude and Gemini, share selected images and files, pause for human input, then run cross-review. Claude and Gemini require a separately configured Antigravity bridge. DeepSeek is a visual preview only.
 
 Start with the [English quick start](https://v6mustang.github.io/ai-collab-hub-community/en.html), [agent installation guide](docs/install.md) or [latest release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest). Windows x64 and Node.js 24+ required. No model subscriptions included. MIT covers software and documentation. [Fan artwork](AI协作中心/ARTWORK.md) is separate and non-commercial.

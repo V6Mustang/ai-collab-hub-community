@@ -1,6 +1,6 @@
 # AI Collab Hub Community (AI 协作中心)
 
-> V6Mustang's hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports parallel proposals, cross-review, file handoff, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
+> V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports parallel proposals, cross-review, file handoff, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
 
 ## Official sources
 - [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 协作中心、文件互传、交叉评审、桌宠。
