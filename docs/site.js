@@ -11,16 +11,32 @@
    gemini:['等一下！我发现了一个能让全场举手的问题。','谁说我在玩毛线？我在找故事的线头。'],
    deepseek:['我是鲸。……这碗饭确实是我的。','我在这里负责试吃和预览，还不接任务哦。']
  };
- const speaks=document.querySelector('#hello');
- document.querySelectorAll('.party .buddy').forEach((button,i)=>{
+ const speaks=document.querySelector('#hello'), party=document.querySelector('.party');
+ const buddies=party.querySelectorAll('.buddy');
+ let speaker=buddies[0];
+ function pointToSpeaker(){
+   // The bubble is narrower than the row. Aim at the button, not its moving artwork.
+   const box=speaker.getBoundingClientRect();
+   const x=box.left+box.width/2-speaks.getBoundingClientRect().left-speaks.clientLeft;
+   speaks.style.setProperty('--speaker-x',x+'px');
+ }
+ buddies.forEach((button,i)=>{
    const id=button.dataset.id;
    const svg=id==='deepseek'?window.Whale.draw('meet'):window.PetArt.draw(id,'meet');
    button.querySelector('.pet-art').innerHTML=svg.replace(/href="\/([a-z0-9-]+)\.png"/g,(_,name)=>'href="art/'+({codex:'white-dragon',claude:'claude-amber'}[name]||name)+'.png"');
    let turn=i===0?1:0;
    button.addEventListener('click',()=>{
+     speaker=button;
      speaks.querySelector('b').textContent=['白龙','小克','小星','小鲸'][i];
      speaks.querySelector('span').textContent=lines[id][turn++%2];
+     pointToSpeaker();
      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)window.PetArt.respond(button);
    });
  });
+ pointToSpeaker();
+ if(window.ResizeObserver){
+   const resize=new ResizeObserver(pointToSpeaker);
+   resize.observe(party);
+   resize.observe(speaks);
+ }else window.addEventListener('resize',pointToSpeaker);
 })();

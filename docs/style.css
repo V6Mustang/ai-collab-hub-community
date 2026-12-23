@@ -22,7 +22,7 @@ em{color:var(--green);font-style:normal}.intro p{font-size:18px;max-width:27em;c
 .stage:before{content:"";position:absolute;inset:0;background:radial-gradient(#a799ca55 1px,transparent 1.4px) 0 0/21px 21px;mask-image:linear-gradient(153deg,black,transparent 47%);z-index:-1}
 .stagehead,.stagefoot{color:#716482}.stagefoot{text-align:center;margin-top:24px;font-size:12px;font-weight:400}
 #hello{margin:20px auto 10px;width:94%;min-height:68px;display:flex;gap:10px;align-items:center;position:relative;background:#fffe;border:1px solid #fff;border-radius:20px;padding:15px 20px;box-shadow:0 4px 12px #6953970c;font-size:15px}
-#hello b{flex:none;color:#765493}#hello:after{content:"";position:absolute;bottom:-7px;left:13%;background:#fff;width:14px;height:14px;transform:rotate(45deg)}
+#hello b{flex:none;color:#765493}#hello:after{content:"";position:absolute;bottom:-7px;left:var(--speaker-x,10%);background:#fff;width:14px;height:14px;transform:translateX(-50%) rotate(45deg)}
 .party{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;padding:14px 0 15px;isolation:isolate}
 .party:before{content:"";position:absolute;bottom:0;left:-4px;right:-4px;height:33%;border-radius:33px 33px 24px 24px;background:linear-gradient(#fff,#fbfaff);border:1px solid #fff;box-shadow:0 6px 0 #e4ddef,0 13px 25px #85759322;z-index:-1}
 .party .buddy{display:block;position:relative;background:transparent;border:0;width:100%;padding:0;min-width:0;overflow:visible;cursor:pointer;border-radius:18px}

@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>不会写代码，也能改出自己的小工具 · AI 协作中心</title>
+<title>哪儿用着不顺手？让 AI 帮你改改 · AI 协作中心</title>
 <meta name="description" content="用你自己的 AI 改造开源的 AI 协作中心。给白龙换句台词、做读书会助手，或者写下新点子，复制给 Codex、Cursor 或 Antigravity，先在独立副本里试。">
 <link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/make.html">
 <link rel="icon" href="art/brand.svg"><link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="make.css">
-<script defer src="art/pet-parts.js"></script><script defer src="art/pet-art.js"></script><script defer src="make.js"></script>
+<script defer src="art/pet-parts.js"></script><script defer src="art/pet-art.js"></script><script defer src="make.js?v=chat"></script>
 </head>
 <body>
 <header class="mast"><div class="container bar">
@@ -15,35 +15,35 @@
 <nav aria-label="页面导航"><a href="index.html#install">安装指南</a><a href="credits.html">角色来源</a><a class="repo" href="index.html">返回首页</a></nav></div></header>
 <main class="container">
 <header class="opening">
-<p class="eyebrow"><span class="dot"></span>动手做自己的版本</p>
-<h1>不会写代码，也能改出<em>自己的小工具</em></h1>
-<p>主意归你，动手交给 AI。从这个开源的协作中心出发，先试一个你想要的小改动。</p>
+<p class="eyebrow"><span class="dot"></span>给自己改个顺手的版本</p>
+<h1>哪儿用着不顺手？<em>让 AI 帮你改改</em></h1>
+<p>用软件时，你是不是也想过「这儿要是多一个按钮就好了」？不用会写代码，先把这句话原样告诉 AI。</p>
 </header>
 <noscript><p>打开浏览器的 JavaScript 就能试下面的例子。也可以直接告诉能改文件的 AI，去 GitHub 取一份 V6Mustang/ai-collab-hub-community 的干净副本，按你的想法做一个能点的小样，保留原版。</p></noscript>
 <section class="workshop" aria-labelledby="first">
 <div class="writer">
-<h2 id="first"><span class="num">1</span>你想改点什么？</h2>
+<h2 id="first"><span class="num">1</span>先挑件小事试试</h2>
 <div class="choices" role="group" aria-label="挑个例子或自己写">
 <button type="button" data-idea="dragon" aria-pressed="true">白龙台词</button>
 <button type="button" data-idea="reading" aria-pressed="false">读书会</button>
 <button type="button" data-idea="todos" aria-pressed="false">待办清单</button>
 <button type="button" data-idea="mine" aria-pressed="false"><span aria-hidden="true">＋</span> 自己写</button>
 </div>
-<label for="idea" id="question">点一下白龙，你希望它说什么？</label>
-<textarea id="idea" rows="2" maxlength="80" spellcheck="false">今天也辛苦啦，先喝口水。</textarea>
+<label for="idea" id="question">点一下白龙，你想让它说句什么？</label>
+<textarea id="idea" rows="2" maxlength="80" spellcheck="false">本龙算过了，现在正好歇两分钟，喝口水。</textarea>
 <div class="send">
-<button class="primary" id="copyIdea" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>复制给我的 AI</button>
-<button id="show" type="button" aria-expanded="false" aria-controls="request">看看会复制什么 <span aria-hidden="true">⌄</span></button>
+<button class="primary" id="copyIdea" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>复制这段话</button>
+<button id="show" type="button" aria-expanded="false" aria-controls="request">先看看写了什么 <span aria-hidden="true">⌄</span></button>
 </div>
 <textarea readonly aria-label="将复制给 AI 的完整文字" id="request" rows="7" hidden></textarea>
-<p id="feedback" role="status">只复制文字，不会自动发送、调用模型或改动你的电脑。</p>
+<p id="feedback" role="status">点这里只会复制整段话，不会替你发出去。</p>
 </div>
 <div class="play" data-example="dragon">
-<div class="sample-label"><span aria-hidden="true">✧</span> <span id="sampleTitle">效果预览</span></div>
+<div class="sample-label"><span aria-hidden="true">✧</span> <span id="sampleTitle">在这里试试</span></div>
 <div id="actor">
-<p id="speech" aria-live="polite">今天也辛苦啦，先喝口水。</p>
+<p id="speech" aria-live="polite">本龙算过了，现在正好歇两分钟，喝口水。</p>
 <button class="buddy" data-id="codex" data-mood="idle" id="dragon" type="button" aria-label="点一下白龙"><span class="pet-art"></span></button>
-<span id="tap">点点白龙，试试新台词</span>
+<span id="tap">改几个字，再点点我。</span>
 </div>
 <div class="mock" id="book" hidden>
 <p class="mockTitle">读书会 · 提问卡</p>
@@ -58,16 +58,16 @@
 </section>
 <div class="next">
 <section>
-<h2><span class="num">2</span>把这段话发给你的 AI</h2>
-<p>在电脑上新建一个空文件夹，比如「我的小实验」。用能改文件的 AI 打开它，比如 Codex、Cursor 或 Antigravity。新开一个聊天，把刚才复制的文字粘贴进去，检查后发送。</p>
-<p class="aside">不用先装协作中心。让 AI 只改副本，原版照常用。小样里的成员只会模拟回复，用虚构资料试就好。</p>
+<h2><span class="num">2</span>把这段话发给电脑里的 AI</h2>
+<p>在电脑上建个空文件夹，取名「我的小实验」就行。用能改文件的 AI 打开这个文件夹，比如 Codex、Cursor 或 Antigravity。新开个聊天，把刚复制的那段话粘进去，看一眼再发。</p>
+<p class="aside">不用先装协作中心。我们让 AI 另做一份，原来那份照常用。试用时，里面的回复都是模拟的，随便编个例子就好，别填私人信息。</p>
 </section>
 <section>
-<h2><span class="num">3</span>亲手试试，再跟它聊</h2>
-<p id="tryIt">打开 AI 给的预览，点两次右下角的白龙。两次都说了你写的那句吗？接下来可以这样说。</p>
+<h2><span class="num">3</span>亲手点点看，再接着聊</h2>
+<p id="tryIt">打开 AI 发来的链接，点两次右下角的白龙，看看气泡里是不是你写的那句。还没看清就消失了？回到刚才的聊天里，接着提要求。</p>
 <div class="replies">
-<button type="button" id="again"><span>字再大一点，气泡多留两秒。</span><b>复制</b></button>
-<button type="button" id="stop"><span>先关掉这次预览，保留副本，原版别动。</span><b>复制</b></button>
+<button type="button" id="again"><span>气泡里的字再大一点，多留两秒再收起。</span><b>复制</b></button>
+<button type="button" id="stop"><span>先停掉这次预览，改好的那份帮我留着。</span><b>复制</b></button>
 </div>
 <p id="followStatus" role="status"></p>
 <textarea id="manual" readonly aria-label="请手动复制这一句" rows="2" hidden></textarea>
