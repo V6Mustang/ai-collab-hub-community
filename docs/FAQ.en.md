@@ -1,6 +1,6 @@
 # AI Collab Hub Community · FAQ
 
-[简体中文](https://v6mustang.github.io/ai-collab-hub-community/FAQ.md) · [Home](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [User guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md)
+[简体中文](./FAQ.md) · [Home](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [User guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md)
 
 ## Can I try it without an account?
 
@@ -28,7 +28,7 @@ In smaller windows they move to the top bar. Use the minus button to collapse th
 
 ## Can my AI install it?
 
-Paste the request in the [installation guide](https://v6mustang.github.io/ai-collab-hub-community/install.en.md) into an assistant with terminal access on the target Windows PC. Have it verify the [release details](https://v6mustang.github.io/ai-collab-hub-community/release.json) and use a new directory. A web chat alone generally can’t install local files.
+Paste the request in the [installation guide](./install.en.md) into an assistant with terminal access on the target Windows PC. Have it verify the [release details](https://v6mustang.github.io/ai-collab-hub-community/release.json) and use a new directory. A web chat alone generally can’t install local files.
 
 ## Can I use the hub from another chat?
 
@@ -48,7 +48,7 @@ Check your Codex login and executable, or verify the Antigravity bridge heartbea
 
 ## What if GitHub limits anonymous requests?
 
-Use the installer in the [current guide](https://v6mustang.github.io/ai-collab-hub-community/install.en.md). It can fall back to the verified website release manifest when GitHub explicitly rate-limits the request. If verification still fails, stop and compare the [official release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest). Keep passwords and tokens private.
+Use the installer in the [current guide](./install.en.md). It can fall back to the verified website release manifest when GitHub explicitly rate-limits the request. If verification still fails, stop and compare the [official release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest). Keep passwords and tokens private.
 
 ## A reply failed or was rejected. Now what?
 

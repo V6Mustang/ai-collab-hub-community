@@ -1,6 +1,6 @@
 # AI 协作中心常见问题 · FAQ
 
-[English](https://v6mustang.github.io/ai-collab-hub-community/FAQ.en.md) · [回到首页](https://v6mustang.github.io/ai-collab-hub-community/)
+[English](./FAQ.en.md) · [回到首页](https://v6mustang.github.io/ai-collab-hub-community/)
 
 ## 第一次来，怎样免费试一遍？
 
@@ -24,7 +24,7 @@
 
 ## 怎样让 AI 自动安装和接入？
 
-把 [安装说明](https://v6mustang.github.io/ai-collab-hub-community/install.md) 顶部的文字粘贴到能操作同一台 Windows 电脑的客户端。检查官方 Release 后锁定版本和摘要，安装器不会覆盖已有文件。纯网页聊天通常没有目标电脑的文件和终端权限。另见[版本清单](https://v6mustang.github.io/ai-collab-hub-community/release.json)。
+把 [安装说明](./install.md) 顶部的文字粘贴到能操作同一台 Windows 电脑的客户端。检查官方 Release 后锁定版本和摘要，安装器不会覆盖已有文件。纯网页聊天通常没有目标电脑的文件和终端权限。另见[版本清单](https://v6mustang.github.io/ai-collab-hub-community/release.json)。
 
 ## 小窗口里找不到桌宠怎么办？
 
@@ -48,7 +48,7 @@
 
 ## GitHub 提示匿名请求过多怎么办？
 
-使用[当前安装指南](https://v6mustang.github.io/ai-collab-hub-community/install.md)中的安装器。它只在 GitHub 明确限流时改读已核对的官网发行清单。若校验仍失败，请停止安装并核对[发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest)，不要交出密码或令牌。
+使用[当前安装指南](./install.md)中的安装器。它只在 GitHub 明确限流时改读已核对的官网发行清单。若校验仍失败，请停止安装并核对[发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest)，不要交出密码或令牌。
 
 ## 回复失败或被拒收怎么办？
 
