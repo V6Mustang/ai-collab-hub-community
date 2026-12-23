@@ -69,6 +69,21 @@ async function fixture(t,vision=true){
   return {calls,request,upload,token,options,origin};
 }
 
+test('PNG browser guard is served before panel.js, raw uploads still reject a suffix',async t=>{
+  const {request,upload,calls}=await fixture(t);
+  const html=(await request('/')).body.toString();
+  assert.match(html,/src="\/png-upload\.js".*src="\/panel\.js"/s);
+  assert.equal((await request('/png-upload.js')).code,200);
+  const good=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  const rejected=await upload('frame.png',Buffer.concat([good,Buffer.from('private')]));
+  assert.equal(rejected.code,400);assert.match(rejected.body.error,/IEND.*7 字节/);
+  assert.doesNotMatch(rejected.body.error,/private/);
+  assert.deepEqual((await request('/api/state')).body.files,[]);
+  const clean=await upload('frame.clean.png',good);
+  assert.equal(clean.code,201);
+  assert.deepEqual((await request('/api/files/'+clean.body.id)).body,good);
+  assert.deepEqual(calls,[]);
+});
 test('welcome page shows only connection flags and ships static assets',async t=>{
  const {request,calls}=await fixture(t);
  const flags=await request('/api/onboarding');

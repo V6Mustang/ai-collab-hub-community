@@ -43,7 +43,7 @@ function createRelay({dir,id,bases,onChange}){
   for(const f of resolve(relayIds)){
    signal.throwIfAborted();onStatus('核对工作区原件 · '+f.name);
    const origin=store(f.lead);
-   await origin.verify(f.id);
+   await origin.verify(f.id,{forDispatch:true});
    inputs.push({...f,path:origin.path(f.id)});
   }
   signal.throwIfAborted();

@@ -1,5 +1,9 @@
 'use strict';
+const tPanel=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduce((v,k,i)=>v+(i?String(a[i-1]):'')+k,''));
+
 const $=id=>document.getElementById(id),q=s=>document.querySelectorAll(s),esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const langUI=globalThis.HubLocale;
+const systemText=s=>langUI?.status(s)??s;
 const shapes={
  tune:'M3 7h4m6 0h8M3 17h9m6 0h3M7 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
  plus:'M12 5v14M5 12h14',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',folder:'M3 6V4h7l2 3h9v13H3zM3 10h18',box:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',menu:'M3 6h18M3 12h18M3 18h18',
@@ -16,12 +20,12 @@ const shapes={
 };
 const icon=n=>`<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="${shapes[n]}"/></svg>`;
 q('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
-const ids=['codex','claude','gemini'],names={codex:'Codex',claude:'Claude',gemini:'Gemini',user:'我上传的'};
-const phase={queued:'排队中',running:'进行中',paused:'已暂停',done:'已完成',partial:'部分完成',error:'未完成',stopped:'已停止',interrupted:'已中断'};
+const ids=['codex','claude','gemini'],names={codex:'Codex',claude:'Claude',gemini:'Gemini',user:tPanel('我上传的')};
+const phase={queued:tPanel('排队中'),running:tPanel('进行中'),paused:tPanel('已暂停'),done:tPanel('已完成'),partial:tPanel('部分完成'),error:tPanel('未完成'),stopped:tPanel('已停止'),interrupted:tPanel('已中断')};
 const live=s=>['running','queued','paused'].includes(s);
 const person=(id,cls='')=>`<span class="portrait ${id} ${cls}">${id==='deepseek'?Whale.avatar('profile'):`<img alt="" src="/${id==='gemini'?'gemini-portrait':id}.png">`}</span>`;
-const badge=s=>`<span class="badge ${s}">${phase[s]||'未知'}</span>`;
-const clock=d=>d?new Date(d).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+const badge=s=>`<span class="badge ${s}">${phase[s]||tPanel('未知')}</span>`;
+const clock=d=>d?new Date(d).toLocaleString(langUI?.en?'en-US':'zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'';
 const size=n=>n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).toFixed(1)+' KB':n+' B';
 const btn=(cmd,text,path='',id='',cls='')=>`<button class="${cls}" data-do="${cmd}" data-id="${id}">${path?icon(path):''}${text}</button>`;
 const tiny=(cmd,text,path,id='')=>`<button class="icon" aria-label="${text}" title="${text}" data-id="${id}" data-do="${cmd}">${icon(path)}</button>`;
@@ -31,14 +35,14 @@ let state,task,draft,connected=false,working=false,selection=[],timer=null,synci
 const page=()=>location.hash.slice(1).replace(/^(t-[a-f0-9]{16})\/compare\/f-[a-f0-9]{16}$/,'$1')||'new',isTask=k=>/^t-[a-f0-9]{16}$/.test(k);
 const file=id=>state.files.find(f=>f.id===id);
 function fileTitle(f){
- if(!f)return '文件不可用';
+ if(!f)return tPanel('文件不可用');
  const t=f.taskId&&state.allTasks.find(x=>x.id===f.taskId);
  return t?names[f.owner]+' · '+t.title+'.md':f.name
 }
 function toast(msg){($('modal').open?$('modal'):document.body).append($('toast'));$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
 function showDialog(title,html){$('dtitle').textContent=title;$('dcontent').innerHTML=html;$('modal').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
 function confirmBox(title,msg,label,fn){
- pendingConfirm=fn;showDialog(title,`<p class="expl">${esc(msg)}</p><div class="row end">${btn('close','取消')}${btn('confirm',label,'','','primary')}</div>`)
+ pendingConfirm=fn;showDialog(title,`<p class="expl">${esc(msg)}</p><div class="row end">${btn('close',tPanel('取消'))}${btn('confirm',label,'','','primary')}</div>`)
 }
 async function api(path,payload,upload){
  const headers={'X-AI-Hub-Panel':'2'};const opts={headers,redirect:'error',signal:AbortSignal.timeout(path==='relay'&&['status','finish'].includes(payload?.action)?1200000:30000)};
@@ -47,29 +51,33 @@ async function api(path,payload,upload){
   if(upload){headers['X-AI-Hub-Name']=encodeURIComponent(upload.name);headers['Content-Type']='application/octet-stream';opts.body=upload}
   else{headers['Content-Type']='application/json';opts.body=JSON.stringify(payload)}
  }
- const r=await fetch(path==='rules'?'/api/rules':basePath+path,opts),data=await r.json();if(!r.ok)throw Error(data.error||'操作失败。');return data
+ const r=await fetch(path==='rules'?'/api/rules':basePath+path,opts),data=await r.json();if(!r.ok)throw Error((globalThis.HubLocale?.status(data.error)??data.error)||tPanel('操作失败。'));return data
 }
 function setLive(value){
  window.DeskPets?.sync(state,value);
- connected=value;HarnessUI.header();$('connection').innerHTML=`<i class="dot ${value?'green':''}"></i>${value?'已连接':'正在重连'}`;
- $('warn').hidden=value;$('warn').textContent=value?'':'无法连接 V2 后台，正在重连。请勿重复提交。'
+ connected=value;HarnessUI.header();$('connection').innerHTML=`<i class="dot ${value?'green':''}"></i>${value?tPanel('已连接'):tPanel('正在重连')}`;
+ $('warn').hidden=value;$('warn').textContent=value?'':tPanel('无法连接 V2 后台，正在重连。请勿重复提交。')
 }
 // The first snapshot is a baseline. Never replay old failures on reload or
 // turn provider output into modal markup. Review stages are separate tasks.
 function failureReason(message,status,sessionOnly=false){
  const text=typeof message==='string'?message:'';
- if(status==='interrupted')return '后台中断，投递可能已经生效。';
- if(/回复为空或过长/.test(text))return '没有收到可用正文。回复可能为空或超过长度限制。';
- if(/回复格式、轮次或材料校验/.test(text))return '回复未通过校验。请核对长度、格式、轮次和材料。';
- if(/超长|过长|太长|超出.{0,12}(?:长度|字数|字符)|超过.{0,12}(?:字|字符|长度)|长度.{0,8}(?:超过|上限)/.test(text))return '回复超过长度限制。建议先查找原文，再考虑分段或改用文件交付。';
- if(/超时/.test(text))return '等待回执超时。对方可能仍在处理。';
- if(/未收到|无回复|回复为空|没有回复|没有收到|无有效回复|回复丢失/.test(text))return '未收到有效回复。请先在原会话中检查是否有结果。';
- if(/格式|校验|轮次|不符|异常回执/.test(text))return '回执或材料没有通过校验。请核对格式和任务轮次。';
- if(/生图|原图|图片/.test(text))return '图片投递或原图交付未获确认。请核对原件和工具回执。';
- if(/投递上限|限流|额度/.test(text))return '当前投递受到限制。请先核对频率和可用额度。';
- if(/专用连接|离线|未就绪|未连接/.test(text))return '连接异常，尚未确认投递结果。';
- if(/投递|派发/.test(text))return '派发结果未获确认。请先核对原会话和投递记录。';
- return sessionOnly?'评审未能继续。请检查当前阶段和可用材料。':'任务未完成，暂时无法核实具体原因。'
+ if(status==='interrupted')return tPanel('后台中断，投递可能已经生效。');
+ const chars=/^回复有 (\d{1,6}) 个字符，超过 12000 个字符上限。/.exec(text);
+ if(chars)return tPanel('回复有 ')+chars[1]+tPanel(' 个字符，上限为 12000。原件已保留，未自动重发。');
+ const bytes=/^回复文件有 (\d{1,18}) 字节，超过 160000 字节上限。/.exec(text);
+ if(bytes)return tPanel('回复文件有 ')+bytes[1]+tPanel(' 字节，上限为 160000。原件已保留，未自动重发。');
+ if(/回复为空或过长/.test(text))return tPanel('没有收到可用正文。回复可能为空或超过长度限制。');
+ if(/回复格式、轮次或材料校验/.test(text))return tPanel('回复未通过校验。请核对长度、格式、轮次和材料。');
+ if(/超长|过长|太长|超出.{0,12}(?:长度|字数|字符)|超过.{0,12}(?:字|字符|长度)|长度.{0,8}(?:超过|上限)/.test(text))return tPanel('回复超过长度限制。建议先查找原文，再考虑分段或改用文件交付。');
+ if(/超时/.test(text))return tPanel('等待回执超时。对方可能仍在处理。');
+ if(/未收到|无回复|回复为空|没有回复|没有收到|无有效回复|回复丢失/.test(text))return tPanel('未收到有效回复。请先在原会话中检查是否有结果。');
+ if(/格式|校验|轮次|不符|异常回执/.test(text))return tPanel('回执或材料没有通过校验。请核对格式和任务轮次。');
+ if(/生图|原图|图片/.test(text))return tPanel('图片投递或原图交付未获确认。请核对原件和工具回执。');
+ if(/投递上限|限流|额度/.test(text))return tPanel('当前投递受到限制。请先核对频率和可用额度。');
+ if(/专用连接|离线|未就绪|未连接/.test(text))return tPanel('连接异常，尚未确认投递结果。');
+ if(/投递|派发/.test(text))return tPanel('派发结果未获确认。请先核对原会话和投递记录。');
+ return sessionOnly?tPanel('评审未能继续。请检查当前阶段和可用材料。'):tPanel('任务未完成，暂时无法核实具体原因。')
 }
 function createFailureInbox(blocked,read,present){
  let previous=null,reading=false;
@@ -116,10 +124,10 @@ function createFailureInbox(blocked,read,present){
    for(const [key,item] of batch){
     // A retry, archive or recovery may have arrived while reading details.
     if(pending.get(key)!==item)continue;
-    if(!item.agent){rows.push(item.reason+' 评审进度和回复是否完整保留尚未确认。');continue}
+    if(!item.agent){rows.push(item.reason+tPanel(' 评审进度和回复是否完整保留尚未确认。'));continue}
     const job=detail?.id===id?detail.jobs?.find(j=>j.agent===item.agent):null;
     if(job&&!['error','interrupted'].includes(job.status))continue;
-    const kept=job?.text?.trim()?'任务详情中仍有正文，完整性尚未确认。':'完整回复是否已保留尚未确认。';
+    const kept=job?.text?.trim()?tPanel('任务详情中仍有正文，完整性尚未确认。'):tPanel('完整回复是否已保留尚未确认。');
     rows.push(names[item.agent]+' · '+failureReason(job?.error,item.status)+' '+kept)
    }
    if(rows.length)present(id,review,rows);
@@ -130,10 +138,10 @@ function createFailureInbox(blocked,read,present){
 }
 function showFailure(id,review,rows){
  if(!isTask(id))return;
- showDialog(review?'交叉评审需要处理':'有成员未能完成任务',
+ showDialog(review?tPanel('交叉评审需要处理'):tPanel('有成员未能完成任务'),
   rows.map(line=>'<p class="expl">'+esc(line)+'</p>').join('')+
-  '<p>要现在查看详情吗？请先核对原会话和任务记录。系统不会自动重发，手动重试可能再次消耗额度。</p>'+
-  '<div class="row end">'+btn('close','稍后处理')+btn('inspectFailure','查看详情','',id,'primary')+'</div>')
+  tPanel('<p>要现在查看详情吗？请先核对原会话和任务记录。系统不会自动重发，手动重试可能再次消耗额度。</p>')+
+  '<div class="row end">'+btn('close',tPanel('稍后处理'))+btn('inspectFailure',tPanel('查看详情'),'',id,'primary')+'</div>')
 }
 const failureInbox=createFailureInbox(
  ()=>!connected||working||studioLock||document.hidden||!!document.querySelector('dialog[open]')||window.CanvasBoard?.isOpen(),
@@ -143,9 +151,9 @@ let firstOpen=true;
 function showFirstRun(s){
  if(!firstOpen)return false;
  firstOpen=false;
- if(location.hash||location.search||s.projects.length!==1||s.tasks.length||s.files.length||s.hasClassic)return false;
+ if(location.hash||(location.search&&!/^\?lang=(en|zh)$/.test(location.search))||s.projects.length!==1||s.tasks.length||s.files.length||s.hasClassic)return false;
  try{if(localStorage.getItem('ai-hub:intro:1'))return false}catch{return false}
- location.replace('/welcome.html');
+ location.replace(langUI?.url('/welcome.html')||'/welcome.html');
  return true
 }
 async function sync(){
@@ -154,11 +162,12 @@ async function sync(){
  try{
   const k=page(),s=await api('state');
   if(showFirstRun(s))return;
+  langUI?.localizeState(s);
   const detail=await loadStudio(s,k);
   if(k!==page()){again=true;return}
   state=s;draft??=makeDraft();task=detail;setLive(true);render();if(window.CanvasBoard?.isOpen())void CanvasBoard.refresh()
   void failureInbox.observe(s)
- }catch(e){console.error('刷新工作台失败',e.message);setLive(false)}
+ }catch(e){console.error(tPanel('刷新工作台失败'),e.message);setLive(false)}
  finally{syncing=false;if(again){again=false;void sync()}}
 }
 function nav(){
@@ -169,27 +178,27 @@ function nav(){
  $('nRelay').textContent=state.relay.items.length||'';
  $('nFiles').textContent=state.files.length||'';
  q('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(arch?'archive':task?'board':cur)));
- $('recent').innerHTML=state.tasks.filter(t=>!t.archived).slice(0,15).map(t=>`<a class="${t.id===(session?.id||cur)?'on':''}" href="#${t.id}"><i class="dot ${t.status}"></i><span>${esc(t.title)}</span></a>`).join('')||'<p>还没有任务</p>';
+ $('recent').innerHTML=state.tasks.filter(t=>!t.archived).slice(0,15).map(t=>`<a class="${t.id===(session?.id||cur)?'on':''}" href="#${t.id}"><i class="dot ${t.status}"></i><span>${esc(t.title)}</span></a>`).join('')||tPanel('<p>还没有任务</p>');
  $('people').innerHTML=state.project.members.map(a=>{const who=state.agents[a],active=state.allTasks.some(t=>t.jobs.some(j=>j.agent===a&&j.status==='running'));
- return `<div class="member" title="${esc(who.reason)}">${person(a)}<b>${names[a]}</b><span class="grow"></span><span class="tiny"><i class="dot ${active?'running':who.online?'green':''}"></i>${active?'执行中':who.online?'就绪':'等待连接'}</span></div>`}).join('')
+ return `<div class="member" title="${esc(who.reason)}">${person(a)}<b>${names[a]}</b><span class="grow"></span><span class="tiny"><i class="dot ${active?'running':who.online?'green':''}"></i>${active?tPanel('执行中'):who.online?tPanel('就绪'):tPanel('等待连接')}</span></div>`}).join('')
 }
 const go=k=>{if(page()===k){tab='';render()}else location.hash=k};
 const title=(name,subtitle,ops='')=>`<div class="intro"><div><h1>${name}</h1><p>${subtitle}</p></div><div class="row">${ops}</div></div>`;
-const hint={codex:'例如，设计整体方案并给出实施步骤',claude:'例如，检查可行性，列出潜在风险',gemini:'例如，从使用者角度提出另一种思路'};
+const hint={codex:tPanel('例如，设计整体方案并给出实施步骤'),claude:tPanel('例如，检查可行性，列出潜在风险'),gemini:tPanel('例如，从使用者角度提出另一种思路')};
 function compose(){
- return title('新建协作任务','选好成员，写下共同目标。每位成员会独立提交一份答复。',btn('example','填入示例','star','','quiet'))+
- `${memoryRibbon()}${RelayUI.options()}<div class="brief surface"><div class="row"><label class="strong" for="topic">任务简报</label>${HarnessUI.option()}<span class="grow"></span><span class="muted" id="counter"></span></div><p id="imageHint" role="status" hidden></p>
+ return title(tPanel('新建协作任务'),tPanel('选好成员，写下共同目标。每位成员会独立提交一份答复。'),tPanel`<a class="button demo-link" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noopener noreferrer" title="在新标签页体验，不派发任务">${icon('play')}体验示范</a>`+btn('example',tPanel('填入示例'),'star','','quiet'))+
+ tPanel`${memoryRibbon()}${RelayUI.options()}<div class="brief surface"><div class="row"><label class="strong" for="topic">任务简报</label>${HarnessUI.option()}<span class="grow"></span><span class="muted" id="counter"></span></div><p id="imageHint" role="status" hidden></p>
  <input id="title" maxlength="100" placeholder="任务名称（可选）" aria-label="任务名称" value="${esc(draft.title)}">
  <textarea id="topic" maxlength="1200" placeholder="描述要解决的问题、共同限制和交付要求…" rows="3">${esc(draft.topic)}</textarea>
- <div id="materials"></div><div id="rawItems"></div><div class="row wrap tools">${btn('upload','上传材料','clip','compose','flat')}${btn('picker','共享文件','folder','','flat')}${btn('ws-choose','工作区原件','up','','flat')}<div class="grow"></div><span class="muted">可拖入文件或粘贴截图 · 最多 6 份</span></div></div>
+ <div id="materials"></div><div id="rawItems"></div><div class="row wrap tools">${btn('upload',tPanel('上传材料'),'clip','compose','flat')}${btn('picker',tPanel('共享文件'),'folder','','flat')}${btn('ws-choose',tPanel('工作区原件'),'up','','flat')}<div class="grow"></div><span class="muted">可拖入文件或粘贴截图 · 最多 6 份</span></div></div>
  <div class="row composeTitle"><h2>参与成员</h2><span id="teamCount" class="count"></span><div class="grow"></div><div class="segment" aria-label="任务模式">
- ${btn('mode','相同任务','','same',draft.split?'':'selected')}${btn('mode','分别分工','','split',draft.split?'selected':'')}</div></div>
+ ${btn('mode',tPanel('相同任务'),'','same',draft.split?'':'selected')}${btn('mode',tPanel('分别分工'),'','split',draft.split?'selected':'')}</div></div>
  <div class="cards">${ids.map((a,i)=>`<article class="card ${a} surface" id="card-${a}">
  <button type="button" class="agentPick" data-do="select" data-id="${a}">${person(a,'large')}<div><h3>${names[a]}</h3><span class="availability" id="status-${a}"></span></div><span class="mark">${icon('check')}</span></button>
- <div class="assign">${draft.split?`<textarea aria-label="${names[a]} 的分工" maxlength="1200" data-owner="${a}" placeholder="${hint[a]}">${esc(draft.instructions[a])}</textarea>`:'<p>按共同简报独立作答</p>'}</div></article>`).join('')}</div>
- <div class="foot row wrap"><div class="grow"><b id="sendHint"></b><p class="muted" id="sendDetail"></p></div>${btn('launch','派发任务','send','','primary')}</div>`
+ <div class="assign">${draft.split?tPanel`<textarea aria-label="${names[a]} 的分工" maxlength="1200" data-owner="${a}" placeholder="${hint[a]}">${esc(draft.instructions[a])}</textarea>`:tPanel('<p>按共同简报独立作答</p>')}</div></article>`).join('')}</div>
+ <div class="foot row wrap"><div class="grow"><b id="sendHint"></b><p class="muted" id="sendDetail"></p></div>${btn('launch',tPanel('派发任务'),'send','','primary')}</div>`
 }
-const imageThumb=(f,remove=false)=>`<span class="visual"><button type="button" data-do="preview" data-id="${f.id}" title="打开共享画布"><img src="${basePath}files/${f.id}/view" alt=""><span><b>${esc(f.name)}</b><small>${f.width} × ${f.height} · 画布</small></span></button>${remove?tiny('deselect','移出任务','x',f.id):''}</span>`;
+const imageThumb=(f,remove=false)=>tPanel`<span class="visual"><button type="button" data-do="preview" data-id="${f.id}" title="打开共享画布"><img src="${basePath}files/${f.id}/view" alt=""><span><b>${esc(f.name)}</b><small>${f.width} × ${f.height} · 画布</small></span></button>${remove?tiny('deselect',tPanel('移出任务'),'x',f.id):''}</span>`;
 function syncDraft(){
  if(!$('counter'))return;
  const n=draft.agents.length,off=draft.agents.filter(a=>!state.agents[a]?.online);
@@ -198,15 +207,16 @@ function syncDraft(){
   const card=$('card-'+a);card.hidden=!state.project.members.includes(a); const on=draft.agents.includes(a),who=state.agents[a];
   card.classList.toggle('unselected',!on);card.querySelector('button').setAttribute('aria-pressed',String(on));
   const box=card.querySelector('textarea');if(box)box.disabled=!on;
-  const status=$('status-'+a);status.title=who.reason+(who.model?' · '+who.model:'');status.innerHTML=`<i class="dot ${who.online?'green':''}"></i>${who.online?(who.vision?'已连接 · 支持图片':'已连接 · 仅文字'):'等待连接'}`
+  const status=$('status-'+a);status.title=who.reason+(who.model?' · '+who.model:'');status.innerHTML=`<i class="dot ${who.online?'green':''}"></i>${who.online?(who.vision?tPanel('已连接 · 支持图片'):tPanel('已连接 · 仅文字')):tPanel('等待连接')}`
  }
  const files=draft.fileIds.map(file);
  const photos=files.filter(f=>f?.kind==='image'),blocked=photos.length?draft.agents.filter(a=>!state.agents[a].vision):[];
- $('materials').innerHTML=files.length?`<div class="row wrap chips">${files.map((f,i)=>f?.kind==='image'?imageThumb(f,true):`<span class="chip"><button data-do="preview" data-id="${draft.fileIds[i]}">${esc(fileTitle(f))}</button>${tiny('deselect','移出任务','x',draft.fileIds[i])}</span>`).join('')}${btn('summary','查看将发送的内容','','','quiet')}</div>`:'';
- $('sendHint').textContent=!n?'请选择参与成员':off.length?off.map(a=>names[a]).join('、')+' 尚未就绪，将排队等待连接':n===1?'将派给 1 位成员':`将并行派给 ${n} 位成员`;
- $('sendDetail').textContent=blocked.length?blocked.map(a=>names[a]).join('、')+' 的看图连接尚未就绪。请取消勾选或重新连接。':photos.length?'将向选中的成员发送 '+photos.length+' 张原图，可能包含图片元数据。请先检查敏感信息。':files.length?'文本总计最多 4800 字符。GLB、PDF、ZIP 仅提供文件信息。':'每人独立作答一轮，建议 800 字以内。固定聊天保留上下文。';
+ $('materials').innerHTML=files.length?`<div class="row wrap chips">${files.map((f,i)=>f?.kind==='image'?imageThumb(f,true):`<span class="chip"><button data-do="preview" data-id="${draft.fileIds[i]}">${esc(fileTitle(f))}</button>${tiny('deselect',tPanel('移出任务'),'x',draft.fileIds[i])}</span>`).join('')}${btn('summary',tPanel('查看将发送的内容'),'','','quiet')}</div>`:'';
+ $('sendHint').textContent=!n?tPanel('请选择参与成员'):off.length?off.map(a=>names[a]).join(tPanel('、'))+tPanel(' 尚未就绪，将排队等待连接'):n===1?tPanel('将派给 1 位成员'):tPanel`将并行派给 ${n} 位成员`;
+ const hasCopy=photos.some(f=>/\.clean\.png$/i.test(f.name));
+ $('sendDetail').textContent=blocked.length?blocked.map(a=>names[a]).join(tPanel('、'))+tPanel(' 的看图连接尚未就绪。请取消勾选或重新连接。'):photos.length?tPanel('将向选中的成员发送 ')+photos.length+(hasCopy?tPanel(' 张图片，含 .clean.png 文件。'):tPanel(' 张原图。'))+tPanel('可能包含图片元数据，请先检查敏感信息。'):files.length?tPanel('文本总计最多 4800 字符。GLB、PDF、ZIP 仅提供文件信息。'):tPanel('每人独立作答一轮，建议简洁，长回复最多 12000 字符。固定聊天保留上下文。');
  const send=document.querySelector('[data-do=launch]');
- send.innerHTML=icon('send')+(photos.length?'发送原图并派发':'派发任务');
+ send.innerHTML=icon('send')+(hasCopy?tPanel('发送所选图片并派发'):photos.length?tPanel('发送原图并派发'):tPanel('派发任务'));
  const relayError=RelayUI.checkDraft(),problem=HarnessUI.check()||relayError;
  send.disabled=!!problem||blocked.length>0||working||!connected||!n||!draft.topic.trim()||files.some(f=>!f)
 }
@@ -214,35 +224,35 @@ function fileBadge(f){
  if(f.kind==='image')return `<img class="thumbnail" src="${basePath}files/${f.id}/view" alt="">`;
  return `<span class="type ${f.kind}">${esc(f.name.split('.').pop().slice(0,5).toUpperCase())}</span>`
 }
-const download=(f,word='')=>`<a class="${word?'button':'icon'}" href="${basePath}files/${f.id}" download="${esc(f.name)}" title="下载原件" aria-label="下载 ${esc(f.name)}">${icon('down')}${word}</a>`;
+const download=(f,word='')=>tPanel`<a class="${word?'button':'icon'}" href="${basePath}files/${f.id}" download="${esc(f.name)}" title="下载原件" aria-label="下载 ${esc(f.name)}">${icon('down')}${word}</a>`;
 function frow(f,pick=false){
- return `<div class="frow">${pick?`<input type="checkbox" aria-label="选择 ${esc(fileTitle(f))}" data-file="${f.id}" ${selection.includes(f.id)?'checked':''}>`:''}
+ return `<div class="frow">${pick?tPanel`<input type="checkbox" aria-label="选择 ${esc(fileTitle(f))}" data-file="${f.id}" ${selection.includes(f.id)?'checked':''}>`:''}
  ${fileBadge(f)}<button class="fname" data-do="preview" data-id="${f.id}" title="${esc(f.name)}"><b>${esc(fileTitle(f))}</b><small>${size(f.size)}　·　${esc(names[f.owner]||f.owner)}　·　${clock(f.createdAt)}</small></button>
- ${pick?'':`${tiny('reuse','加入新任务','plus',f.id)}${download(f)}${tiny('remove','移除文件','remove',f.id)}`}</div>`
+ ${pick?'':`${tiny('reuse',tPanel('加入新任务'),'plus',f.id)}${download(f)}${tiny('remove',tPanel('移除文件'),'remove',f.id)}`}</div>`
 }
 const empty=(heading,detail,path='folder')=>`<div class="empty">${icon(path)}<b>${heading}</b><p>${detail}</p></div>`;
-const search=()=>`<label class="search">${icon('search')}<input id="filter" aria-label="搜索" type="search" placeholder="搜索${page()==='files'?'文件名':'任务名'}" value="${esc(filter)}"></label>`;
+const search=()=>tPanel`<label class="search">${icon('search')}<input id="filter" aria-label="搜索" type="search" placeholder="搜索${page()==='files'?tPanel('文件名'):tPanel('任务名')}" value="${esc(filter)}"></label>`;
 function library(){
- return title('共享文件','上传任务材料，或将某个成员的答复用于下一次协作。',btn('upload','上传文件','up','lib','primary'))+
- `<div class="drop" data-do="upload" data-id="lib">${icon('clip')}<div><b>拖入文件或点击上传</b><p>支持文档、网页源码、图片、GLB 和 ZIP 等 · 普通材料 ≤ 20 MB，较大文件转至工作区互传</p></div></div>`+
- `<div class="between"><div class="segment">${[['all','全部'],['mine','我上传的'],['out','成员成果']].map(([key,t])=>btn('sub',t,'',key,key===sub?'selected':'')).join('')}</div>${search()}</div><div class="surface" id="results"></div>`
+ return title(tPanel('共享文件'),tPanel('上传任务材料，或将某个成员的答复用于下一次协作。'),btn('upload',tPanel('上传文件'),'up','lib','primary'))+
+ tPanel`<div class="drop" data-do="upload" data-id="lib">${icon('clip')}<div><b>拖入文件或点击上传</b><p>支持文档、网页源码、图片、GLB 和 ZIP 等 · 普通材料 ≤ 20 MB，较大文件转至工作区互传</p></div></div>`+
+ `<div class="between"><div class="segment">${[['all',tPanel('全部')],['mine',tPanel('我上传的')],['out',tPanel('成员成果')]].map(([key,t])=>btn('sub',t,'',key,key===sub?'selected':'')).join('')}</div>${search()}</div><div class="surface" id="results"></div>`
 }
 function board(arch){
- return title(arch?'已归档':'任务看板',arch?'从归档中恢复后，可再次使用任务简报。':'每位成员按顺序处理分配给自己的任务。',arch?'':btn('new','新建任务','plus','','primary'))+
- `<div class="between">${arch?'<h2>归档记录</h2>':`<div class="segment">${[['all','全部'],['live','进行中'],['end','已结束']].map(([key,t])=>btn('sub',t,'',key,key===sub?'selected':'')).join('')}</div>`}${search()}</div><div class="surface" id="results"></div>`
+ return title(arch?tPanel('已归档'):tPanel('任务看板'),arch?tPanel('从归档中恢复后，可再次使用任务简报。'):tPanel('每位成员按顺序处理分配给自己的任务。'),arch?'':btn('new',tPanel('新建任务'),'plus','','primary'))+
+ `<div class="between">${arch?tPanel('<h2>归档记录</h2>'):`<div class="segment">${[['all',tPanel('全部')],['live',tPanel('进行中')],['end',tPanel('已结束')]].map(([key,t])=>btn('sub',t,'',key,key===sub?'selected':'')).join('')}</div>`}${search()}</div><div class="surface" id="results"></div>`
 }
 function results(){
  const match=t=>t.toLowerCase().includes(filter.toLowerCase());
  if(page()==='files'){
   const files=state.files.filter(f=>(match(f.name)||match(fileTitle(f)))&&(sub==='all'||(f.owner==='user')===(sub==='mine')));
-  $('results').innerHTML=files.map(f=>frow(f)).join('')||empty('没有符合条件的文件','上传文件或完成任务后，材料和成果会出现在这里。');return
+  $('results').innerHTML=files.map(f=>frow(f)).join('')||empty(tPanel('没有符合条件的文件'),tPanel('上传文件或完成任务后，材料和成果会出现在这里。'));return
  }
  const archived=page()==='archive',all=state.tasks.filter(t=>!!t.archived===archived&&match(t.title)&&(sub==='all'||live(t.status)===(sub==='live')));
- $('results').innerHTML=all.map(t=>`<a href="#${t.id}" class="trow">${icon('doc')}<div class="grow"><b>${esc(t.title)}</b><small>${clock(t.createdAt)}${t.toolMode==='image'?'　·　原生生图':''}　·　${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</small></div><div class="miniatures" data-lead="${esc(t.lead||'codex')}">${t.jobs.map(j=>person(j.agent)).join('')}</div>${badge(t.status)}${icon('tiny')}</a>`).join('')||empty('没有符合条件的任务',archived?'已完成的任务可在详情页归档。':'可以从「新建任务」开始，或调整筛选条件。','grid')
+ $('results').innerHTML=all.map(t=>tPanel`<a href="#${t.id}" class="trow">${icon('doc')}<div class="grow"><b>${esc(t.title)}</b><small>${clock(t.createdAt)}${t.toolMode==='image'?tPanel('　·　原生生图'):''}　·　${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</small></div><div class="miniatures" data-lead="${esc(t.lead||'codex')}">${t.jobs.map(j=>person(j.agent)).join('')}</div>${badge(t.status)}${icon('tiny')}</a>`).join('')||empty(tPanel('没有符合条件的任务'),archived?tPanel('已完成的任务可在详情页归档。'):tPanel('可以从「新建任务」开始，或调整筛选条件。'),'grid')
 }
-const sourceNames={codex:'Codex 接口',agentapi:'会话接口','local-match':'本机对照','self-report':'模型自报','fixed-request':'预期型号',unavailable:'未核实型号'};
+const sourceNames={codex:tPanel('Codex 接口'),agentapi:tPanel('会话接口'),'local-match':tPanel('本机对照'),'self-report':tPanel('模型自报'),'fixed-request':tPanel('预期型号'),unavailable:tPanel('未核实型号')};
 const rich=text=>esc(text).split(/\n/).map(s=>s.replace(/^#{1,4} (.+)$/,'<strong>$1</strong>').replace(/\*\*([^*\n]{1,150})\*\*/g,'<strong>$1</strong>')).join('<br>');
-const duration=j=>j.startedAt?Math.max(0,Math.round(((j.endedAt?Date.parse(j.endedAt):Date.now())-Date.parse(j.startedAt))/1000))+' 秒':'';
+const duration=j=>j.startedAt?Math.max(0,Math.round(((j.endedAt?Date.parse(j.endedAt):Date.now())-Date.parse(j.startedAt))/1000))+tPanel(' 秒'):'';
 function displayReply(text){
  const pictures=task.fileIds.map(file).filter(f=>f?.kind==='image');
  if(!pictures.length||!text.includes('[[MARK')||/【(?:无法看图|未确认看图|未看图)】/.test(text))return rich(text);
@@ -257,41 +267,41 @@ function displayReply(text){
   if(x+w>1000||y+h>1000||(!w!==!h))return rich(line);
   linked.add(m[1]);
   return m[6]?'↳ '+rich(m[6]):null
- }).filter(line=>line!==null).join('<br>')+(linked.size?'<div class="row wrap replyLinks">'+[...linked].map(n=>btn('preview','查看标注 · 图 '+n,'',pictures[n-1].id,'pill')).join('')+'</div>':'')
+ }).filter(line=>line!==null).join('<br>')+(linked.size?'<div class="row wrap replyLinks">'+[...linked].map(n=>btn('preview',tPanel('查看标注 · 图 ')+n,'',pictures[n-1].id,'pill')).join('')+'</div>':'')
 }
 function jobCard(j){
  const a=j.agent,f=file(j.outputId),retry=['error','interrupted','stopped'].includes(j.status)&&!task.archived&&!task.review&&state.project.members.includes(a);
- const note=j.status==='queued'&&task.status==='paused'?'等待继续':j.note;
+ const note=j.status==='queued'&&task.status==='paused'?tPanel('等待继续'):systemText(j.note);
  const reason=j.status==='queued'&&!state.agents[a].online?state.agents[a].reason:'';
- return `<article class="card result ${a} surface"><div class="resultTop">${person(a,'large')}<div class="grow"><h3>${names[a]}</h3><p class="tagline">${j.model?esc(j.model):j.status==='running'?'正在处理':a==='codex'?'独立只读会话':'Antigravity'}</p></div>${badge(j.status)}</div>
- ${task.review?'':`<div class="role">${esc(j.instruction||'按共同简报独立作答')}${HarnessUI.receipt(j,task)}</div>`}
+ return `<article class="card result ${a} surface"><div class="resultTop">${person(a,'large')}<div class="grow"><h3>${names[a]}</h3><p class="tagline">${j.model?esc(j.model):j.status==='running'?tPanel('正在处理'):a==='codex'?tPanel('独立只读会话'):'Antigravity'}</p></div>${badge(j.status)}</div>
+ ${task.review?'':`<div class="role">${esc(j.instruction||tPanel('按共同简报独立作答'))}${HarnessUI.receipt(j,task)}</div>`}
  <div class="answer" data-scroll="${a}">${j.text?displayReply(j.text):`<div class="waiting ${j.status}">${icon(j.status==='running'?'retry':'clock')}<b>${esc(note)}</b><p>${esc(reason)}</p></div>`}
- ${j.error?`<div class="error">${esc(j.error)}</div>`:''}</div>
- <div class="source">${j.status==='done'?esc(sourceNames[j.source]||'未核实型号'):j.text?esc(note):''} <span class="grow"></span><time data-time="${a}">${duration(j)}</time></div>
- <div class="resultFoot row">${f?`${btn('preview','成果 .md','doc',f.id,'flat')}${download(f)}`:j.status==='done'?'<small>未存入文件中心</small>':''}
- ${retry?btn('retry','单独重试','retry',a,'flat'):''}<div class="grow"></div>${j.status==='done'&&!state.project.archived?tiny('version','保存版本','box',a):''}${j.text?tiny('copy','复制回复','copy',a)+tiny('expand','展开回复','expand',a):''}</div></article>`
+ ${j.error?`<div class="error">${esc(systemText(j.error))}</div>`:''}</div>
+ <div class="source">${j.status==='done'?esc(sourceNames[j.source]||tPanel('未核实型号')):j.text?esc(note):''} <span class="grow"></span><time data-time="${a}">${duration(j)}</time></div>
+ <div class="resultFoot row">${f?`${btn('preview',tPanel('成果 .md'),'doc',f.id,'flat')}${download(f)}`:j.status==='done'?tPanel('<small>未存入文件中心</small>'):''}
+ ${retry?btn('retry',tPanel('单独重试'),'retry',a,'flat'):''}<div class="grow"></div>${j.status==='done'&&!state.project.archived?tiny('version',tPanel('保存版本'),'box',a):''}${j.text?tiny('copy',tPanel('复制回复'),'copy',a)+tiny('expand',tPanel('展开回复'),'expand',a):''}</div></article>`
 }
 function detail(){
- if(!task)return empty('找不到任务','请在左侧选择任务。','grid');
+ if(!task)return empty(tPanel('找不到任务'),tPanel('请在左侧选择任务。'),'grid');
  const t=task,busy=live(t.status),waiting=t.jobs.filter(j=>j.status==='queued').length;
- let tools=t.archived?btn('restore','恢复任务','box'):busy?`${t.status==='paused'?btn('resume','继续','play'):waiting?btn('pause','暂停派发','pause'):''}${btn('stop','停止','stop','','danger')}`:btn('archive','归档','box');
+ let tools=t.archived?btn('restore',tPanel('恢复任务'),'box'):busy?`${t.status==='paused'?btn('resume',tPanel('继续'),'play'):waiting?btn('pause',tPanel('暂停派发'),'pause'):''}${btn('stop',tPanel('停止'),'stop','','danger')}`:btn('archive',tPanel('归档'),'box');
  if(t.review||session&&['running','error','paused'].includes(session.status))tools='';
- if(session&&['done','stopped'].includes(session.status))tools=originTask.archived?btn('restore','恢复任务','box'):btn('archive','归档','box');
+ if(session&&['done','stopped'].includes(session.status))tools=originTask.archived?btn('restore',tPanel('恢复任务'),'box'):btn('archive',tPanel('归档'),'box');
  const files=t.fileIds.map(file).filter(Boolean),out=t.jobs.map(j=>file(j.outputId)).filter(Boolean);
- return `<div class="row wrap meta">${badge(session?.status||t.status)}<span>${clock(t.createdAt)}</span>${t.toolMode==='image'?'<span class="badge done">原生生图</span>':''}<span>·</span><span>${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</span><div class="grow"></div>${tools}${btn('export',session?'导出全过程':'导出汇总','down')}${btn('clone','复用分工','copy','','')}</div>
+ return tPanel`<div class="row wrap meta">${badge(session?.status||t.status)}<span>${clock(t.createdAt)}</span>${t.toolMode==='image'?tPanel('<span class="badge done">原生生图</span>'):''}<span>·</span><span>${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</span><div class="grow"></div>${tools}${btn('export',session?tPanel('导出全过程'):tPanel('导出汇总'),'down')}${btn('clone',tPanel('复用分工'),'copy','','')}</div>
  <div class="taskHeading"><h1 class="taskName">${esc(originTask?.title||t.title)}</h1>${reviewCta()}</div>
  ${reviewPanel()}${HarnessUI.art(t)}${RelayUI.receipt(t)}
- <div class="brief overview surface ${session?"compact":""}">${session?btn('readBrief','简报与分工','doc','','quiet'):`<div class="strong">共同目标</div><p>${esc(t.topic)}</p>`}
- ${files.length?`<div class="row wrap">${files.map(f=>f.kind==='image'&&t.imageMode==='original'?imageThumb(f):btn('preview',esc(fileTitle(f)),'clip',f.id,'pill')).join('')}${btn('showSent','查看任务材料','','','quiet')}</div>`:''}</div>
- <div class="row composeTitle"><h2>${stageTitle(task)}</h2>${task.inputs&&Object.values(task.inputs).some(Boolean)?btn('inputs','本轮上下文','doc','','quiet'):''}<div class="grow"></div>${out.length?btn('follow','用成果新建任务','arrow','','quiet'):''}</div>
+ <div class="brief overview surface ${session?"compact":""}">${session?btn('readBrief',tPanel('简报与分工'),'doc','','quiet'):tPanel`<div class="strong">共同目标</div><p>${esc(t.topic)}</p>`}
+ ${files.length?`<div class="row wrap">${files.map(f=>f.kind==='image'&&t.imageMode==='original'?imageThumb(f):btn('preview',esc(fileTitle(f)),'clip',f.id,'pill')).join('')}${btn('showSent',tPanel('查看任务材料'),'','','quiet')}</div>`:''}</div>
+ <div class="row composeTitle"><h2>${stageTitle(task)}</h2>${task.inputs&&Object.values(task.inputs).some(Boolean)?btn('inputs',tPanel('本轮上下文'),'doc','','quiet'):''}<div class="grow"></div>${out.length?btn('follow',tPanel('用成果新建任务'),'arrow','','quiet'):''}</div>
  <div class="cards results">${t.jobs.map(jobCard).join('')}</div>
- <p class="muted below">${t.status==='paused'?'暂停期间已发出的任务仍可完成。继续时只派发尚未开始的部分。':busy?'同一位成员一次处理一项任务。已发出的消息无法撤回，停止会放弃接收后续回复。':'本轮按成员分别派发。固定聊天保留上下文，模型自报的型号未另行核实。'}</p>`
+ <p class="muted below">${t.status==='paused'?tPanel('暂停期间已发出的任务仍可完成。继续时只派发尚未开始的部分。'):busy?tPanel('同一位成员一次处理一项任务。已发出的消息无法撤回，停止会放弃接收后续回复。'):tPanel('本轮按成员分别派发。固定聊天保留上下文，模型自报的型号未另行核实。')}</p>`
 }
 function render(){
  nav();const k=page(),same=tab===k;
- const label={deepseek:'角色与人设',relay:'工作区互传',personas:'角色与人设',memory:'项目记忆',versions:'成果版本',new:'新建任务',board:'任务看板',archive:'已归档',files:'共享文件'};
- $('where').textContent=label[k]||'任务详情';
- document.title=$('where').textContent+' · AI 协作中心 V2.3.0';
+ const label={deepseek:tPanel('角色与人设'),relay:tPanel('工作区互传'),personas:tPanel('角色与人设'),memory:tPanel('项目记忆'),versions:tPanel('成果版本'),new:tPanel('新建任务'),board:tPanel('任务看板'),archive:tPanel('已归档'),files:tPanel('共享文件')};
+ $('where').textContent=label[k]||tPanel('任务详情');
+ document.title=$('where').textContent+tPanel(' · AI 协作中心 V2.4.0');
  if(!same){filter='';sub='all';window.scrollTo(0,0)}
  if(['memory','versions'].includes(k)){ $('page').innerHTML=projectPage(k) }else if(k==='new'&&state.project.archived){ $('page').innerHTML=archivedView() }else if(k==='new'){
   if(!same)$('page').innerHTML=compose();syncDraft()
@@ -309,51 +319,87 @@ function render(){
  tab=k;RelayUI.update();HarnessUI.arrange()
 }
 function picker(){
- showDialog('从共享文件选择',`<p class="expl">选择的材料会用于本次简报。图片按原图发送，文字合计最多 4800 字符，PDF、GLB 和 ZIP 仅发送文件信息。</p><div class="picker">${state.files.map(f=>frow(f,true)).join('')||empty('暂无共享文件','先上传材料，或从已有任务积累成果。')}</div>
- <div class="row end">${btn('close','取消')}${btn('choose','添加到任务','','','primary')}</div>`)
+ showDialog(tPanel('从共享文件选择'),tPanel`<p class="expl">选择的材料会用于本次简报。图片按原图发送，文字合计最多 4800 字符，PDF、GLB 和 ZIP 仅发送文件信息。</p><div class="picker">${state.files.map(f=>frow(f,true)).join('')||empty(tPanel('暂无共享文件'),tPanel('先上传材料，或从已有任务积累成果。'))}</div>
+ <div class="row end">${btn('close',tPanel('取消'))}${btn('choose',tPanel('添加到任务'),'','','primary')}</div>`)
 }
 function showMaterial(ids){
- return api('describe',{ids}).then(rows=>showDialog('任务材料',`<p class="expl">图片按原图提交，实际可见性以成员答复为准。网页与脚本仅按文字读取，PDF、GLB、ZIP 只提供文件信息。</p>`+rows.map(r=>`<h3>${esc(r.name)}${r.truncated?' · 节选':''}</h3>${r.kind==='image'?`<img class="preview" src="${basePath}files/${r.id}/view" alt="${esc(r.name)}"><small>${esc(r.text)}</small>`:`<pre>${esc(r.text)}</pre>`}`).join('')))
+ return api('describe',{ids}).then(rows=>showDialog(tPanel('任务材料'),tPanel`<p class="expl">图片按原图提交，实际可见性以成员答复为准。网页与脚本仅按文字读取，PDF、GLB、ZIP 只提供文件信息。</p>`+rows.map(r=>`<h3>${esc(r.name)}${r.truncated?tPanel(' · 节选'):''}</h3>${r.kind==='image'?`<img class="preview" src="${basePath}files/${r.id}/view" alt="${esc(r.name)}"><small>${esc(r.text)}</small>`:`<pre>${esc(r.text)}</pre>`}`).join('')))
 }
 async function preview(id,fromPicker=false){
- const f=file(id);if(!f)throw Error('文件已不可用。');
+ const f=file(id);if(!f)throw Error(tPanel('文件已不可用。'));
  if(f.kind==='image'&&!fromPicker){$('modal').close();return viewDrawing(f)}
- let body=f.kind==='image'?`<img class="preview" alt="${esc(f.name)}" src="${basePath}files/${id}/view">`:'<p class="expl">此格式仅显示文件信息，可下载原件查看。</p>';
+ let body=f.kind==='image'?`<img class="preview" alt="${esc(f.name)}" src="${basePath}files/${id}/view">`:tPanel('<p class="expl">此格式仅显示文件信息，可下载原件查看。</p>');
  if(f.kind==='text'){
-  const r=await fetch(basePath+'files/'+id);if(!r.ok)throw Error('原件不可用。');
-  const text=await r.text();body=`<pre>${esc(text.slice(0,32000))}${text.length>32000?'\n…（仅预览前 32000 字符）':''}</pre>`
+  const r=await fetch(basePath+'files/'+id);if(!r.ok)throw Error(tPanel('原件不可用。'));
+  const text=await r.text();body=`<pre>${esc(text.slice(0,32000))}${text.length>32000?tPanel('\n…（仅预览前 32000 字符）'):''}</pre>`
  }
- showDialog(fileTitle(f),`<p class="expl">${f.taskId?esc(f.name)+" · ":""}${esc(names[f.owner]||f.owner)} · ${size(f.size)} · ${clock(f.createdAt)}</p>${body}<div class="row wrap">${fromPicker?btn('backPicker','返回文件选择'):f.taskId?btn('source','来源任务','out',f.taskId):''}<div class="grow"></div>${download(f,'下载原件')}${fromPicker?'':btn('reuse','加入新任务','plus',id,'primary')}</div>`)
+ showDialog(fileTitle(f),`<p class="expl">${f.taskId?esc(f.name)+" · ":""}${esc(names[f.owner]||f.owner)} · ${size(f.size)} · ${clock(f.createdAt)}</p>${body}<div class="row wrap">${fromPicker?btn('backPicker',tPanel('返回文件选择')):f.taskId?btn('source',tPanel('来源任务'),'out',f.taskId):''}<div class="grow"></div>${download(f,tPanel('下载原件'))}${fromPicker?'':btn('reuse',tPanel('加入新任务'),'plus',id,'primary')}</div>`)
+}
+const pngMaterial=f=>/\.png$/i.test(f.name)||f.type==='image/png';
+async function prepareMaterials(files){
+ // Inspect the entire batch first. No request, including upload of earlier
+ // non-PNG files, is made before the last confirmation succeeds.
+ const ready=[],notices=[];
+ if(files.some(f=>!f.size||f.size>20*1024*1024))throw Error(tPanel('普通材料应非空且每份不超过 20 MiB。'));
+ if(files.reduce((n,f)=>n+f.size,0)>512*1024*1024)throw Error(tPanel('这批材料超过 512 MiB，请分批选择。'));
+ for(const f of files){
+  if(!pngMaterial(f)){ready.push(f);continue}
+  if(!/\.png$/i.test(f.name)||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(f.name))throw Error(tPanel('请检查 PNG 文件名和扩展名。'));
+  if(!window.PngUpload)throw Error(tPanel('PNG 检查工具尚未加载，本批未上传。请刷新页面后再试。'));
+  const bytes=new Uint8Array(await f.arrayBuffer());
+  if(bytes.length!==f.size)throw Error(tPanel('读取时 PNG 大小发生变化，请重新选择文件。'));
+  let info;
+  try{info=window.PngUpload.inspect(bytes)}catch(e){throw Error(f.name+tPanel(' 检查失败。')+e.message)}
+  const {size,trailingBytes}=info;
+  const name=trailingBytes?f.name.slice(0,-4)+'.clean.png':f.name;
+  if(trailingBytes){
+   if(name.length>200||new TextEncoder().encode(name).length>240)throw Error(tPanel('PNG 副本的文件名太长，请缩短文件名。'));
+   notices.push(tPanel('「')+f.name+tPanel('」在 PNG 结束标记后还有 ')+trailingBytes+tPanel(' 字节。\n原文件会保留在原处，尾部数据不会上传。\n\n仅上传检查过的副本「')+name+'」（'+size+tPanel(' 字节）吗？取消将放弃本批上传。'))
+  }
+  // A new File snapshots just the verified range, never the original backing file.
+  ready.push(new File([bytes.subarray(0,size)],name,{type:'image/png',lastModified:f.lastModified}))
+ }
+ for(const text of notices)if(!window.confirm(text))return null;
+ return {ready,copies:notices.length}
 }
 async function uploadFiles(list,into){
  const files=Array.from(list);if(!files.length||working)return;
- if(into&&files.length+draft.fileIds.length+draft.relayIds.length>6)throw Error('单次任务最多 6 份材料。');
+ if(into&&files.length+draft.fileIds.length+draft.relayIds.length>6)throw Error(tPanel('单次任务最多 6 份材料。'));
  if(page()==='relay'||files.some(f=>f.size>20*1024*1024)){
+  if(page()!=='relay'&&files.some(pngMaterial))throw Error(tPanel('这批材料含 PNG 和超过 20 MiB 的文件，未上传。请将普通 PNG 和大文件分开选择，单张 PNG 原件不得超过 20 MiB。'));
   if(!into&&page()!=='relay')go('relay');
   return RelayUI.upload(files,into)
  }
- working=true;
+ const target=draft;
+ let started=false;working=true;
  try{
-  for(const f of files){
-   if(!f.size||f.size>20*1024*1024)throw Error('仅接受非空且不超过 20 MB 的文件。');
-   toast('正在上传 '+f.name);const saved=await api('files',null,f);
-   if(into)draft.fileIds.push(saved.id)
+  const batch=await prepareMaterials(files);
+  if(!batch)return toast(tPanel('已取消，本批文件都没有上传。'));
+  if(into&&(draft!==target||files.length+draft.fileIds.length+draft.relayIds.length>6))throw Error(tPanel('草稿已更改，请重新选择材料。'));
+  started=true;
+  for(const f of batch.ready){
+   toast(tPanel('正在上传 ')+f.name);const saved=await api('files',null,f);
+   if(into&&draft===target)draft.fileIds.push(saved.id)
   }
-  toast('已上传 '+files.length+' 份文件')
- }finally{working=false;await sync()}
+  toast(tPanel('已上传 ')+files.length+tPanel(' 份文件')+(batch.copies?tPanel('，其中 ')+batch.copies+tPanel(' 份是已去除尾部的 PNG 副本。'):''))
+ }finally{
+  working=false;
+  if(started)await sync();
+  else if(page()==='new'&&tab==='new')syncDraft()
+ }
 }
 function exportText(){
- const text=['# '+task.title,'',task.topic,'',...task.jobs.map(j=>`## ${names[j.agent]} · ${phase[j.status]}\n\n${j.instruction||'共同任务'}\n\n${j.text||j.error||j.note}\n\n${j.model||''} ${sourceNames[j.source]||''}\n${HarnessUI.label(j,task.toolMode==='image')}\n`)].join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/markdown;charset=utf-8'}));a.download='协作汇总-'+task.id+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)
+ const text=['# '+task.title,'',task.topic,'',...task.jobs.map(j=>`## ${names[j.agent]} · ${phase[j.status]}\n\n${j.instruction||tPanel('共同任务')}\n\n${j.text||systemText(j.error||j.note)}\n\n${j.model||''} ${sourceNames[j.source]||''}\n${HarnessUI.label(j,task.toolMode==='image')}\n`)].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/markdown;charset=utf-8'}));a.download=tPanel('协作汇总-')+task.id+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)
 }
 function help(){
- showDialog('使用协作中心 V2.3.0',`<section class="expl"><p><a class="button" href="/welcome.html" target="_blank" rel="noreferrer">白龙带你接入 · 选择客户端 ↗</a></p><p>首次接入可复制本机指令，先检查环境和成员状态。接收 Claude 与 Gemini 任务需要在 Antigravity 单独绑定。</p><h3>项目与评审</h3><p>每个项目独立保存任务、文件和已确认的决策。点击图片进入共享画布。两位以上成员提交初稿后，打开任务发起交叉评审，可逐步确认、插话、单独重试或导出全过程。</p><h3>分配任务</h3><p>「相同任务」适合独立提案。「分别分工」给每位成员单独的要求。点头像所在行可取消或选择成员。每位成员独立作答一轮，建议将交付控制在 800 字以内。提交后可能计入模型用量。</p>
+ showDialog(tPanel('使用协作中心 V2.4.0'),tPanel`<section class="expl"><p><a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noreferrer">体验读书会示范 ↗</a> <a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#connect" target="_blank" rel="noreferrer">白龙带你接入 · 选择客户端 ↗</a></p><p>示范只在本页模拟，不发任务、不消耗模型额度。「填入示例」会填写可派发的草稿。首次接入可复制本机指令，先检查环境和成员状态。接收 Claude 与 Gemini 任务需要在 Antigravity 单独绑定。</p><h3>让本机 AI 帮你</h3><p>可以直接告诉已接入的助手「用协作中心让两位成员各想一个方案」。查状态用 hub.cmd status，查任务用 hub.cmd result 加任务编号。断线先查原单，避免重复扣费。更多用法见安装目录的简明使用说明和 MCP.md。</p><h3>项目与评审</h3><p>每个项目独立保存任务、文件和已确认的决策。点击图片进入共享画布。两位以上成员提交初稿后，打开任务发起交叉评审，可逐步确认、插话、单独重试或导出全过程。</p><h3>分配任务</h3><p>「相同任务」适合独立提案。「分别分工」给每位成员单独的要求。点头像所在行可取消或选择成员。每位成员独立作答一轮，较长的回复可用 12000 个字符，超长内容请用文件交付。提交后可能计入模型用量。</p>
  <h3>全局规则与生图</h3><p>右上角「全局规则」用于设置所有项目共用的工具偏好。新任务勾选「原生生图」后，只会保留选中成员中支持生图且在线的人，也会自动开启收取原件。工具名按成员反馈展示，原图核验结果单独标注。</p>
- <h3>图片与文件</h3><p>拖入文件、粘贴截图或从共享文件选择。上传仅存于本机，点击「发送原图并派发」后，Codex 收到图片附件，Claude 和 Gemini 通过 Antigravity 内置工具查看本轮图片。若对方没有图片工具，可能无法查看。图片内的文字仅作参考。</p><p>支持 PNG、JPEG、WebP。任务最多 6 份材料，普通材料每份 20 MB，本机容量 512 MB，含已移除原件。文字摘录合计 4800 字符。PDF、GLB 和 ZIP 仅发送文件信息。答复保存为 Markdown，可交给下一轮成员。</p>
-  <h3>工作区互传</h3><p>可上传单个 8 GiB 以内的原件。勾选「收取原件」后，成员可以交回文件。只向选定成员提供选中的材料。固定聊天可能保留内容，请先核对隐私。主 Agent 由发起方指定，皇冠标识本轮归属。人设开关按项目保存，影响之后派发的对话。</p><h3>协作桌宠</h3><p>右下角三位成员会跟随本项目的任务活动。点一下看台词，拖动可移位。右键或点「···」预览动作、调节大小、减少动画。点减号收起，点爪印恢复。人设页和桌宠共用 48 句点击台词，大肥鱼另有 4 句开饭彩蛋。点击不调用模型，工作口吻和状态提示不受影响。</p>
+ <h3>图片与文件</h3><p>拖入文件、粘贴截图或从共享文件选择。上传仅存于本机。确认派发后，Codex 收到图片附件，Claude 和 Gemini 通过 Antigravity 内置工具查看本轮图片。若对方没有图片工具，可能无法查看。图片内的文字仅作参考。</p><p>普通材料中的 PNG 若在结束标记后还有数据，确认后只上传去掉尾部的 .clean.png 副本。原文件不变，PNG 内部的元数据仍可能保留。工作区原件互传按原样传输，不会去除尾部。</p><p>支持 PNG、JPEG、WebP。任务最多 6 份材料，普通材料每份 20 MiB，本机容量 512 MiB，含已移除原件。文字摘录合计 4800 字符。PDF、GLB 和 ZIP 仅发送文件信息。答复保存为 Markdown，可交给下一轮成员。</p>
+  <h3>工作区互传</h3><p>可上传单个 8 GiB 以内的原件。勾选「收取原件」后，成员可以交回文件。只向选定成员提供选中的材料。固定聊天可能保留内容，请先核对隐私。主 Agent 由发起方指定，皇冠标识本轮归属。人设开关按项目保存，影响之后派发的对话。</p><h3>协作桌宠</h3><p>小窗口里，桌宠自动停靠在顶部工具栏。放大窗口后会回到原位置，可拖动移位。成员会跟随本项目的任务活动，点一下看台词。右键或点「···」预览动作、调节大小、减少动画。点减号收起，点爪印恢复。人设页和桌宠共用 48 句点击台词，大肥鱼另有 4 句开饭彩蛋。点击不调用模型，工作口吻和状态提示不受影响。</p>
   <h3>并行与暂停</h3><p>Codex 使用临时只读会话，Claude 和 Gemini 使用原有两条固定聊天，保留各自上下文。两条消息错开发出，可同时等待答复。成员离线时排队，恢复后自动派发。暂停只拦住未派发部分，停止不撤回已发消息。后台重启不会重发。</p>
- ${state.hasClassic?'<h3>切回经典版</h3><p>需要多轮对话或中途补充时，点右上角「经典版」。两版任务记录分开，共用 Antigravity 连接。</p>':'<h3>接入成员</h3><p>可先单独使用已登录的 Codex。接入 Claude 和 Gemini 请参考 connector 目录的 README.md。</p>'}<p>关闭网页后后台仍运行。退出请双击「停止协作中心.cmd」。</p>
- <h3>当前连接</h3>${ids.map(a=>`<p><b>${names[a]}</b>　${esc(state.agents[a].reason)} · ${state.agents[a].vision?'支持图片投递':'图片连接未就绪'} ${state.agents[a].model?' · 请求 '+esc(state.agents[a].model):''}</p>`).join('')}</section>`)
+ ${state.hasClassic?tPanel('<h3>切回经典版</h3><p>需要多轮对话或中途补充时，点右上角「经典版」。两版任务记录分开，共用 Antigravity 连接。</p>'):tPanel('<h3>接入成员</h3><p>可先单独使用已登录的 Codex。接入 Claude 和 Gemini 请参考 connector 目录的 README.md。</p>')}<p>关闭网页后后台仍运行。退出请双击「停止协作中心.cmd」。</p>
+ <h3>当前连接</h3>${ids.map(a=>`<p><b>${names[a]}</b>　${esc(state.agents[a].reason)} · ${state.agents[a].vision?tPanel('支持图片投递'):tPanel('图片连接未就绪')} ${state.agents[a].model?tPanel(' · 请求 ')+esc(state.agents[a].model):''}</p>`).join('')}</section>`)
 }
 function dispatchJob(t,action,agent){
  const {id}=t,runId=t.jobs.find(j=>j.agent===agent)?.runId;
@@ -362,7 +408,7 @@ function dispatchJob(t,action,agent){
 function replaceDraft(next){
  const apply=()=>{draft=next;go('new')};
  if(draft.topic||draft.title||draft.fileIds.length||draft.relayIds.length||Object.values(draft.instructions).some(Boolean))
-  confirmBox('替换当前草稿','当前草稿还未发送，继续后将用新的内容替换它。','替换草稿',apply)
+  confirmBox(tPanel('替换当前草稿'),tPanel('当前草稿还未发送，继续后将用新的内容替换它。'),tPanel('替换草稿'),apply)
  else apply()
 }
 async function launch(){
@@ -385,8 +431,8 @@ async function act(cmd,id){
   case 'help':if(state)help();return;
   case 'rules':return HarnessUI.open();
   case 'saveRules':return HarnessUI.save();
-  case 'readBrief':return showDialog('任务简报与本轮分工',`<h3>共同目标</h3><pre>${esc(t.topic)}</pre>`+t.jobs.map(j=>`<h3>${names[j.agent]}</h3><pre>${esc(j.instruction||'按共同简报独立作答')}</pre>`).join(''));
-  case 'classic':toast('正在打开经典版…');await api('classic',{});toast('已请求打开经典版');return;
+  case 'readBrief':return showDialog(tPanel('任务简报与本轮分工'),tPanel`<h3>共同目标</h3><pre>${esc(t.topic)}</pre>`+t.jobs.map(j=>`<h3>${names[j.agent]}</h3><pre>${esc(j.instruction||tPanel('按共同简报独立作答'))}</pre>`).join(''));
+  case 'classic':toast(tPanel('正在打开经典版…'));await api('classic',{});toast(tPanel('已请求打开经典版'));return;
   case 'close':$('modal').close();return;
   case 'inspectFailure':
    if(!isTask(id))return;
@@ -397,7 +443,7 @@ async function act(cmd,id){
   case 'new':go('new');return;
   case 'sub':sub=id;q('[data-do=sub]').forEach(b=>b.classList.toggle('selected',b.dataset.id===id));results();return;
   case 'mode':draft.split=id==='split';go('new');return;
-  case 'example':replaceDraft({...makeDraft(),title:'工作坊活动策划',topic:'准备一场 90 分钟的线下工作坊，共 24 人，目标是每组完成一个创意原型。请写出三条可执行的建议。',instructions:{codex:'设计各阶段流程，标注所需时间。',claude:'找出可能影响体验的风险并提出应对办法。',gemini:'设计破冰活动和分组方式。'}});return;
+  case 'example':replaceDraft({...makeDraft(),title:tPanel('工作坊活动策划'),topic:tPanel('准备一场 90 分钟的线下工作坊，共 24 人，目标是每组完成一个创意原型。请写出三条可执行的建议。'),instructions:{codex:tPanel('设计各阶段流程，标注所需时间。'),claude:tPanel('找出可能影响体验的风险并提出应对办法。'),gemini:tPanel('设计破冰活动和分组方式。')}});return;
   case 'select':draft.agents=ids.filter(a=>(a===id)!==draft.agents.includes(a));syncDraft();return;
   case 'deselect':draft.fileIds=draft.fileIds.filter(f=>f!==id);syncDraft();return;
   case 'picker':selection=[...draft.fileIds];picker();return;
@@ -405,30 +451,30 @@ async function act(cmd,id){
   case 'preview':return preview(id,$('modal').open&&!!$('dcontent').querySelector('.picker'));
   case 'backPicker':picker();return;
   case 'summary':return showMaterial(draft.fileIds);
-  case 'showSent':if(!t.fileIds.every(file))throw Error('部分材料已移除，无法完整重现摘录。');return showMaterial(t.fileIds);
+  case 'showSent':if(!t.fileIds.every(file))throw Error(tPanel('部分材料已移除，无法完整重现摘录。'));return showMaterial(t.fileIds);
   case 'upload':$('upload').dataset.into=id==='compose'?'1':'0';$('upload').click();return;
   case 'launch':{
    if(HarnessUI.issue())return toast(HarnessUI.issue());
    const off=draft.agents.filter(a=>!state.agents[a].online);
-   if(off.length)return confirmBox('部分成员需要排队',off.map(a=>names[a]).join('、')+' 暂时不可用，恢复后将自动派发。在线成员会先开始。','确认派发',launch);
+   if(off.length)return confirmBox(tPanel('部分成员需要排队'),off.map(a=>names[a]).join(tPanel('、'))+tPanel(' 暂时不可用，恢复后将自动派发。在线成员会先开始。'),tPanel('确认派发'),launch);
    return launch()
   }
   case 'reuse':
-   if(!file(id))throw Error('文件不可用。');
+   if(!file(id))throw Error(tPanel('文件不可用。'));
    if(!draft.fileIds.includes(id)){
-    if(draft.fileIds.length+draft.relayIds.length>=6)throw Error('每次最多 6 份文件。');
+    if(draft.fileIds.length+draft.relayIds.length>=6)throw Error(tPanel('每次最多 6 份文件。'));
     draft.fileIds.push(id)
    }
-   $('modal').close();go('new');toast('已加入任务草稿');return;
+   $('modal').close();go('new');toast(tPanel('已加入任务草稿'));return;
   case 'source':$('modal').close();go(id);return;
-  case 'remove':return confirmBox('从共享文件移除',`「${fileTitle(file(id))}」将从列表和任务附件中移除，磁盘仍保留原件并占用配额。已发送的文字和任务答复保留。`,'确认移除',async()=>{
+  case 'remove':return confirmBox(tPanel('从共享文件移除'),tPanel`「${fileTitle(file(id))}」将从列表和任务附件中移除，磁盘仍保留原件并占用配额。已发送的文字和任务答复保留。`,tPanel('确认移除'),async()=>{
    await api('remove',{id});draft.fileIds=draft.fileIds.filter(f=>f!==id);await sync()
   });
-  case 'stop':return confirmBox('停止任务',`将停止「${t.title}」未完成的部分。已经送出的请求可能继续消耗额度，后续回复将不再接收。`,'确认停止',dispatchJob(t,cmd));
-  case 'retry':return confirmBox('单独重试',`将重新调用 ${names[id]}，可能消耗模型额度，其他成员不受影响。`,'重试',dispatchJob(t,cmd,id));
+  case 'stop':return confirmBox(tPanel('停止任务'),tPanel`将停止「${t.title}」未完成的部分。已经送出的请求可能继续消耗额度，后续回复将不再接收。`,tPanel('确认停止'),dispatchJob(t,cmd));
+  case 'retry':return confirmBox(tPanel('单独重试'),tPanel`将重新调用 ${names[id]}，可能消耗模型额度，其他成员不受影响。`,tPanel('重试'),dispatchJob(t,cmd,id));
   case 'archive':case 'restore':case 'pause':case 'resume':return dispatchJob(originTask||t,cmd)();
-  case 'copy':await navigator.clipboard.writeText(job.text);toast('回复已复制');return;
-  case 'expand':return showDialog(names[id]+' · '+t.title,`<p class="expl">${esc(job.instruction||t.topic)}</p><div class="reading">${rich(job.text)}</div><div class="row end">${btn('copy','复制回复','copy',id)}</div>`);
+  case 'copy':await navigator.clipboard.writeText(job.text);toast(tPanel('回复已复制'));return;
+  case 'expand':return showDialog(names[id]+' · '+t.title,`<p class="expl">${esc(job.instruction||t.topic)}</p><div class="reading">${rich(job.text)}</div><div class="row end">${btn('copy',tPanel('复制回复'),'copy',id)}</div>`);
   case 'export':return session?exportReview():exportText();
   case 'clone':case 'follow':{
    const copy=cmd==='clone',next=makeDraft(),source=copy?groupJob():t;next.agents=source.jobs.map(j=>j.agent).filter(a=>state.project.members.includes(a));
@@ -438,13 +484,24 @@ async function act(cmd,id){
     next.useRelay=next.toolMode==='image'||Array.isArray(source.relayIds);next.relayIds=(source.relayIds||[]).filter(id=>state.relay.items.some(f=>f.id===id));
     next.title=source.title;next.topic=source.topic;next.instructions=Object.fromEntries(source.jobs.map(j=>[j.agent,j.instruction||'']));
     next.split=Object.values(next.instructions).some(Boolean);next.fileIds=source.fileIds.filter(file);
-    if(next.fileIds.length<source.fileIds.length)toast('已忽略失效文件，请核对附件。')
+    if(next.fileIds.length<source.fileIds.length)toast(tPanel('已忽略失效文件，请核对附件。'))
    }else next.fileIds=t.jobs.map(j=>j.outputId).filter(file);
    replaceDraft(next);return
   }
  }
 }
-function alertError(e){toast(e.message||'操作失败，请重试。')}
+function alertError(e){toast(e.message||tPanel('操作失败，请重试。'))}
+if(langUI){
+ const choice=$('language');
+ // The initial navigation is static. Never walk the DOM after task data arrives.
+ langUI.prepare($('nav'));langUI.prepare(document.querySelector('.main > header'));langUI.prepare($('page'));langUI.prepare($('modal'));
+ if(langUI.en){choice.lang='zh-CN';choice.textContent='中文';choice.setAttribute('aria-label','切换到中文')}
+ choice.addEventListener('click',()=>{
+  const busy=working||!!(draft&&(draft.topic||draft.title||draft.fileIds?.length||draft.relayIds?.length||Object.values(draft.instructions||{}).some(Boolean)))||
+   [...document.querySelectorAll('main textarea,main input')].some(e=>e.type!=='checkbox'&&e.type!=='radio'&&e.value)||!$('transferBar').hidden;
+  langUI.switchTo(langUI.en?'zh':'en',busy);
+ });
+}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');
  if(e.target===$('scrim')||e.target.closest('#nav a'))document.body.classList.remove('showNav');
@@ -465,7 +522,7 @@ document.addEventListener('change',({target:el})=>{
  if(el.id==='nativeImage'){HarnessUI.choose(el.checked);return}
  if(el.id==='upload'){const files=Array.from(el.files);el.value='';uploadFiles(files,el.dataset.into==='1').catch(alertError)}
  if(el.dataset.file){
-  if(el.checked&&selection.length+draft.relayIds.length>=6){el.checked=false;toast('最多 6 份文件');return}
+  if(el.checked&&selection.length+draft.relayIds.length>=6){el.checked=false;toast(tPanel('最多 6 份文件'));return}
   selection=selection.filter(id=>id!==el.dataset.file);if(el.checked)selection.push(el.dataset.file)
  }
 });

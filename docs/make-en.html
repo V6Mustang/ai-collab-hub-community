@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make AI Collab Hub your own | An interactive guide for beginners</title>
+<meta name="description" content="Turn an idea into a working prototype with your own AI assistant. Try changing a dragon’s dialogue, making a book club card or building a checklist. No coding experience required.">
+<link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/make-en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://v6mustang.github.io/ai-collab-hub-community/make.html">
+<link rel="icon" href="art/brand.svg"><link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css">
+<link rel="stylesheet" href="style.css?v=240"><link rel="stylesheet" href="make.css">
+<script defer src="art/pet-parts.js"></script><script defer src="art/pet-art.js"></script><script defer src="make.js?v=240"></script>
+</head>
+<body>
+<header class="mast"><div class="container bar">
+<a class="logo" href="en.html"><img src="art/brand.svg" alt="" width="36" height="36">AI Collab Hub</a>
+<nav aria-label="Navigation"><a href="en.html#install">Get started</a><a href="credits-en.html">Art credits</a><a href="make.html" lang="zh-CN">中文</a><a class="repo" href="en.html">Home</a></nav></div></header>
+<main class="container">
+<header class="opening">
+<p class="eyebrow"><span class="dot"></span>MAKE IT YOURS</p>
+<h1>Wish it worked differently? <em>Ask your AI.</em></h1>
+<p>Ever find yourself thinking, “If only there were a button for that”? That’s enough to get started. You don’t need to know how to code.</p>
+</header>
+<noscript><p>Enable JavaScript to try the examples. You can also ask a local assistant to get a clean copy of V6Mustang/ai-collab-hub-community from GitHub, build a small interactive prototype and leave the original alone.</p></noscript>
+<section class="workshop" aria-labelledby="first">
+<div class="writer">
+<h2 id="first"><span class="num">1</span>Pick a small change</h2>
+<div class="choices" role="group" aria-label="Try an example or write your own">
+<button type="button" data-idea="dragon" aria-pressed="true">Dragon dialogue</button>
+<button type="button" data-idea="reading" aria-pressed="false">Book club</button>
+<button type="button" data-idea="todos" aria-pressed="false">Checklist</button>
+<button type="button" data-idea="mine" aria-pressed="false"><span aria-hidden="true">＋</span> My idea</button>
+</div>
+<label for="idea" id="question">What should the white dragon say when you tap her?</label>
+<textarea id="idea" rows="2" maxlength="80" spellcheck="false">I ran the numbers. You’ve earned a two-minute water break.</textarea>
+<div class="send">
+<button class="primary" id="copyIdea" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>Copy request</button>
+<button id="show" type="button" aria-expanded="false" aria-controls="request">Read it first <span aria-hidden="true">⌄</span></button>
+</div>
+<textarea readonly aria-label="Full request to copy for your AI" id="request" rows="7" hidden></textarea>
+<p id="feedback" role="status">This copies the request. You decide when to send it.</p>
+</div>
+<div class="play" data-example="dragon">
+<div class="sample-label"><span aria-hidden="true">✧</span> <span id="sampleTitle">Try it here</span></div>
+<div id="actor">
+<p id="speech" aria-live="polite">I ran the numbers. You’ve earned a two-minute water break.</p>
+<button class="buddy" data-id="codex" data-mood="idle" id="dragon" type="button" aria-label="Tap the white dragon"><span class="pet-art"></span></button>
+<span id="tap">Change a few words, then tap me.</span>
+</div>
+<div class="mock" id="book" hidden>
+<p class="mockTitle">Book club · Question card</p>
+<p id="topic"></p>
+<button type="button" id="draw">Next question <span aria-hidden="true">↻</span></button>
+</div>
+<div class="mock" id="tasks" hidden>
+<p class="mockTitle">Today’s list</p>
+<div id="list"></div><p id="count" role="status"></p>
+</div>
+</div>
+</section>
+<div class="next">
+<section>
+<h2><span class="num">2</span>Send it to an assistant on your PC</h2>
+<p>Make an empty folder called “My experiment.” Open it with an assistant that can edit local files, such as Codex, Cursor or Antigravity. Start a new chat, paste the request and read it over before sending.</p>
+<p class="aside">No need to install the hub first. Your assistant will work in a separate copy. The preview uses simulated replies. Keep personal details out of it and try a made-up example.</p>
+</section>
+<section>
+<h2><span class="num">3</span>Try it, then ask for a tweak</h2>
+<p id="tryIt">Open the preview link your assistant sends you. Tap the white dragon twice. In a small window, look in the top bar. Is she saying your line? If it vanishes too quickly, go back to the same chat and ask for a change.</p>
+<div class="replies">
+<button type="button" id="again"><span>Make the text a bit bigger and keep the bubble up for two more seconds.</span><b>Copy</b></button>
+<button type="button" id="stop"><span>Stop this preview and keep my edited copy.</span><b>Copy</b></button>
+</div>
+<p id="followStatus" role="status"></p>
+<textarea id="manual" readonly aria-label="Copy this follow-up manually" rows="2" hidden></textarea>
+</section>
+</div>
+</main>
+<footer class="container final"><span>V6Mustang　/　AI Collab Hub · A workshop by White Dragon and Star Kitty</span>
+<nav><a href="en.html">Home</a><a href="https://github.com/V6Mustang/ai-collab-hub-community">View the source ↗</a></nav></footer>
+</body></html>

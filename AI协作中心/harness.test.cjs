@@ -99,7 +99,8 @@ for(const mode of ['native','no-tool','repeat','ordinary'])test('real adapter wi
  await delay(25);
  const id=fs.readdirSync(exchange)[0],q=p.join(exchange,id),d=p.join(meta,id);
  const c=read(p.join(q,'c1.json')),job=read(p.join(d,'bound1.json'));
- assert.match(c.codex,/全局文字/);
+ assert(c.notes.includes('全局文字'));
+ assert(!c.codex.includes('全局文字'));
  let prompt;
  const send=relaySender({meta,exchange,routes},(_app,args)=>{prompt=args[5]});
  send('simulated',['agentapi','send-message','--as-user','--model=gemini-sim',recipient,id+'/c1.json'],{shell:false});

@@ -102,7 +102,7 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   };
   const facade={create,checkMembers,list:()=>queue.list(),get:id=>queue.get(id),act,get unreadable(){return queue.unreadable}};
   const reviews=new Reviews({root:dir,queue:facade,files,onChange});
-  const busy=()=>queue.list().some(t=>active(t.status))||reviews.list().some(r=>['running','paused'].includes(r.status));
+  const busy=()=>queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
   const api={id,files,relay,queue,marks,reviews,models,create,busy,
    summary:()=>spaces.get(id,{summary:true}),
    changed(data){

@@ -3,6 +3,7 @@
 // A single local hub owns a project store. Uploads become visible in one rename.
 const fs=require('node:fs'),p=require('node:path');
 const {createHash,randomBytes}=require('node:crypto');
+const PngUpload=require('./png-upload.js');
 const MAX=8*1024**3, CHUNK=4*1024**2;
 const extensions=Object.freeze((
  'txt md markdown json jsonl csv tsv xml yaml yml toml ini log html htm css js mjs cjs ts tsx jsx py rs go java kt cpp c h hpp cs lua sql sh ps1 '+
@@ -272,13 +273,28 @@ class RelayStore{
    }catch(e){try{this.cancel(id)}catch{}throw e}
   })
  }
- verify(id){
+ verify(id,{forDispatch=false}={}){
   // Parallel agents can validate the same committed material independently.
   // Re-read the current record after streaming in case it was removed meanwhile.
   return guard(async()=>{
    const {file,st,published}=this.#record(id);
-   const actual=(await checksum(file,st)).digest('hex');
+   // Local originals stay byte-exact. Validate PNG boundaries during the
+   // same identity-pinned read as the digest, before any agent sees a path.
+   const png=forDispatch && /\.png$/i.test(published.name);
+   check(!png || published.size>=57,'工作区 PNG 不完整，未发送。');
+   const scan=png ? PngUpload.reader(published.size) : null;
+   const ctx=newHash();
+   await consume(file,st,buf=>{
+    ctx.update(buf);
+    if(scan)try{scan.write(buf)}catch{throw new RelayError('工作区 PNG 结构或 CRC 校验失败，未发送。')}
+   });
+   const actual=ctx.digest('hex');
    check(actual===published.sha256&&this.get(id).sha256===actual,changed,409);
+   if(scan){
+    let info;
+    try{info=scan.finish()}catch{throw new RelayError('工作区 PNG 不完整，未发送。')}
+    check(!info.trailingBytes,'工作区 PNG 结束块后还有 '+info.trailingBytes+' 字节，未发送。请先通过普通材料确认上传去尾副本。');
+   }
    return published;
   })
  }

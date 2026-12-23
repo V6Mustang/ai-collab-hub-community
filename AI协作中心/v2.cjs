@@ -4,14 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash,randomUUID} = require('node:crypto');
 const {setTimeout:sleep} = require('node:timers/promises');
-const {MAX_FILE} = require('./files.cjs');
+const {MAX_FILE,preparePngUpload} = require('./files.cjs');
 const origin = 'http://127.0.0.1:48733';
 const rootHash = createHash('sha256').update(__dirname.toLowerCase()).digest('hex');
 const names = ['codex','claude','gemini'];
 const taskId = /^t-[0-9a-f]{16}$/, fileId = /^f-[0-9a-f]{16}$/, runId = /^r-[0-9a-f]{16}$/;
 const relayId = /^w-[0-9a-f]{16}$/;
 const states = ['queued','running','done','stopped','error','interrupted'];
-const usage = 'node v2.cjs status | connection | list | files | upload <本机文件绝对路径> | create | show/watch/pause/resume/stop/archive/restore <任务ID> | retry <任务ID> <codex|claude|gemini>。create 从 UTF-8 标准输入读取 JSON。';
+const usage = 'node v2.cjs status | connection | list | files | check-png <本机 PNG 绝对路径> | upload <本机文件绝对路径> [--normalize-png] | create | show/watch/pause/resume/stop/archive/restore <任务ID> | retry <任务ID> <codex|claude|gemini>。create 从 UTF-8 标准输入读取 JSON。';
 const uncertain = '没有收到有效回执，操作可能已生效。请先核对面板、list 或 files，未自动重发。';
 const invalid = 'V2 返回的数据不符合预期，请检查本机服务。';
 class ClientError extends Error {}
@@ -30,7 +30,8 @@ const missing = '未找到指定任务，请用 list 核对编号。';
 function parse(args){
   const [command,arg,agent]=args;
   if(args.length===1 && ['status','connection','list','files','create','projects'].includes(command))return {command};
-  if(args.length===2 && command==='upload')return {command,file:arg};
+  if(args.length===2 && ['upload','check-png'].includes(command))return {command,file:arg};
+  if(args.length===3 && command==='upload' && agent==='--normalize-png')return {command,file:arg,normalizePng:true};
   if(typeof arg==='string' && taskId.test(arg)){
     if(args.length===2 && ['show','watch','pause','resume','stop','archive','restore','review','session'].includes(command))
       return {command,id:arg};
@@ -102,6 +103,16 @@ function upload(file){
     } finally { fs.closeSync(fd) }
   } catch(e) { throw e instanceof ClientError?e:new ClientError(failed) }
 }
+function checkedPng(file){
+  check(typeof file==='string' && /\.png$/i.test(file),'此操作仅支持 .png 文件，未上传。');
+  const {name,bytes}=upload(file);
+  try {
+    const prepared=preparePngUpload(bytes);
+    return {name,bytes:prepared.bytes,info:prepared.info};
+  } catch(e) {
+    throw new ClientError('PNG 校验失败，未上传。'+(e.public===true?safeNote(e.message):'请检查文件是否完整。'));
+  }
+}
 function summary(task,details=false){
   check(object(task) && typeof task.id==='string' && taskId.test(task.id) && [...states,'paused','partial'].includes(task.status) &&
     Array.isArray(task.jobs) && task.jobs.length && unique(task.jobs.map(j=>j?.agent),3,a=>names.includes(a)));
@@ -134,11 +145,19 @@ function metadata(file){
 }
 
 async function run(args,{request=fetch,input=process.stdin,log=console.log,wait=sleep,leadHint=process.env.AI_HUB_LEAD}={}){
-  const {command,id,agent,file}=parse(args);
+  const {command,id,agent,file,normalizePng}=parse(args);
+  const output=value=>{log(JSON.stringify(value));return value};
+  if(command==='check-png')return output(checkedPng(file).info);
   const project=process.env.AI_HUB_PROJECT||'home';
   check(/^(home|p-[0-9a-f]{16})$/.test(project),'项目编号格式无效。');
   const task=command==='create'?await createInput(input,leadHint):null;
-  const output=value=>{log(JSON.stringify(value));return value};
+  // Inspect the selected PNG once. Do not reopen it after checking or post the original tail.
+  let png;
+  if(command==='upload' && (normalizePng || /\.png$/i.test(file))){
+    png=checkedPng(file);
+    check(!png.info.trailingBytes || normalizePng,
+      'PNG 结束标记 IEND 后有 '+png.info.trailingBytes+' 字节，未上传，原文件未改动。确认只上传去掉尾部的副本后，请使用 upload <本机文件绝对路径> --normalize-png。');
+  }
   let key;
   async function api(endpoint,post,name){
     const headers={Origin:origin,'X-AI-Hub-Panel':'2'};
@@ -224,11 +243,13 @@ async function run(args,{request=fetch,input=process.stdin,log=console.log,wait=
   if(command==='files'){check(Array.isArray(state.files));return output(state.files.map(metadata))}
   key=state.key;
   if(command==='upload'){
-    const {bytes,name}=upload(file);
+    const {bytes,name}=png||upload(file);
     const result=await api('/api/files',bytes,name);
     check(result?.name===name && result.size===bytes.length && fileId.test(result.id) &&
       result.sha256===createHash('sha256').update(bytes).digest('hex'),uncertain);
-    return output(metadata(result));
+    const receipt=metadata(result);
+    if(png?.info.trailingBytes)receipt.png=png.info;
+    return output(receipt);
   }
   let result;
   if(command==='create'){
@@ -253,7 +274,7 @@ async function run(args,{request=fetch,input=process.stdin,log=console.log,wait=
   try { receipt=summary(result) } catch { throw new ClientError(uncertain) }
   return output(receipt);
 }
-module.exports={parse,run};
+module.exports={parse,run,createInput,upload,checkedPng,metadata,summary,safeNote,ClientError};
 if(require.main===module)run(process.argv.slice(2)).catch(e=>{
   console.error(e instanceof ClientError?e.message:'V2 命令未完成，请核对面板状态。');
   process.exitCode=1;

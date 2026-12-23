@@ -1,5 +1,5 @@
 interface:
-  display_name: "AI 协作中心"
+  display_name: "AI Collab Hub · AI 协作中心"
   short_description: "调用本机最新版协作中心，让成员看图、互传文件、生图或交叉评审"
   default_prompt: "用 $ai-collab-hub 查看本机最新版协作中心的版本和成员连接状态。"
 

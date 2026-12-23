@@ -10,6 +10,13 @@ for(const image of ['white-dragon','claude-amber','gemini','gemini-base','costum
  fs.copyFileSync(path.join(app,'avatars',image+'.png'),path.join(dest,image+'.png'));
 }
 fs.writeFileSync(path.join(docs,'.nojekyll'),'');
-fs.copyFileSync(path.join(app,'ARTWORK.md'),path.join(docs,'ARTWORK.md'));
+const release=JSON.parse(fs.readFileSync(path.join(docs,'release.json'),'utf8'));
+const guide=release.source+'/blob/'+release.version+'/AI协作中心/USER_GUIDE.en.md';
+for (const file of ['ARTWORK.md','ARTWORK.en.md']) {
+ const markdown=fs.readFileSync(path.join(app,file),'utf8')
+  .replaceAll('](./USER_GUIDE.en.md)',']('+guide+')')
+  .replaceAll('](./LICENSE)','](./LICENSE.txt)');
+ fs.writeFileSync(path.join(docs,file),markdown);
+}
 fs.copyFileSync(path.join(app,'LICENSE'),path.join(docs,'LICENSE.txt'));
 console.log('Pages assets synced.');

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { createHash } = require('node:crypto');
 const { crc32, deflateSync } = require('node:zlib');
-const { Files, MAX_FILE, MAX_TOTAL, MAX_TEXT } = require('./files.cjs');
+const { Files, MAX_FILE, MAX_TOTAL, MAX_TEXT, preparePngUpload, inspect } = require('./files.cjs');
 
 function fixture(t) {
   const base = fs.realpathSync.native(os.tmpdir());
@@ -35,6 +35,53 @@ function makePNG(width=1,height=1) {
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),block('IHDR',hdr),
     block('IDAT',deflateSync(Buffer.from([0,10,20,30,255]))),block('IEND',Buffer.alloc(0))]);
 }
+test('PNG trailing bytes require local opt-in and never become part of a stored file',t=>{
+  const {files}=fixture(t), good=makePNG(), trailer=Buffer.from('private suffix');
+  const original=Buffer.concat([good,trailer,good]);
+  rejects(()=>files.add('test.png',original),/IEND/);
+  rejects(()=>inspect('test.png',original),/IEND/);
+  assert.equal(files.list().length,0);
+  const {bytes,info}=preparePngUpload(original);
+  assert.deepEqual(info,{originalSize:original.length,size:good.length,trailingBytes:good.length+trailer.length,width:1,height:1});
+  assert.deepEqual(bytes,good);assert.notEqual(bytes.buffer,original.buffer);
+  assert.equal(bytes.buffer.byteLength,good.length);
+  assert.deepEqual(original,Buffer.concat([good,trailer,good]));
+  const f=files.add('test.clean.png',bytes);
+  assert.deepEqual(files.read(f.id),good);
+  assert.equal(f.sha256,createHash('sha256').update(good).digest('hex'));
+  assert.equal(preparePngUpload(bytes).info.trailingBytes,0);
+});
+test('PNG preparation follows chunk lengths and CRC, never a byte-pattern match',()=>{
+  const good=makePNG(),iend=good.subarray(-12);
+  const text=Buffer.alloc(12+iend.length);
+  text.writeUInt32BE(iend.length);text.write('teXt',4);iend.copy(text,8);
+  text.writeUInt32BE(crc32(text.subarray(4,-4)),text.length-4);
+  const png=Buffer.concat([good.subarray(0,33),text,good.subarray(33)]);
+  const framed=Buffer.concat([Buffer.alloc(7),png,Buffer.from('extra')]);
+  const input=framed.subarray(7);
+  assert.deepEqual(preparePngUpload(input).bytes,png);
+  for(const i of [0,16,39,png.length-1]){
+    const broken=Buffer.from(input);broken[i]^=1;
+    rejects(()=>preparePngUpload(broken));
+  }
+  rejects(()=>preparePngUpload(good.subarray(0,-1)));
+  rejects(()=>preparePngUpload(Buffer.concat([good.subarray(0,33),iend,good])));
+  rejects(()=>preparePngUpload(Buffer.concat([good.subarray(0,33),good.subarray(8)])));
+  rejects(()=>preparePngUpload(makePNG(16000,16000)));
+  rejects(()=>preparePngUpload(Buffer.concat([good,Buffer.alloc(MAX_FILE)])),/20 MiB/);
+});
+test('streamed PNG boundaries, including split CRCs and an extra IEND, match one-shot inspection',()=>{
+  const {reader,inspect}=require('./png-upload.js');
+  const good=makePNG(), bytes=Buffer.concat([good,good.subarray(-12)]);
+  for(let n=1;n<=bytes.length;n++){
+    const scan=reader(bytes.length);
+    for(let i=0;i<bytes.length;i+=n)scan.write(bytes.subarray(i,i+n));
+    assert.deepEqual(scan.finish(),inspect(bytes));
+    assert.equal(scan.finish().trailingBytes,12);
+  }
+  const short=reader(good.length);short.write(good.subarray(0,-2));
+  assert.throws(()=>short.finish(),/IEND/);
+});
 const gltf = '{"asset":{"version":"2.0"},"scenes":[{}]}';
 function glb() {
   const payload=Buffer.from(gltf.padEnd(Math.ceil(gltf.length/4)*4));

@@ -126,3 +126,13 @@ test('a late detail response cannot overwrite a newly opened dialog or report an
  await f.flush();
  assert.deepEqual(f.events,[]);
 });
+
+test('long replies show a numeric recovery hint without rendering arbitrary text',async()=>{
+ const f=fixture();
+ await f.observe(snapshot());
+ const data=row([job('error','gemini','回复有 12001 个字符，超过 12000 个字符上限。<img src=x>'),job('error','claude','回复文件有 160002 字节，超过 160000 字节上限。secret')]);
+ f.details.set(root,data);await f.observe(snapshot([data]));
+ assert.equal(f.events.length,1);const {html}=f.events[0];
+ assert.match(html,/12001.*12000/);assert.match(html,/160002.*160000/);
+ assert.match(html,/原件已保留/);assert.doesNotMatch(html,/secret|<img|data-do="retry"/);
+});

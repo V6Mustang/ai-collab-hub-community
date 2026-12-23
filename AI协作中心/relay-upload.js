@@ -1,11 +1,13 @@
 'use strict';
+const tRelayUpload=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduce((v,k,i)=>v+(i?String(a[i-1]):'')+k,''));
+
 // Each tab owns one serial queue. The checkpoint contains only a random
 // transfer id and chunk digests, never file bytes, names or access tokens.
 (()=>{
  const CHUNK=4*1024**2,MAX=8*1024**3;
  const validId=id=>typeof id==='string'&&/^w-[a-f0-9]{16}$/.test(id);
  const validHash=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
- const changed='所选文件和断点不一致。请取消此上传后重新选择。';
+ const changed=tRelayUpload('所选文件和断点不一致。请取消此上传后重新选择。');
  const check=(ok,message=changed)=>{if(!ok)throw Error(message)};
  const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
  let current=null;
@@ -24,12 +26,12 @@
  const action=(j,op,extra={})=>api('relay',{action:op,lead:j.lead,id:j.record?.id,...extra});
  function validate(file){
   const {name,size}=file,s=name.normalize('NFKC');
-  check(Number.isSafeInteger(size)&&size>0&&size<=MAX,'原件须大于 0 字节，单份最多 8 GiB。');
+  check(Number.isSafeInteger(size)&&size>0&&size<=MAX,tRelayUpload('原件须大于 0 字节，单份最多 8 GiB。'));
   check(name.length<=180&&new TextEncoder().encode(name).length<=255&&s===s.trim()&&
    !/^[.]|[.]$|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>:"/\\|?*]/u.test(s)&&
-   !/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9]|lpt[0-9])\s*(?:\.|$)/i.test(s),'请使用有效的普通文件名。');
+   !/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9]|lpt[0-9])\s*(?:\.|$)/i.test(s),tRelayUpload('请使用有效的普通文件名。'));
   const ext=/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
-  check(ext&&(!state.relay?.extensions||state.relay.extensions.includes(ext)),'工作区暂不支持此文件格式。')
+  check(ext&&(!state.relay?.extensions||state.relay.extensions.includes(ext)),tRelayUpload('工作区暂不支持此文件格式。'))
  }
  function load(j){
   try{
@@ -40,7 +42,7 @@
  function save(j){
   try{localStorage.setItem(j.key,JSON.stringify(j.record))}
   catch{
-   if(!j.warned)toast('浏览器无法保存断点。仍可在此页暂停和继续，请暂时不要刷新。');
+   if(!j.warned)toast(tRelayUpload('浏览器无法保存断点。仍可在此页暂停和继续，请暂时不要刷新。'));
    j.warned=true
   }
  }
@@ -48,7 +50,7 @@
   if(j.record&&load(j)?.id===j.record.id)try{localStorage.removeItem(j.key)}catch{}
  }
  function receipt(j,f){
-  check(f&&f.id===j.record.id&&f.lead===j.lead&&f.name===j.file.name&&f.size===j.file.size&&validHash(f.sha256),'工作区原件回执不匹配。');
+  check(f&&f.id===j.record.id&&f.lead===j.lead&&f.name===j.file.name&&f.size===j.file.size&&validHash(f.sha256),tRelayUpload('工作区原件回执不匹配。'));
   return f
  }
  async function read(j,offset){
@@ -65,15 +67,15 @@
     'Content-Type':'application/octet-stream'},body:chunk.body
   });
   const result=await r.json();
-  check(r.ok,result.error||'发送分块失败。');
-  check(result.id===id&&result.offset===chunk.end,'分块回执不匹配，请继续以重新核对断点。')
+  check(r.ok,(globalThis.HubLocale?.status(result.error)??result.error)||tRelayUpload('发送分块失败。'));
+  check(result.id===id&&result.offset===chunk.end,tRelayUpload('分块回执不匹配，请继续以重新核对断点。'))
  }
  async function transfer(j){
   const {file}=j;
   j.record??=load(j);
   let offset=0,published;
   if(j.record){
-   update(j,'正在核对断点',j.checked);
+   update(j,tRelayUpload('正在核对断点'),j.checked);
    let info;
    try{info=await action(j,'status')}
    catch(e){
@@ -102,10 +104,10 @@
   if(stopping(j))return;
   if(!j.record){
    const r=await action(j,'begin',{name:file.name,size:file.size});
-   check(validId(r.id)&&r.offset===0,'未能建立上传。');
+   check(validId(r.id)&&r.offset===0,tRelayUpload('未能建立上传。'));
    j.record={id:r.id,hashes:[]};save(j)
   }
-  j.checked=offset;update(j,'正在上传',offset);
+  j.checked=offset;update(j,tRelayUpload('正在上传'),offset);
   while(offset<file.size){
    if(stopping(j))return;
    const part=await read(j,offset);
@@ -118,13 +120,13 @@
    offset=j.checked=part.end;update(j,null,offset)
   }
   if(stopping(j))return;
-  update(j,'正在校验原件');
+  update(j,tRelayUpload('正在校验原件'));
   const info=await action(j,'status');
   check(info.id===j.record.id&&info.name===file.name&&info.offset===file.size&&info.size===file.size&&validHash(info.prefix));
   if(file.size<=CHUNK)check(info.prefix===j.record.hashes[0]);
   if(stopping(j))return;
   const f=receipt(j,await action(j,'finish',{sha256:info.prefix}));
-  check(f.sha256===info.prefix,'工作区原件校验失败。');
+  check(f.sha256===info.prefix,tRelayUpload('工作区原件校验失败。'));
   return f
  }
  async function removePending(j){
@@ -151,7 +153,7 @@
    if(j.cancelled)await removePending(j)
   };
   if(window.navigator?.locks?.request)return window.navigator.locks.request(j.key,{ifAvailable:true},lock=>{
-   check(lock,'另一个网页正在上传此文件。请稍后继续。');
+   check(lock,tRelayUpload('另一个网页正在上传此文件。请稍后继续。'));
    return task()
   });
   return task()
@@ -161,22 +163,22 @@
    while(true){
     const f=await processFile(j);
     if(f){
-     try{await j.onFile?.(f)}catch{toast('原件已保存，请刷新查看。')}
+     try{await j.onFile?.(f)}catch{toast(tRelayUpload('原件已保存，请刷新查看。'))}
      if(!j.rest.length||j.cancelled)break;
-     j.file=j.rest.shift();j.record=j.key=null;j.checked=0;update(j,'准备下一份',0)
+     j.file=j.rest.shift();j.record=j.key=null;j.checked=0;update(j,tRelayUpload('准备下一份'),0)
     }
     if(j.cancelled)break;
-    if(stopping(j)){j.phase='已暂停';return}
+    if(stopping(j)){j.phase=tRelayUpload('已暂停');return}
    }
    current=null
   }catch(error){
    if(j.cancelled){
-    toast('已停止本页上传，暂时无法清除服务端断点。');
+    toast(tRelayUpload('已停止本页上传，暂时无法清除服务端断点。'));
     current=null
    }else{
     j.paused=true;
-    j.phase='上传中断，可继续';
-    toast(error.name==='TypeError'||error.name==='TimeoutError'?'连接中断，恢复后可继续上传。':error.message||'上传失败，请重试。')
+    j.phase=tRelayUpload('上传中断，可继续');
+    toast(error.name==='TypeError'||error.name==='TimeoutError'?tRelayUpload('连接中断，恢复后可继续上传。'):error.message||tRelayUpload('上传失败，请重试。'))
    }
   }finally{
    j.busy=false;
@@ -187,15 +189,15 @@
   if(j.busy)return j.work;
   j.busy=true;
   j.work=Promise.resolve().then(()=>pump(j));
-  update(j,j.cancelled?'正在取消':'正在准备');
+  update(j,j.cancelled?tRelayUpload('正在取消'):tRelayUpload('正在准备'));
   return j.work
  }
  function start(files,lead,onFile){
   const list=Array.from(files||[]);
   if(!list.length)return;
-  if(current){toast('请先完成或取消当前上传。');return}
+  if(current){toast(tRelayUpload('请先完成或取消当前上传。'));return}
   try{
-   check(['codex','claude','gemini'].includes(lead),'请选择主 Agent。');
+   check(['codex','claude','gemini'].includes(lead),tRelayUpload('请选择主 Agent。'));
    for(const file of list)validate(file)
   }catch(e){toast(e.message);return}
   current={lead,file:list.shift(),rest:list,onFile,loaded:0,checked:0,paused:false,busy:false};
@@ -203,17 +205,17 @@
  }
  function pause(){
   const j=current;if(!j||j.paused||j.cancelled)return;
-  j.paused=true;update(j,j.busy?'正在暂停':'已暂停')
+  j.paused=true;update(j,j.busy?tRelayUpload('正在暂停'):tRelayUpload('已暂停'))
  }
  function resume(){
   const j=current;if(!j||!j.paused||j.cancelled)return;
   j.paused=false;
-  if(j.busy)update(j,'正在继续');
+  if(j.busy)update(j,tRelayUpload('正在继续'));
   return run(j)
  }
  function cancel(){
   const j=current;if(!j||j.cancelled)return;
-  j.cancelled=true;j.paused=false;update(j,'正在取消');
+  j.cancelled=true;j.paused=false;update(j,tRelayUpload('正在取消'));
   return run(j)
  }
  window.RelayUpload={start,pause,resume,cancel,status}

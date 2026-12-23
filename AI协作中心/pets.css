@@ -187,3 +187,59 @@ body .primary:not(:disabled):hover{background:#104f43;box-shadow:0 4px 11px #0b4
  .main .foot [data-do="launch"]{margin-right:0}
 }
 @media(max-width:1230px){body #nav .brand{gap:5px;font-size:15px}}
+/* The compact shelf takes part in layout, including when all four figures are enabled. */
+.main header:has(.pet-toolbar-mode){height:auto;min-height:56px;padding-block:6px;flex-wrap:wrap;row-gap:4px}
+.main header:has(.pet-toolbar-mode) .crumb{min-width:0}
+.main header:has(.pet-toolbar-mode) #headProject{max-width:min(15vw,180px)}
+.main header:has(.pet-toolbar-mode) #where{white-space:nowrap}
+#pet-dock.pet-toolbar-mode{position:relative;flex:none;margin:0 18px 0 32px;--scale-pet:55px;line-height:1.3}
+#pet-dock.pet-toolbar-mode[data-size=small]{--scale-pet:45px}
+#pet-dock.pet-toolbar-mode[data-size=big]{--scale-pet:67px}
+#pet-dock.pet-toolbar-mode .pet-group{padding:0 4px 3px;gap:3px}
+#pet-dock.pet-toolbar-mode .buddy{width:min(var(--scale-pet),calc((100vw - 106px)/3));cursor:pointer;touch-action:pan-y}
+#pet-dock.pet-toolbar-mode.has-whale .buddy{width:min(var(--scale-pet),calc((100vw - 106px)/4))}
+#pet-dock.pet-toolbar-mode .pet-art{margin-bottom:-4px}
+#pet-dock.pet-toolbar-mode .pet-label{font-size:10px;line-height:13px;gap:3px}
+#pet-dock.pet-toolbar-mode .pet-label i{width:5px;height:5px}
+#pet-dock.pet-toolbar-mode .pet-toolbar{bottom:13px;left:-26px}
+#pet-dock.pet-toolbar-mode .pet-toolbar button{border:1px solid #d4e3dc;border-radius:8px;width:25px}
+#pet-dock.pet-toolbar-mode .pet-shelf{height:20px;box-shadow:0 2px 0 #cfdfdb,0 3px 8px #1232260c;cursor:default;touch-action:pan-y}
+#pet-dock.pet-toolbar-mode .pet-line{white-space:normal;min-width:0;width:100%;line-height:1.45;font-size:12px;pointer-events:none}
+#pet-dock.pet-toolbar-mode .pet-line[data-who=codex]:after{left:15%}
+#pet-dock.pet-toolbar-mode.has-whale .pet-line[data-who=codex]:after{left:10%}
+#pet-dock.pet-toolbar-mode .pet-line[data-who=gemini]:after{right:13%}
+#pet-dock.pet-toolbar-mode.has-whale .pet-line[data-who=gemini]:after{right:35%}
+#pet-dock.pet-toolbar-mode.has-whale .pet-line[data-who=gemini]{right:0;transform:none}
+#pet-dock.pet-toolbar-mode.has-whale .pet-line[data-who=claude]{left:0;transform:none}
+#pet-dock.pet-toolbar-mode.has-whale .pet-line[data-who=claude]:after{left:36%}
+#pet-dock.pet-toolbar-mode .pet-base [data-pet=fold]{border:1px solid #dce7e2}
+#pet-dock.pet-toolbar-mode.pet-folded{margin:0 8px}
+body.pets-open:has(#pet-dock.pet-toolbar-mode) main#page{padding-bottom:32px}
+body:has(.ws-roles) #pet-dock.pet-toolbar-mode:not(.has-whale){display:none}
+.main .intro .row:has(.demo-link){gap:7px;flex-wrap:wrap;justify-content:end}
+.main .demo-link{font-weight:600;color:#15614e;border:1px solid #bfdcd0;background:#f9fefb;padding:7px 11px}
+.main .demo-link:hover{background:#e8f7ef}
+.main .demo-link .i{width:14px;height:14px}
+@media(max-width:1020px){
+ body:has(#relayRows) #pet-dock.pet-toolbar-mode{display:none}
+}
+@media(max-width:880px),(min-width:1021px) and (max-width:1120px){
+ #pet-dock.pet-toolbar-mode:not(.pet-folded){order:20;margin:0 auto;padding-left:26px}
+ .main header:has(.pet-toolbar-mode:not(.pet-folded))::after{content:"";order:19;flex:0 0 100%;height:0}
+ .main header:has(.pet-toolbar-mode) #headProject{max-width:24vw}
+}
+@media(max-width:770px){
+ .main .intro:has(.demo-link){flex-direction:column;align-items:flex-start;gap:10px}
+ .main .intro .row:has(.demo-link){justify-content:start}
+ .main .intro p{line-height:1.55}
+}
+@media(max-width:510px){
+ #pet-dock.pet-toolbar-mode{--scale-pet:48px}
+ .main header:has(.pet-toolbar-mode) #headProject{max-width:18vw}
+ .main header:has(.pet-toolbar-mode) #where{max-width:24vw;overflow:hidden;text-overflow:ellipsis}
+ #pet-dock.pet-toolbar-mode.pet-folded{order:20;margin:0}
+}
+@media(max-width:389px){
+ #pet-dock.pet-toolbar-mode .pet-label{font-size:9px}
+ #pet-dock.pet-toolbar-mode .pet-label i{display:none}
+}

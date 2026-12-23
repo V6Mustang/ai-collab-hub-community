@@ -32,10 +32,84 @@ assets['/gemini-portrait.png']=assets['/gemini.png'];
 assets['/welcome.html']=['第一次使用.html','text/html'];
 assets['/welcome.css']=['welcome.css','text/css'];
 assets['/welcome.js']=['welcome.js','text/javascript'];
+for(const name of ['locale.js','strings-en.js','messages-en.js'])assets['/'+name]=[name,'text/javascript'];
+assets['/Start%20Here.html']=['Start Here.html','text/html'];
+for(const lang of ['zh','en'])assets['/welcome.html?lang='+lang]=assets['/welcome.html'];
 assets['/entry.js']=['entry.js','text/javascript'];
 assets['/relay-upload.js']=['relay-upload.js','text/javascript'];
+assets['/png-upload.js']=['png-upload.js','text/javascript'];
 function user(message,statusCode=400){return Object.assign(new Error(message),{public:true,statusCode})}
 function ok(test,message){if(!test)throw user(message)}
+// Adapters may have additional private connection state. Both clients get the
+// same allowlisted, flat capability record; never serialize an adapter object.
+function capabilities(source){
+ return Object.fromEntries(names.map(id=>{
+  const a=source?.[id],out={online:a?.online===true};
+  for(const k of ['vision','relay','nativeImage'])if(typeof a?.[k]==='boolean')out[k]=a[k];
+  if(typeof a?.reason==='string')out.reason=a.reason;
+  if(typeof a?.model==='string'||a?.model===null)out.model=a.model;
+  return [id,out]
+ }))
+}
+// Compare values rather than JSON whitespace or property order. Valid inputs
+// are shallow objects (assignments, review plans and ordered attachment IDs).
+function canonical(value,depth=0){
+ if(!value||typeof value!=='object')return value;
+ ok(depth<4,'参数层级过多。');
+ if(Array.isArray(value))return value.map(v=>canonical(v,depth+1));
+ return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k],depth+1)]))
+}
+function receipt(kind,data,files){
+ const {nonce}=data;
+ ok(typeof nonce==='string'&&/^[\da-f-]{24,64}$/i.test(nonce),'缺少本次请求编号。');
+ const digest=payload=>crypto.createHash('sha256').update(JSON.stringify([kind,canonical(payload)])).digest('hex');
+ const r={nonce,digest:digest(data),equivalent:null};
+ if(kind==='retry'){
+  ok(names.includes(data.agent)&&typeof data.runId==='string'&&/^r-[a-f0-9]{16}$/.test(data.runId),'请明确原失败成员及其运行编号。');
+  r.retryOf={agent:data.agent,runId:data.runId};
+ }
+ // A lost receipt can lead to a fresh upload. Reuse only same-project,
+ // same-origin ordinary files, in the same order. Never alias workspace IDs.
+ if(kind==='create'&&Array.isArray(data.fileIds)&&data.fileIds.length&&data.fileIds.length<=6&&
+    new Set(data.fileIds).size===data.fileIds.length&&data.fileIds.every(id=>typeof id==='string'&&/^f-[a-f0-9]{16}$/.test(id))){
+  let material;
+  try{material=data.fileIds.map(id=>{
+   const {name,size,kind,mime,owner,taskId,runId,sha256}=files.get(id);
+   return {name,size,kind,mime,owner,taskId,runId,sha256}
+  })}catch(e){
+   // Removed attachments cannot establish equivalence. An exact replay
+   // may still return its old receipt; new requests go through validation.
+   if(!e.public)throw e;
+  }
+  if(material)r.equivalent=digest({...data,fileIds:material});
+ }
+ return r
+}
+function page(type,query,queue,files){
+ const entries=new URLSearchParams(query),q=Object.fromEntries(entries),isFile=type==='files';
+ ok(entries.size===Object.keys(q).length&&Object.keys(q).every(k=>['agent','task','id','offset','limit','archived'].includes(k)),'列表筛选参数无效。');
+ const {agent,task,id,offset='0',limit='5',archived='all'}=q;
+ const tid=/^t-[a-f0-9]{16}$/;
+ ok(/^\d{1,3}$/.test(limit)&&Number(limit)>0&&Number(limit)<=100&&/^\d{1,9}$/.test(offset),'每页 1 至 100 条，偏移量须为非负整数。');
+ ok((agent===undefined||names.includes(agent)||(isFile&&agent==='user'))&&
+    (task===undefined||tid.test(task))&&(id===undefined||(isFile?/^f-[a-f0-9]{16}$/:tid).test(id))&&
+    ['all','true','false'].includes(archived),'成员、编号或归档筛选无效。');
+ const offsetN=Number(offset),end=offsetN+Number(limit),wantArchived=archived==='true';
+ let rows;
+ if(isFile){
+  const archivedIds=archived==='all'?null:new Set(queue.summaries().filter(t=>t.archived).map(t=>t.id));
+  let source;
+  if(id){
+   try{source=[files.get(id)]}catch(e){if(!e.public||e.statusCode!==404)throw e;source=[]}
+  }else source=files.list();
+  rows=source.filter(f=>(!task||f.taskId===task)&&(!agent||f.owner===agent)&&
+    (!archivedIds||archivedIds.has(f.taskId)===wantArchived));
+ }else{
+  rows=queue.summaries(id||task).filter(t=>(!task||t.id===task)&&(!agent||t.jobs.some(j=>j.agent===agent))&&
+    (archived==='all'||t.archived===wantArchived));
+ }
+ return {items:rows.slice(offsetN,end),total:rows.length,next:end<rows.length?end:null}
+}
 function classic(other=false){
  if(!hasClassic)return Promise.resolve('unconfigured');
  return new Promise(resolve=>{
@@ -89,7 +163,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   for(const r of clients)r.end();clients.clear();workspace?.close();server.close();server.closeAllConnections()
  }
  function scan(){
-  agents=drivers.agents();
+  agents=capabilities(drivers.agents());
   const sig=JSON.stringify([agents,drivers.classic]);
   if(sig!==signature){signature=sig;changed()}
  }
@@ -106,7 +180,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   const rt=workspace.get(projectId),{queue,files,reviews,marks}=rt;
   if(req.method==='GET'){
    if(url==='/health')return reply(200,{app:'ai-studio-v21',rootHash:hash(__dirname),pid:process.pid,active:busy()});
-   const asset=/^\/\?project=(?:home|p-[0-9a-f]{16})$/.test(url)?'/':url;
+   const asset=/^\/\?(?:project=(?:home|p-[0-9a-f]{16})(?:&lang=(?:en|zh))?|lang=(?:en|zh)(?:&project=(?:home|p-[0-9a-f]{16}))?)$/.test(url)?'/':url;
    if(Object.hasOwn(assets,asset)){
     const [name,mime]=assets[asset],img=mime.startsWith('image/');
     return reply(200,fs.readFileSync(p.join(__dirname,name)),mime+(img?'':'; charset=utf-8'),img?{'Cache-Control':'private, max-age=900'}:{})
@@ -128,13 +202,34 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return rt.relay.download(download[1],download[2],req,res,rules)
    }
    if(h['x-ai-hub-panel']!=='2')return deny();
+   if(url==='/api/agent')return reply(200,{key,agents,classic:drivers.classic,rulesEnabled:workspace.rules.enabled,rev});
+   const progress=/^\/api\/progress\/(t-[0-9a-f]{16})$/.exec(url);
+   if(progress){
+    const id=progress[1],s=reviews.get(id),[row]=queue.summaries(s?.currentId||id);
+    if(!row)return reply(404,{error:'任务不存在。'});
+    const status=s?.status||(reviews.isPending(id)&&row.status==='done'?'running':row.status);
+    return reply(200,{id,status,stage:s?.stage,round:s?.round,currentId:s?.currentId,
+      members:row.jobs.map(j=>[j.agent,j.status])});
+   }
+   const listing=/^\/api\/(list|files)(?:\?(.*))?$/.exec(url);
+   if(listing)return reply(200,page(listing[1],listing[2],queue,files));
+   const lookup=/^\/api\/request\/([a-fA-F0-9-]{24,64})$/.exec(url);
+   if(lookup){
+    const task=queue.request(lookup[1]);
+    return task?reply(200,task):reply(404,{error:'没有找到此请求的回执。'})
+   }
+   const session=/^\/api\/session\/(t-[a-f0-9]{16})$/.exec(url);
+   if(session){
+    const id=session[1];
+    return reply(200,reviews.get(id)??(reviews.isPending(id)?{id,status:'running',stage:'proposal',round:0,currentId:null}:null))
+   }
    if(url==='/api/rules')return reply(200,workspace.rules.view(agents));
    if(url==='/api/onboarding')return reply(200,Object.fromEntries(names.map(id=>{
     const a=agents[id];
     return [id,{online:a?.online===true,vision:a?.vision===true,relay:a?.relay===true,nativeImage:a?.nativeImage===true}];
    })));
    if(url==='/api/state'){
-    const tasks=queue.list().map(s=>({id:s.id,toolMode:s.toolMode,relayIds:s.relayIds,lead:s.lead||"codex",persona:!!s.persona,review:s.review,title:s.title,status:s.status,archived:s.archived,createdAt:s.createdAt,updatedAt:s.updatedAt,jobs:s.jobs.map(j=>({agent:j.agent,status:j.status}))}));
+    const tasks=queue.summaries();
     return reply(200,{rev,key,agents,rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
    }
    if(url==='/api/project')return reply(200,workspace.spaces.get(projectId));
@@ -144,7 +239,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   if(req.method!=='POST')return reply(404,{error:'没有这个页面。'});
   if(h.origin!==origin||h['x-ai-hub-token']!==key||h['x-ai-hub-panel']!=='2'||(h['sec-fetch-site']&&h['sec-fetch-site']!=='same-origin'))return deny();
   const archived=rt.summary().archived;
-  if(archived&&!['/api/project','/api/describe','/api/marks','/api/rules'].includes(url))throw user('项目已归档，请先恢复。');
+  if(archived&&!['/api/project','/api/describe','/api/marks','/api/rules','/api/tasks','/api/action'].includes(url))throw user('项目已归档，请先恢复。');
   const chunk=/^\/api\/relay\/(codex|claude|gemini)\/(w-[a-f0-9]{16})\/(\d{1,11})$/.exec(url);
   if(chunk){
    ok(h['content-type']==='application/octet-stream','只接受文件分块。');
@@ -203,10 +298,15 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    }))
   }
   if(url==='/api/tasks'){
-   const {nonce,title,topic,agents:who,instructions,fileIds}=data;
-   ok(typeof nonce==='string'&&/^[\da-f-]{24,64}$/i.test(nonce),'缺少本次请求编号。');
-   const nonceKey=projectId+':'+nonce;
-   if(seen.has(nonceKey))return reply(200,queue.get(seen.get(nonceKey)));
+   const {title,topic,agents:who,instructions,fileIds,reviewPlan}=data;
+   const r=receipt('create',data,files),earlier=queue.request(r.nonce,r);
+   if(earlier)return reply(200,earlier);
+   ok(!rt.summary().archived,'项目已归档，请先恢复。');
+   if(reviewPlan!==undefined){
+    ok(reviewPlan&&typeof reviewPlan==='object'&&Object.keys(reviewPlan).length===2&&[1,2].includes(reviewPlan.rounds)&&
+       Array.isArray(who)&&[2,3].includes(who.length)&&who.includes(reviewPlan.moderator)&&names.includes(reviewPlan.moderator)&&
+       data.imageMode===undefined&&data.relayIds===undefined&&data.toolMode!=='image','请选择两到三位不同成员、一到两轮及其中一人汇总。自动评审不接收原图、原件或生图任务。');
+   }
    scan();
    workspace.rules.validate(data.toolMode,who,agents);
    if(data.toolMode==='image'&&data.relayIds===undefined)data.relayIds=[];
@@ -216,13 +316,20 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     ok(Array.isArray(who)&&who.every(a=>agents[a]?.vision===true),'所选成员的图片连接尚未就绪，请查看使用指南或改选已支持图片的成员。未派发。')
    }
    if(data.relayIds!==undefined)ok(Array.isArray(who)&&who.every(a=>agents[a]?.relay===true),'所选成员的工作区连接尚未就绪，未派发。');
-   const out=rt.create({title,topic,toolMode:data.toolMode,agents:who,instructions,fileIds,lead:data.lead,persona:data.persona,relayIds:data.relayIds,...(withImages?{imageMode:'original'}:{})});
-   seen.set(nonceKey,out.id);if(seen.size>1000)seen.delete(seen.keys().next().value);
+   const out=rt.create({title,topic,toolMode:data.toolMode,agents:who,instructions,fileIds,lead:data.lead,persona:data.persona,relayIds:data.relayIds,receipt:r,reviewPlan,...(withImages?{imageMode:'original'}:{})});
+   if(reviewPlan)reviews.plan(out.id,reviewPlan);
    changed();return reply(201,out)
   }
   if(url==='/api/action'){
    const {id,action,agent,runId}=data;
-   const out=rt.control({id,action,agent,runId});changed();return reply(200,out)
+   let r;
+   if(action==='retry'&&data.nonce!==undefined){
+    r=receipt('retry',data,files);
+    const earlier=queue.request(r.nonce,r);
+    if(earlier)return reply(200,earlier);
+   }
+   ok(!rt.summary().archived,'项目已归档，请先恢复。');
+   const out=rt.control({id,action,agent,runId,receipt:r});changed();return reply(200,out)
   }
   if(url==='/api/remove'){
    ok(rt.canRemove(data.id),'这份文件还有任务或评审在使用。');

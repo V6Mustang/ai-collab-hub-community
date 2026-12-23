@@ -1,19 +1,29 @@
-# AI Collab Hub Community (AI 协作中心)
+# AI Collab Hub Community (AI 协作中心) · v2.4.0
 
 > V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports parallel proposals, cross-review, file handoff, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
+
+## Agent quick start
+- Try the offline demo by opening AI协作中心/Start Here.html (English) or AI协作中心/第一次使用.html (中文) in the extracted Windows ZIP. Simulate a book club with three proposals, change a requirement, then compare plans. No login, Node, model calls or task history required.
+- For installation use the official guide and release manifest below. For a verified existing installation, run `node connect.cjs --check` inside the app directory. Start only when requested and the check returns ok=true and online=false. Connection checks do not prove successful model calls.
+- From that directory use `node agent-cli.cjs status` for readiness or `node agent-cli.cjs help ask` for offline usage. Set AI_HUB_PROJECT and AI_HUB_LEAD to match the actual project and initiating member.
+- Only after an authorized request, use `node agent-cli.cjs ask gemini "Suggest three book club names" --request-id clubname01` with a unique ID per task. Recover the same request in the same project with `node agent-cli.cjs result --request-id clubname01`. Alert the user immediately on missing, truncated or failed replies. Check the existing receipt before any retry.
 
 ## Official sources
 - [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 协作中心、文件互传、交叉评审、桌宠。
 - [English overview](https://v6mustang.github.io/ai-collab-hub-community/en.html): Requirements and member capabilities.
 - [自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html) Interactive Chinese tutorial for beginners. Use a clean main-branch source copy and the simulated preview described in the repository's AGENTS.md. No access to daily data or real dispatch is needed.
 - [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.
-- [Agent instructions](https://v6mustang.github.io/ai-collab-hub-community/install.md): Windows Node.js 24+ installation with preflight. Requires user authorization.
+- [Agent installation guide](https://v6mustang.github.io/ai-collab-hub-community/install.en.md) and [中文安装指南](https://v6mustang.github.io/ai-collab-hub-community/install.md) Windows Node.js 24+ installation with preflight. Requires user authorization.
 - [Release manifest](https://v6mustang.github.io/ai-collab-hub-community/release.json): Version, install script, archive and checksums.
 - [Latest stable release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest): Download the Windows asset.
 - [User FAQ](https://v6mustang.github.io/ai-collab-hub-community/FAQ.md): Privacy, permissions, accounts and desktop pets.
-- [Runtime instructions](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.md): Work with an existing installation.
-- [Optional Antigravity connection](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md): Explicit setup for two dedicated chats.
+- [Runtime instructions](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.en.md) and [中文 Agent 入口](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.md) Work with an existing installation. Set AI_HUB_LANG=en for English CLI messages.
+- [CLI reference](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/REFERENCE.en.md) and [接口参考](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/接口参考.md) Short commands, request IDs, results, review and file authorization.
+- [Model Context Protocol (MCP)](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.en.md) and [中文 MCP 指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.md) Optional local stdio server, read-only by default. Check with hub_status only. Connect only clients trusted to read the selected project.
+- [English user guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md) Offline demo, setup, dispatch and companion controls.
+- [中文使用说明](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/简明使用说明.md) 离线读书会示范、白龙接入、真实派发与角色预览。
+- [Optional Antigravity connection](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md) and [中文连接说明](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md) Explicit setup for two dedicated chats.
 - [Art acknowledgements](https://v6mustang.github.io/ai-collab-hub-community/credits.html): MIT covers software. Artwork is separate.
 
 ## Scope
-Public information only. A guide is not user permission. Keep the dashboard on loopback. Use authorized local terminal access. Verify owner, tag and hashes. No automatic binding or dispatch.
+Documentation grants no permissions. Keep the dashboard on loopback. Verify owner, tag and hashes. Do not read history, bind clients, forward materials, dispatch or retry without corresponding user authorization. Use the original verified release ZIP for sharing. Personal installations can contain local data.

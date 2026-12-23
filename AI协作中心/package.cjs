@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {createHash,randomBytes}=require('node:crypto');
 const {crc32,deflateRawSync}=require('node:zlib');
-const filename='AI-Collab-Hub-v2.3.0-Windows.zip';
+const filename='AI-Collab-Hub-v2.4.0-Windows.zip';
 const prefix='AI协作中心/';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Keep verified artwork byte-for-byte, including its embedded provenance credentials.
@@ -21,13 +21,14 @@ const avatars=new Map([
 ]);
 // No glob, directory traversal, "include everything except", or user-provided manifest.
 const manifest=Object.freeze([
- 'LICENSE','ARTWORK.md','第一次使用.html','welcome.css','welcome.js','entry.js','connect.cjs','install-skill.cjs',
+ 'Start Here.html','Start Hub.cmd','Stop Hub.cmd','locale.js','strings-en.js','messages-en.js','cli-en.cjs','AGENTS.en.md','USER_GUIDE.en.md','ARTWORK.en.md','REFERENCE.en.md','MCP.en.md','connector/README.en.md','skills/ai-collab-hub/SKILL.en.md',
+ 'agent-cli.cjs','hub.cmd','mcp.cjs','schema.cjs','MCP.md','接口参考.md','LICENSE','ARTWORK.md','第一次使用.html','welcome.css','welcome.js','entry.js','connect.cjs','install-skill.cjs',
  'skills/ai-collab-hub/SKILL.md','skills/ai-collab-hub/agents/openai.yaml','skills/ai-collab-hub/scripts/hub.cjs',
  'spaces.cjs','review.cjs','workspace.cjs','marks.cjs','canvas.css','canvas.js','studio.css','studio.js',
  'pet-state.js','pet-art.js','pet-parts.js','pets.js','pets.css','pet-motion.css',
  'personas.cjs','crown.js','crown.css','rice.js','rice.css',
  'relay.cjs','relay-store.cjs','relay-ag.cjs','relay-cli.cjs','relay-codex.cjs',
- 'relay-upload.js','relay-ui.js','relay-ui.css',
+ 'relay-upload.js','relay-ui.js','relay-ui.css','png-upload.js',
  'harness.cjs','harness-ui.js','harness-ui.css','native-artifact.cjs',
  'hub.cjs','queue.cjs','codex-peer.cjs','codex.cjs','ag.cjs','files.cjs','image-stage.cjs',
  'v2.cjs','launcher.cjs','vision-entry.cjs','index.html','panel.js','panel.css','brand.svg',

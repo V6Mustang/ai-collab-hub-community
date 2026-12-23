@@ -201,6 +201,31 @@ test('project and leader boundaries, unknown references, unavailable connectors 
  assert.equal((await f.ok('state')).relay.items.length,1)
 });
 
+test('a saved PNG original with extra bytes cannot bypass the clean upload gate on dispatch',async t=>{
+ const f=await fixture(t);
+ const good=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+ const src=p.join(f.root,'frame.PNG'),full=Buffer.concat([good,Buffer.from('private')]);
+ fs.writeFileSync(src,full);
+ const {id}=await f.runCli(['put',src,'claude']);
+ const started=await f.ok('tasks',task({relayIds:[id]}));
+ let result;
+ for(let i=0;i<100;i++){
+  result=await f.ok('tasks/'+started.id);
+  if(result.status==='error')break;
+  await wait(15);
+ }
+ assert.equal(result.status,'error');
+ assert.match(result.jobs[0].error,/7 字节/);
+ assert.doesNotMatch(result.jobs[0].error,/private/);
+ assert.equal(f.calls.length,0);
+ assert.deepEqual(fs.readFileSync(src),full);
+ const clean=p.join(f.root,'normal.png');fs.writeFileSync(clean,good);
+ const item=await f.runCli(['put',clean,'claude']);
+ const ok=await f.ok('tasks',task({relayIds:[item.id]}));
+ await f.done(ok.id);
+ assert.equal(f.calls.length,1);
+});
+
 test('an active job pins its workspace input until the driver finishes',async t=>{
  const pause=Promise.withResolvers();
  const f=await fixture(t,{worker:()=>pause.promise});

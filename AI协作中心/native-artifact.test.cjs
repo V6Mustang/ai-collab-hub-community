@@ -34,6 +34,21 @@ function setup(t){
 async function denied(request){
  await assert.rejects(collectNative(request),e=>e.public===true&&e.code==='AI_HUB_NATIVE'&&!e.message.includes(request.root))
 }
+test('image receipts allow up to 12000 Unicode code points without weakening source validation',async t=>{
+ const {request,file,calls}=setup(t);
+ fs.writeFileSync(file,png);
+ const long=(length,suffix=text)=>'🌊'.repeat(length-[...suffix].length-1)+'\n'+suffix;
+ for(const n of [4097,12000]){
+  const body=long(n);
+  assert.equal([...body].length,n);
+  assert.deepEqual(await collectNative({...request,text:body}),{name,size:png.length});
+ }
+ for(const body of [long(12001),long(12000,'【原图】../'+name),long(12000,text+'\n【原图】'+name),'\ud800'+text]){
+  await denied({...request,text:body});
+ }
+ assert.equal(calls.length,2);
+ assert.deepEqual(fs.readFileSync(file),png);
+});
 test('one exact, fresh native image is published under the intended task and run',async t=>{
  const {request,file}=setup(t);
  fs.writeFileSync(file,png);

@@ -83,11 +83,20 @@ test('duplex keeps READY and log labels',async t=>{
 });
 const photo=(name,file)=>({kind:'image',name,imagePath:file,text:'仅文件信息，PNG，200 字节。'});
 const request=files=>({files,topic:'比较展馆',instruction:'说说视线',signal:new AbortController().signal,onStatus:()=>{}});
+test('plain prompts omit optional schemas and exclude transport metadata',async t=>{
+ const {calls}=fixture(t);
+ await run({...request([]),instruction:'',policy:'本轮不得生图'});
+ const first=calls.find(c=>c.method==='turn/start').params.input[0].text;
+ assert(!/files|workspace|voice|imageIndex|context|instruction/.test(first));
+ assert.deepEqual(JSON.parse(first.split('\n').at(-1)),{topic:'比较展馆',policy:'本轮不得生图'});
+ const rules=calls.find(c=>c.method==='thread/start').params.developerInstructions;
+ for(const deny of ['读写文件','执行命令','联网','隐私','工具','其他会话'])assert(rules.includes(deny));
+});
 test('hub submits image attachments in order with no local paths in the prompt',async t=>{
  const {calls}=fixture(t);
  const a=path.join(__dirname,'avatars','gemini.png'),b=path.join(__dirname,'avatars','white-dragon.png');
  const txt={kind:'text',name:'说明.md',text:'入口朝南'};
- const files=[photo('正门.png',a),txt,photo('后门.png',b)];
+ const files=[photo('正门.png',a),{...txt,id:'internal',sha256:'transport-only'},photo('后门.png',b)];
  const input=request(files),before=structuredClone(files);
  const deltas=[],states=[];
  const result=await run({...input,onDelta:s=>deltas.push(s),onStatus:s=>states.push(s)});

@@ -24,7 +24,9 @@ function stamp(st){
  return [identity(st),st.size,st.mtimeNs,st.ctimeNs].join(':')
 }
 function locate(text,root,recipient,outputDir){
- check(typeof text==='string'&&text.length<=4096,badName);
+ // Match the connector's Unicode limit. Bound UTF-16 before counting code points.
+ check(typeof text==='string'&&text.length<=24000&&text.isWellFormed()&&[...text].length<=12000,
+  '生图回复格式无效或超过 12000 个 Unicode 字符，请核对原件，未自动重发。');
  const parts=text.split('【原图】');
  check(parts.length===2,badName);
  const raw=parts[1].split(/[\r\n]/,1)[0].trim();

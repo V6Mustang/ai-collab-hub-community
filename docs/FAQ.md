@@ -1,5 +1,15 @@
 # AI 协作中心常见问题 · FAQ
 
+[English](https://v6mustang.github.io/ai-collab-hub-community/FAQ.en.md) · [回到首页](https://v6mustang.github.io/ai-collab-hub-community/)
+
+## 第一次来，怎样免费试一遍？
+
+下载并完整解压 [V2.4.0 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip)，双击「第一次使用.html」或英文入口「Start Here.html」。点「开始体验」，让三位成员一起筹办读书会。中途选「只剩 20 分钟」或「免自我介绍」，看看时间表怎么变。示范使用内置内容，离线可玩，不需要安装 Node.js，不写入任务历史。
+
+## 「体验示范」和「填入示例」有什么区别？
+
+在「新建任务」页点「体验示范」会另开页面，保留你正在写的草稿。「填入示例」会把示例写进真实任务草稿。核对收件人、内容和材料，决定好再点派发。真实派发可能消耗账号额度。
+
 ## 我不会编程，也能改成自己喜欢的样子吗？
 
 可以先[跟着三个小例子试试](https://v6mustang.github.io/ai-collab-hub-community/make.html)。在电脑上建个空文件夹，让能改文件的 AI 打开它，把页面生成的文字发过去。第一次只做一个小改动。预览里的成员只回模拟内容，用虚构资料就好。预览不会自动替换日常使用的版本。
@@ -15,6 +25,14 @@
 ## 怎样让 AI 自动安装和接入？
 
 把 [安装说明](https://v6mustang.github.io/ai-collab-hub-community/install.md) 顶部的文字粘贴到能操作同一台 Windows 电脑的客户端。检查官方 Release 后锁定版本和摘要，安装器不会覆盖已有文件。纯网页聊天通常没有目标电脑的文件和终端权限。另见[版本清单](https://v6mustang.github.io/ai-collab-hub-community/release.json)。
+
+## 小窗口里找不到桌宠怎么办？
+
+看顶部工具栏。点小人仍能互动，点减号收起，点爪印展开。放大窗口后，桌宠会回到原来的位置。第四位大肥鱼可以在「角色与人设」中加入小队。
+
+## 我习惯用聊天窗口，能直接让 Agent 操作吗？
+
+可以。接入后先说「检查协作中心的版本和在线成员，不派发任务」，也可以在安装目录的 PowerShell 里运行 `.\hub.cmd status`。断线时按请求编号查看原任务，先别重发。详见[命令行指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.md)。支持 MCP 的客户端可选[默认只读接入](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.md)，只向可信客户端开放项目内容，启动派发需另行配置和授权。
 
 ## 我需要 API Key 吗？免费吗？
 

@@ -6,7 +6,7 @@ const os=require('node:os');
 const path=require('node:path');
 const {run}=require('./install-skill.cjs');
 const skill='ai-collab-hub';
-const names=['SKILL.md','agents/openai.yaml','scripts/hub.cjs'];
+const names=['SKILL.en.md','SKILL.md','agents/openai.yaml','scripts/hub.cjs'];
 
 function fixture(t) {
   const tmp=fs.realpathSync.native(os.tmpdir());
@@ -29,17 +29,24 @@ function fixture(t) {
   put(src('scripts/unrelated.cjs'),'unrelated file');
   return {home,root,dest,src,out,put,dir,invoke:(...args)=>run(args,root,home)};
 }
-test('preview never writes or reports local paths, install copies only the three files and its own binding',t=>{
+test('preview never writes or reports local paths, install copies only the four files and its own binding',t=>{
   const {root,home,invoke,out,dest,dir}=fixture(t);
   assert.equal(invoke('--check').status,'ready');
   assert.ok(!JSON.stringify(invoke('--check')).includes(path.basename(dir)));
   assert.ok(!fs.existsSync(home));
   assert.equal(invoke('--install').status,'installed');
-  assert.deepEqual(fs.readdirSync(dest).sort(),['SKILL.md','agents','hub.local.json','scripts']);
+  assert.deepEqual(fs.readdirSync(dest).sort(),['SKILL.en.md','SKILL.md','agents','hub.local.json','scripts']);
   assert.deepEqual(fs.readdirSync(out('scripts')),['hub.cjs']);
   assert.deepEqual(fs.readdirSync(out('agents')),['openai.yaml']);
   for(const n of names)assert.equal(fs.readFileSync(out(n),'utf8'),'// example '+n);
   assert.deepEqual(JSON.parse(fs.readFileSync(out('hub.local.json'),'utf8')),{root,scanSiblings:false});
+});
+test('both language guides are checked before any installation writes',t=>{
+  const {home,src,invoke}=fixture(t);
+  fs.unlinkSync(src('SKILL.en.md'));
+  assert.throws(()=>invoke('--check'),/源文件|source file/);
+  assert.throws(()=>invoke('--install'),/源文件|source file/);
+  assert.ok(!fs.existsSync(home));
 });
 test('existing private skill and its neighbours stay untouched',t=>{
   const {home,invoke,out,put}=fixture(t);
@@ -55,7 +62,7 @@ test('existing private skill and its neighbours stay untouched',t=>{
 test('refuses unrecognised operations and non-local or ambiguous destinations',t=>{
   const {root,home,invoke}=fixture(t);
   for(const args of [[],['--force'],['--install','--check'],['--install','other-dir']])
-    assert.throws(()=>invoke(...args),/预检/);
+    assert.throws(()=>invoke(...args),/预检|preflight/);
   for(const h of ['relative','.','\\\\server\\share',path.parse(home).root,home+path.sep+'..'+path.sep+'other'])
     assert.throws(()=>run(['--install'],root,h),/CODEX_HOME/);
   assert.ok(!fs.existsSync(home));
@@ -63,9 +70,9 @@ test('refuses unrecognised operations and non-local or ambiguous destinations',t
 test('a missing or hard-linked file is rejected before creating a profile',t=>{
   const {home,src,invoke}=fixture(t);
   fs.unlinkSync(src('scripts/hub.cjs'));
-  assert.throws(()=>invoke('--install'),/源文件/);
+  assert.throws(()=>invoke('--install'),/源文件|source file/);
   fs.linkSync(src('hub.local.json'),src('scripts/hub.cjs'));
-  assert.throws(()=>invoke('--install'),/链接/);
+  assert.throws(()=>invoke('--install'),/链接|link/);
   assert.ok(!fs.existsSync(home));
 });
 test('rejects source and destination junctions without following them for a write',t=>{
@@ -85,18 +92,18 @@ test('rejects source and destination junctions without following them for a writ
     const mock=t.mock.method(fs,'lstatSync',(d,opts)=>d===linked?
       {isDirectory:()=>true,isSymbolicLink:()=>true}:lstat(d,opts));
     try {
-      assert.throws(()=>invoke('--install'),/链接/);
+      assert.throws(()=>invoke('--install'),/链接|link/);
       linked=src('agents');
-      assert.throws(()=>invoke('--install'),/链接/);
+      assert.throws(()=>invoke('--install'),/链接|link/);
     } finally {mock.mock.restore()}
     assert.ok(!fs.existsSync(parent));
     return;
   }
-  assert.throws(()=>invoke('--install'),/链接/);
+  assert.throws(()=>invoke('--install'),/链接|link/);
   assert.deepEqual(fs.readdirSync(outside),[]);
   fs.unlinkSync(parent);
   fs.renameSync(src('agents'),path.join(dir,'moved'));
   fs.symlinkSync(path.join(dir,'moved'),src('agents'),junction);
-  assert.throws(()=>invoke('--install'),/链接/);
+  assert.throws(()=>invoke('--install'),/链接|link/);
   assert.ok(!fs.existsSync(parent));
 });

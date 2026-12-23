@@ -48,7 +48,7 @@ function setup(prefs={}){
  ctx.window=ctx;
  for(const file of ['rice.js','pet-state.js','pet-parts.js','pet-art.js','pets.js','relay-ui.js'])vm.runInContext(read(file),ctx,{filename:file});
  const panel=read('panel.js');
- vm.runInContext(panel.match(/^const person=.*$/m)[0]+'\n'+panel.match(/^function render\(\)\{[\s\S]*?^\}/m)[0],ctx);
+ vm.runInContext(panel.match(/^const tPanel=.*$/m)[0]+'\n'+panel.match(/^const person=.*$/m)[0]+'\n'+panel.match(/^function render\(\)\{[\s\S]*?^\}/m)[0],ctx);
  ctx.RelayUI.update=noop;
  return {root,body,group,state,prefs,stage,pet,dialogs,$,act:ctx.RelayUI.act,dock:ctx.DeskPets,ctx}
 }

@@ -72,6 +72,15 @@ function invoke(dir,entry,args,capture=false){
 async function run(args,settings,call=invoke,request=fetch){
   const hub=locate(settings), [cmd='locate',...rest]=args;
   if(['locate','status','start'].includes(cmd)&&rest.length)throw Error('此命令不接受额外参数。');
+  const shortcut=cmd==='agent'?rest:['help','schema','ask','send','result'].includes(cmd)||
+    cmd==='review'&&rest.length>=2||['files','list'].includes(cmd)&&rest.length?args:null;
+  if(shortcut){
+    if(compare(hub.version,'2.4.0')<0)throw Error('此命令需要 V2.4.0。');
+    const entry=path.join(hub.dir,'agent-cli.cjs');
+    if(!fs.lstatSync(entry).isFile())throw Error('Agent 入口不是普通文件。');
+    // CLI verifies /health + rootHash itself. help/schema also work offline.
+    return call(hub.dir,'agent-cli.cjs',shortcut);
+  }
   if(cmd==='locate')return hub;
   // The native launcher verifies app and rootHash, even when another copy
   // listens on the same port. Never select a different server after failure.

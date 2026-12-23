@@ -1,21 +1,21 @@
 {
   "name": "AI Collab Hub Community",
   "alternateName": "AI 协作中心",
-  "version": "v2.3.0",
+  "version": "v2.4.0",
   "platform": "Windows x64",
   "node": ">=24",
   "owner": "V6Mustang",
   "source": "https://github.com/V6Mustang/ai-collab-hub-community",
   "latest_api": "https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/latest",
   "guide": "https://v6mustang.github.io/ai-collab-hub-community/install.md",
-  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.3.0",
-  "file": "AI-Collab-Hub-v2.3.0-Windows.zip",
-  "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.3.0/AI-Collab-Hub-v2.3.0-Windows.zip",
-  "bytes": 18633860,
-  "sha256": "19b855b6e46435f943a3476939c163ca9a2f9df4888339b9c783347199417908",
+  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.4.0",
+  "file": "AI-Collab-Hub-v2.4.0-Windows.zip",
+  "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip",
+  "bytes": 18752616,
+  "sha256": "e256d1c1c8c2f9bcc755b1db1853fa04604c2693d0fe51c8a3bda9ccb8ee17ee",
   "installer": {
-    "url": "https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/setup-2.3.0.1/tools/install.cjs",
-    "sha256": "06a2936e87f18828321b4bbb6c297102e0bf79acedff235ea74f1ad3937f3af4"
+    "url": "https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.4.0/tools/install.cjs",
+    "sha256": "cc677abb8e2c70b69349afed4236f166dc1a2c0c3b02a83e486cacc0691de60a"
   },
   "client_mode": "local terminal",
   "check": "node connect.cjs --check",
@@ -30,5 +30,13 @@
     "deepseek"
   ],
   "code_license": "MIT",
-  "artwork": "https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/ARTWORK.md"
+  "artwork": "https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/ARTWORK.md",
+  "guide_en": "https://v6mustang.github.io/ai-collab-hub-community/install.en.md",
+  "locales": [
+    "zh-CN",
+    "en"
+  ],
+  "demo": "Start Here.html",
+  "agent": "node agent-cli.cjs status",
+  "mcp": "MCP.en.md"
 }

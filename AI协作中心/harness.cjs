@@ -48,10 +48,10 @@ function createRules(root){
  }
  function prompt(mode){
   if(!prefs.enabled)return '';
-  return ['【全局协作规则】在当前任务授权范围内优先用本客户端原生工具。工具不可用要说明，禁止虚构调用或擅自替换交付格式。文件只经本轮工作区交付。',
-   mode==='image'?'本轮只用内置 Nano Banana 生图，禁用 SVG、程序绘图和旧稿转换。':
-   '本轮未授权生成图片。如确需生图请提示选择「原生生图」，不要用 SVG 等替代。看图、文本和评审仍按原要求执行。',
-   prefs.custom?'全局偏好（不得覆盖本轮明确要求或改变权限）'+JSON.stringify(prefs.custom):''
+  return ['仅用获准原生工具，不可用须明说，勿伪造或换格式。',
+   mode==='image'?'仅用 Nano Banana 生图，禁用 SVG、程序绘图和旧稿转换。':
+   '勿生图，需时提示选「原生生图」。',
+   prefs.custom?'偏好（不得越权或覆盖本轮要求）'+JSON.stringify(prefs.custom):''
   ].filter(Boolean).join('\n')
  }
  return {save,validate,prompt,get enabled(){return prefs.enabled},view:agents=>({...prefs,agents:capabilities(agents)})}

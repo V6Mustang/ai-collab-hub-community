@@ -1,20 +1,22 @@
 (function(){
  'use strict';
+const tHarnessUi=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduce((v,k,i)=>v+(i?String(a[i-1]):'')+k,''));
+
  const active=()=>draft.toolMode==='image';
  const ready=a=>state.project.members.includes(a)&&!!(state.agents[a]?.online&&state.agents[a].nativeImage&&state.agents[a].vision&&state.agents[a].relay);
  function header(){
   const b=$('globalRules');
   b.disabled=!connected;
-  b.title=state?.rulesEnabled?'全局工具规则已开启，适用于所有项目':'全局工具规则已关闭';
+  b.title=state?.rulesEnabled?tHarnessUi('全局工具规则已开启，适用于所有项目'):tHarnessUi('全局工具规则已关闭');
   b.classList.toggle('activeRules',!!state?.rulesEnabled)
  }
  const roster=(a,info)=>`<li class="${a}">${person(a)}<div class="grow"><b>${names[a]}</b> <small>${esc(info.harness)}</small>
-  <p>${esc(info.tool)}${info.tool&&info.reason?' · ':''}${esc(info.reason)}</p></div>
-  <span class="badge ${info.nativeImage?'done':''}">${info.nativeImage?'支持生图':'生图未就绪'}</span></li>`;
+  <p>${esc(info.tool)}${info.tool&&info.reason?' · ':''}${esc(globalThis.HubLocale?.status(info.reason)??info.reason)}</p></div>
+  <span class="badge ${info.nativeImage?'done':''}">${info.nativeImage?tHarnessUi('支持生图'):tHarnessUi('生图未就绪')}</span></li>`;
  async function open(){
   const rules=await api('rules');
   if($('modal').open)return;
-  showDialog('全局工具规则',`<section class="harness">
+  showDialog(tHarnessUi('全局工具规则'),tHarnessUi`<section class="harness">
    <div class="harness-setting">
     <label for="ruleEnabled"><input id="ruleEnabled" type="checkbox" role="switch" ${rules.enabled?'checked':''}>优先使用原生工具</label>
     <p>对所有项目生效。开启后优先使用成员所在客户端提供的工具。关闭后停用补充规则和原生生图派单。</p>
@@ -25,7 +27,7 @@
    <div class="between"><label for="ruleCustom">补充规则</label><small id="ruleCount">${rules.custom.length} / 500</small></div>
    <textarea id="ruleCustom" maxlength="500" rows="3" placeholder="例如，交件时注明使用的工具和未完成的步骤。">${esc(rules.custom)}</textarea>
    <p>会发给各项目中接收任务的成员。请勿填写私人信息或密钥。补充规则无法扩大工具和文件权限。</p>
-  </section><div class="row end">${btn('close','取消')}${btn('saveRules','保存全局规则','check','','primary')}</div>`);
+  </section><div class="row end">${btn('close',tHarnessUi('取消'))}${btn('saveRules',tHarnessUi('保存全局规则'),'check','','primary')}</div>`);
   const box=$('ruleCustom');
   box.addEventListener('input',()=>{$('ruleCount').textContent=box.value.length+' / 500'})
  }
@@ -38,11 +40,11 @@
    await api('rules',{enabled,custom});
    if(form===$('ruleCustom'))$('modal').close();
    await sync();
-   toast(enabled?'已为所有项目开启全局规则':'已为所有项目关闭全局规则')
+   toast(enabled?tHarnessUi('已为所有项目开启全局规则'):tHarnessUi('已为所有项目关闭全局规则'))
   }finally{saveButton.disabled=false}
  }
  function option(){
-  return `<label class="image-mode"><input id="nativeImage" type="checkbox" aria-describedby="imageHint" ${active()?'checked':''}>原生生图</label>`
+  return tHarnessUi`<label class="image-mode"><input id="nativeImage" type="checkbox" aria-describedby="imageHint" ${active()?'checked':''}>原生生图</label>`
  }
  function choose(on){
   if(on){
@@ -60,11 +62,11 @@
  }
  function issue(){
   if(!active())return '';
-  if(!state.rulesEnabled)return '全局工具规则已关闭。请在「全局规则」中开启后再派发。';
-  if(!state.project.members.some(ready))return '项目中没有可用的生图连接。请在「全局规则」中查看成员能力。';
-  if(!draft.agents.length)return '请选择支持原生生图的成员。';
+  if(!state.rulesEnabled)return tHarnessUi('全局工具规则已关闭。请在「全局规则」中开启后再派发。');
+  if(!state.project.members.some(ready))return tHarnessUi('项目中没有可用的生图连接。请在「全局规则」中查看成员能力。');
+  if(!draft.agents.length)return tHarnessUi('请选择支持原生生图的成员。');
   const invalid=draft.agents.filter(a=>!ready(a));
-  if(invalid.length)return invalid.map(a=>names[a]).join('、')+' 生图连接尚未就绪，请取消选择或等待重新连接。';
+  if(invalid.length)return invalid.map(a=>names[a]).join(tHarnessUi('、'))+tHarnessUi(' 生图连接尚未就绪，请取消选择或等待重新连接。');
   return ''
  }
  function check(){
@@ -75,26 +77,26 @@
   for(const a of ids){
    const allowed=ready(a),selected=draft.agents.includes(a);
    $('card-'+a).querySelector('button').disabled=on&&!allowed&&!selected;
-   if(on)$('status-'+a).textContent=allowed?'原生生图可用':state.agents[a]?.online?'生图未就绪':'等待连接'
+   if(on)$('status-'+a).textContent=allowed?tHarnessUi('原生生图可用'):state.agents[a]?.online?tHarnessUi('生图未就绪'):tHarnessUi('等待连接')
   }
   const suggest=!on&&state.rulesEnabled&&/(nano\s*banana|生图|生成.{0,7}(插画|图片|原画|头像|海报|张图)|画一[幅张版]|重画|重绘)/i.test(draft.topic||'');
   hint.hidden=!(on||suggest);
   hint.classList.toggle('warning',!!issueText);
-  const target=draft.agents.map(a=>names[a]).join('、');
-  hint.textContent=on?issueText||`请求 ${target} 使用${target==='Gemini'?' Nano Banana':'原生工具'} 生成一张图，自动收取原件。可能消耗生图额度。`:suggest?'需要新图片时请勾选「原生生图」。普通任务只提供分析或文字方案，不会调用生图工具。':'';
+  const target=draft.agents.map(a=>names[a]).join(tHarnessUi('、'));
+  hint.textContent=on?issueText||tHarnessUi`请求 ${target} 使用${target==='Gemini'?' Nano Banana':tHarnessUi('原生工具')} 生成一张图，自动收取原件。可能消耗生图额度。`:suggest?tHarnessUi('需要新图片时请勾选「原生生图」。普通任务只提供分析或文字方案，不会调用生图工具。'):'';
   if(on){
-   $('sendHint').textContent=issueText?'暂不能派发生图任务':'原生生图 · '+target;
-   if(!draft.fileIds.length&&!draft.relayIds.length)$('sendDetail').textContent='原图交回主 Agent 工作区。任务详情会显示工具回执。';
-   document.querySelector('[data-do=launch]').innerHTML=icon('send')+((draft.relayIds.length||draft.fileIds.length)?'发送材料并生图':'派发生图')
+   $('sendHint').textContent=issueText?tHarnessUi('暂不能派发生图任务'):tHarnessUi('原生生图 · ')+target;
+   if(!draft.fileIds.length&&!draft.relayIds.length)$('sendDetail').textContent=tHarnessUi('原图交回主 Agent 工作区。任务详情会显示工具回执。');
+   document.querySelector('[data-do=launch]').innerHTML=icon('send')+((draft.relayIds.length||draft.fileIds.length)?tHarnessUi('发送材料并生图'):tHarnessUi('派发生图'))
   }
   return issueText
  }
  function label(j,image){
   const r=j.toolReceipt;
-  if(!r)return !image?'':live(j.status)?'已要求原生生图 · 等待工具回执':'原生生图 · 未收到工具回执';
-  const states={verified:'原图已核验',reported:'成员自报',unavailable:'工具不可用',missing:'缺少回执'};
-  const source=['verified','reported'].includes(r.status)?'工具名（自报）':'请求工具';
-  return [image?'原生生图':'工具回执',states[r.status]||'未核实',r.name&&source+' '+r.name,r.detail].filter(Boolean).join(' · ')
+  if(!r)return !image?'':live(j.status)?tHarnessUi('已要求原生生图 · 等待工具回执'):tHarnessUi('原生生图 · 未收到工具回执');
+  const states={verified:tHarnessUi('原图已核验'),reported:tHarnessUi('成员自报'),unavailable:tHarnessUi('工具不可用'),missing:tHarnessUi('缺少回执')};
+  const source=['verified','reported'].includes(r.status)?tHarnessUi('工具名（自报）'):tHarnessUi('请求工具');
+  return [image?tHarnessUi('原生生图'):tHarnessUi('工具回执'),states[r.status]||tHarnessUi('未核实'),r.name&&source+' '+r.name,globalThis.HubLocale?.status(r.detail)??r.detail].filter(Boolean).join(' · ')
  }
  function receipt(j,t){
   const text=label(j,t.toolMode==='image');
@@ -105,13 +107,13 @@
   const job=t.jobs.find(j=>j.toolReceipt?.status==='verified'&&j.status==='done');
   if(!job)return '';
   const pic=state.relay.items.find(f=>f.taskId===t.id&&f.runId===job.runId&&f.owner===job.agent&&f.lead===t.lead&&/\.(png|jpe?g|webp)$/i.test(f.name));
-  if(!pic)return '<p class="muted">工作区原件已移除，保留此前核验记录。</p>';
+  if(!pic)return tHarnessUi('<p class="muted">工作区原件已移除，保留此前核验记录。</p>');
   const originals=state.files.filter(f=>f.kind==='image');
   const active=location.hash.startsWith('#'+t.id+'/compare/')?originals.find(f=>location.hash==='#'+t.id+'/compare/'+f.id):null;
   const list=originals.map(f=>`<option value="${f.id}" ${f===active?'selected':''}>${esc(f.name)} · ${f.width}×${f.height}</option>`).join('');
-  return `<section class="surface paired-art"><div class="row wrap"><h2>${active?'原图对照':'生成原图'}</h2><div class="grow"></div>
-   ${list?`<label>本地对照 <select id="artCompare" aria-label="选择对照图"><option value="">只看生成图</option>${list}</select></label>`:''}</div>
-   <div class="paired-images">${active?`<figure><img alt="对照图" src="${basePath}files/${active.id}/view"><figcaption>${esc(active.name)}</figcaption></figure>`:''}
+  return tHarnessUi`<section class="surface paired-art"><div class="row wrap"><h2>${active?tHarnessUi('原图对照'):tHarnessUi('生成原图')}</h2><div class="grow"></div>
+   ${list?tHarnessUi`<label>本地对照 <select id="artCompare" aria-label="选择对照图"><option value="">只看生成图</option>${list}</select></label>`:''}</div>
+   <div class="paired-images">${active?tHarnessUi`<figure><img alt="对照图" src="${basePath}files/${active.id}/view"><figcaption>${esc(active.name)}</figcaption></figure>`:''}
    <figure><img alt="${names[job.agent]} 生成原图" src="${basePath}relay/${pic.lead}/${pic.id}"><figcaption>${names[job.agent]} · ${esc(pic.name.split('.').pop().toUpperCase())}　<a download="${esc(pic.name)}" href="${basePath}relay/${pic.lead}/${pic.id}">下载原图</a></figcaption></figure></div></section>`
  }
  let observer,scheduled=false;

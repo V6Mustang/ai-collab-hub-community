@@ -1,4 +1,5 @@
 'use strict';
+const {ui}=require('./cli-en.cjs');
 
 // A preflight for terminal-capable assistants. Use only the CLIs beside this file.
 const fs = require('node:fs');
@@ -34,14 +35,14 @@ function invoke(script, action) {
 function run(args, {platform=process.platform, node=process.versions.node,
                     inspect=inspectInstallation, call=invoke}={}) {
   if (args.length !== 1 || !['--check','--start'].includes(args[0])) {
-    return fail('usage','请运行 node connect.cjs --check 或 node connect.cjs --start。');
+    return fail('usage',ui('请运行 node connect.cjs --check 或 node connect.cjs --start。','Run node connect.cjs --check or node connect.cjs --start.'));
   }
   if (platform !== 'win32' || !(Number(node.split('.')[0]) >= 24)) {
-    return fail('runtime','请在 Windows 本机终端中使用 Node.js 24 或更高版本。');
+    return fail('runtime',ui('请在 Windows 本机终端中使用 Node.js 24 或更高版本。','Use a local Windows terminal with Node.js 24 or newer.'));
   }
   let version;
   try { version = inspect() }
-  catch { return fail('installation','安装文件缺失或版本不一致。请完整解压同一版本后重试。') }
+  catch { return fail('installation',ui('安装文件缺失或版本不一致。请完整解压同一版本后重试。','Missing files or mismatched versions. Extract one complete release and try again.')) }
 
   // The launcher verifies the service identity and directory hash, even on Start.
   const launch = action => {
@@ -51,15 +52,15 @@ function run(args, {platform=process.platform, node=process.versions.node,
   };
   let online;
   try { online = launch('Status') }
-  catch { return fail('status','无法核实本机服务。请检查 48733 端口和安装目录，未尝试启动或关闭其他服务。') }
+  catch { return fail('status',ui('无法核实本机服务。请检查 48733 端口和安装目录，未尝试启动或关闭其他服务。','Cannot verify the local service. Check port 48733 and the installation directory. No service was started or stopped.')) }
   const base = {ok:true, version, sent:false, url};
   if (!online && args[0] === '--check') {
     return {...base, online:false, active:null, agents:null,
-      message:'安装检查通过，后台未启动。需要使用时可运行 node connect.cjs --start。'};
+      message:ui('安装检查通过，后台未启动。需要使用时可运行 node connect.cjs --start。','Installation verified. Backend offline. Run node connect.cjs --start when needed.')};
   }
   if (!online) {
     try { online = launch('Start') } catch { online = false }
-    if (!online) return fail('start','未能确认启动结果。请检查目录写入权限与端口，再运行 --check 核对。');
+    if (!online) return fail('start',ui('未能确认启动结果。请检查目录写入权限与端口，再运行 --check 核对。','Startup unconfirmed. Check write access and the port, then run --check again.'));
   }
   try {
     const state = call('v2.cjs', 'connection');
@@ -71,9 +72,9 @@ function run(args, {platform=process.platform, node=process.versions.node,
       agents[name] = {online:a.online, vision:a.vision===true, relay:a.relay===true, nativeImage:a.nativeImage===true};
     }
     return {...base, online:true, active:state.active, agents,
-      message:'后台在线。成员状态仅反映连接和功能，未验证登录或任务收发。'};
+      message:ui('后台在线。成员状态仅反映连接和功能，未验证登录或任务收发。','Backend online. Member status describes connectivity and capabilities only. Sign-in and delivery remain unverified.')};
   } catch {
-    return fail('members','无法核实成员状态。请检查后台和安装目录，稍后再运行 --check。');
+    return fail('members',ui('无法核实成员状态。请检查后台和安装目录，稍后再运行 --check。','Cannot verify members. Check the backend and installation directory, then run --check again.'));
   }
 }
 

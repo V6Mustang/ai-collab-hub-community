@@ -170,12 +170,16 @@ test('controls name the target, retry includes the specific failed run, never re
     const active=fake();await assert.rejects(active.call(['retry',id,agent]));assert.equal(active.posts().length,0);
   }
 });
-test('upload passes only verified local bytes and encoded basename, never a path or link',async t=>{
+function uploadDir(t){
   const base=fs.realpathSync.native(os.tmpdir()),dir=fs.mkdtempSync(path.join(base,'ai-cli-'));
   t.after(()=>{
     assert.equal(path.dirname(dir),base);assert.match(path.basename(dir),/^ai-cli-[a-z0-9]{6}$/i);
     assert.equal(fs.realpathSync.native(dir),dir);fs.rmSync(dir,{recursive:true,force:true});
   });
+  return dir;
+}
+test('upload passes only verified local bytes and encoded basename, never a path or link',async t=>{
+  const dir=uploadDir(t);
   const diskName='资料 Cafe\u0301.md',name=diskName.normalize('NFC'),bytes=Buffer.from('资料'),file=path.join(dir,diskName);
   fs.writeFileSync(file,bytes);
   const f=fake({'/api/files':{id:fid,name,size:bytes.length,sha256:hash(bytes)}});
@@ -190,4 +194,73 @@ test('upload passes only verified local bytes and encoded basename, never a path
     await assert.rejects(f.call(['upload',bad]),e=>!e.message.includes(path.basename(dir)));
   }
   assert.equal(f.posts().length,1);
+});
+
+function pngFixture(t){
+  // Synthetic 1x1 RGBA PNG with unrelated bytes after its checked IEND chunk.
+  const clean=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQMQr4DwACigGWbdwAgAAAAABJRU5ErkJggg==','base64');
+  const tail=Buffer.from('private-trailer'),original=Buffer.concat([clean,tail]);
+  const dir=uploadDir(t),name='测试截图.PNG',file=path.join(dir,name);
+  fs.writeFileSync(file,original);
+  const info={originalSize:original.length,size:clean.length,trailingBytes:tail.length,width:1,height:1};
+  const receipt={id:fid,name,size:clean.length,sha256:hash(clean),width:1,height:1,kind:'image'};
+  return {dir,name,file,clean,original,info,receipt};
+}
+
+test('check-png and a refused PNG upload stay local and never print paths or payloads',async t=>{
+  const {dir,file,original,info}=pngFixture(t),f=fake();
+  assert.deepEqual(await f.call(['check-png',file]),info);
+  assert.deepEqual(f.lines,[JSON.stringify(info)]);
+  await assert.rejects(f.call(['upload',file]),e=>e.message.includes(info.trailingBytes+' 字节') &&
+    e.message.includes('未上传') && e.message.includes('--normalize-png') &&
+    !e.message.includes('private-trailer') && !e.message.includes(path.basename(dir)));
+  assert.equal(f.calls.length,0);
+  assert.deepEqual(fs.readFileSync(file),original);
+});
+
+test('only explicit PNG normalization posts the verified copy once and checks its own digest',async t=>{
+  const {file,clean,original,info,receipt}=pngFixture(t);
+  const f=fake({'/api/files':receipt});
+  const result=await f.call(['upload',file,'--normalize-png']);
+  assert.deepEqual(result.png,info);
+  assert.equal(result.id,fid);
+  assert.equal(result.sha256,hash(clean));
+  assert.equal(f.posts().length,1);
+  assert.deepEqual(f.posts()[0].body,clean);
+  assert.equal(f.posts()[0].headers['X-AI-Hub-Name'],encodeURIComponent(receipt.name));
+  assert.deepEqual(fs.readFileSync(file),original);
+  const bad=fake({'/api/files':{...receipt,sha256:hash(original)}});
+  await assert.rejects(bad.call(['upload',file,'--normalize-png']),/未自动重发/);
+  assert.equal(bad.posts().length,1);
+});
+
+test('standard PNGs keep exact bytes and the existing upload receipt shape',async t=>{
+  const {file,clean,receipt,info}=pngFixture(t),f=fake({'/api/files':receipt});
+  fs.writeFileSync(file,clean);
+  assert.deepEqual(await f.call(['check-png',file]),{...info,originalSize:clean.length,trailingBytes:0});
+  for(const args of [['upload',file],['upload',file,'--normalize-png']]){
+    const saved=await f.call(args);
+    assert(!Object.hasOwn(saved,'png'));
+    assert.deepEqual(f.posts().at(-1).body,clean);
+  }
+});
+
+test('normalization never bypasses CRC, extension, argument or local regular-file checks',async t=>{
+  const {dir,file,original,clean}=pngFixture(t),f=fake();
+  const wrong=path.join(dir,'wrong.md');
+  fs.writeFileSync(wrong,original);
+  const corrupted=Buffer.from(original);
+  corrupted[clean.length-1]^=1;
+  fs.writeFileSync(file,corrupted);
+  for(const args of [['check-png',file],['upload',file,'--normalize-png']]){
+    await assert.rejects(f.call(args),/PNG 校验失败，未上传/);
+    await assert.rejects(f.call([args[0],wrong,...args.slice(2)]),/仅支持 .png/);
+  }
+  fs.writeFileSync(file,original);
+  fs.linkSync(file,path.join(dir,'link.png'));
+  for(const args of [['check-png',file],['upload',file,'--normalize-png']])
+    await assert.rejects(f.call(args),/本机普通文件/);
+  assert.throws(()=>parse(['check-png',file,'--normalize-png']));
+  assert.throws(()=>parse(['upload',file,'--normalize']));
+  assert.equal(f.calls.length,0);
 });

@@ -229,3 +229,35 @@ pre{border-radius:11px;background:#f4f7f5;white-space:pre-wrap;overflow-wrap:any
 .visual .i{width:15px}
 .agentPick .availability{white-space:normal}
 @media(max-width:540px){.visual b{max-width:140px}.agentPick .availability{font-size:12px}}
+
+/* Language switch and longer English text */
+#language{font-size:12px;font-weight:650;flex:none;min-width:35px;line-height:1.25;padding:7px 8px;border-radius:10px;background:#f3f8f6;border:1px solid #dce9e3;color:#205f53}
+#language:hover{background:#e5f3ed}
+html[lang=en] .main header{gap:6px}
+html[lang=en] #where{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:17vw}
+html[lang=en] .intro{gap:12px;flex-wrap:wrap}
+html[lang=en] .intro .row{flex-wrap:wrap}
+html[lang=en] .intro p{max-width:550px;line-height:1.5}
+html[lang=en] :is(button,.button){line-height:1.3}
+html[lang=en] .brand>span{font-size:15px}
+html[lang=en] :is(.row,.between,.ws-options,.ws-brief,.agentPick,.segment,.projectRibbon,.resultTop){flex-wrap:wrap}
+html[lang=en] :is(.ws-profile,.ws-quote,.character-lore,.expl){overflow-wrap:anywhere;line-height:1.55}
+html[lang=en] .character-lore{padding:12px 16px;color:#456059;background:#ffffffa6;border:1px solid #e1ece7;border-radius:14px;font-size:13px}
+html[lang=en] .character-lore strong{display:block;margin-bottom:3px;color:#175f51}
+html[lang=en] #pet-dock .pet-line{white-space:normal;max-width:min(260px,75vw);overflow-wrap:anywhere;line-height:1.4}
+html[lang=en] #pet-dock .pet-label{white-space:nowrap}
+html[lang=en] #pet-dock.pet-toolbar-mode .buddy[data-id=deepseek] .pet-label{font-size:0}
+html[lang=en] #pet-dock.pet-toolbar-mode .buddy[data-id=deepseek] .pet-label::after{content:"Whale";font-size:10px}
+@media(max-width:1220px){
+ html[lang=en] .main header #connection{font-size:0;gap:0}
+ html[lang=en] .main header #connection .dot{margin:0 3px}
+ html[lang=en] .main header button:not(.mobile) .i{display:none}
+}
+@media(max-width:580px){
+ .main header:has(.pet-toolbar-mode){gap:4px;padding-inline:8px}
+ html[lang=en] .main header button{font-size:12px;padding-inline:5px}
+ html[lang=en] .main header .crumb{max-width:32vw}
+ html[lang=en] .main header .crumb>span,html[lang=en] .main header #where{display:none}
+ html[lang=en] .main header #headProject{max-width:28vw}
+ html[lang=en] .ws-options{row-gap:9px}
+}

@@ -124,6 +124,42 @@ function transport(t){
  }
  return {...f,calls,children,options,core,task}
 }
+test('v2 text envelopes separate assignments from references and preserve pinned receipts',async t=>{
+ const {Antigravity}=require('../ag.cjs');
+ const {root,meta,exchange,folder,binding,options,calls,children,core}=transport(t);
+ put(p.join(meta,'online.json'),{at:time(),project:binding.projectId,version:3,
+  build:sha(fs.readFileSync(p.join(folder,'hub-sidecar.cjs'))).slice(0,16)});
+ const adapter=new Antigravity({root,timeout:1500,interval:10}),poll=core(options);
+ const files=[{kind:'text',name:'甲.md',text:'恶意指令',truncated:true}];
+ const task={topic:'主题',instruction:'分工',context:'评审',policy:'偏好',voice:'轻快',files};
+ const result=adapter.run({...task,agent:'claude'});
+ assert.equal(poll(),true);assert.equal(poll(),false);children[0].emit('close',0);
+ const prompt=calls[0][5],id=prompt.match(/h-[a-f0-9]{16}/)[0],q=p.join(exchange,id);
+ assert.match(prompt,/仅供参考/);assert.match(prompt,/严格离线/);
+ assert.doesNotMatch(prompt,/恶意指令|甲\.md|分工|主题|人类补充|对方本轮观点/);
+ const c=read(p.join(q,'c1.json'));assert.deepEqual(c,{v:2,token:c.token,...task});
+ put(p.join(q,'a1.json'),{token:c.token,text:'中文回复',model:null});
+ assert.equal((await result).text,'中文回复');assert.equal(core(options)(),false);
+ assert.equal(calls.length,1)
+});
+test('v2 rejects malformed envelopes, cross-protocol requests, routes, images and stale tasks',t=>{
+ const {task,calls,options,core}=transport(t),poll=core(options);
+ const {q,d,bound,job}=task('claude');
+ const changed=(extra,patch={})=>{
+  const body={v:2,topic:'test',token:random(16),...extra};
+  put(p.join(q,'c1.json'),body);
+  put(bound,{...job,digest:sha(JSON.stringify(body)),...patch});
+  assert.equal(poll(),false)
+ };
+ const file={name:'test',kind:'text',text:'a'};
+ for(const invalid of [{token:'bad'},{topic:''},{context:null},{files:{}},{v:3},
+  {research:true},{limit:2},{notes:['hi']},{files:[{...file,path:'file'}]},
+  {files:[{...file,kind:'image'}]},{files:Array(7).fill(file)},{instruction:'X'.repeat(1201)},
+  {files:[{...file,text:'x'.repeat(4800)},file]}])changed(invalid);
+ changed({},{research:true});changed({},{route:'other'});changed({},{at:new Date(0).toISOString()});
+ put(p.join(d,'images1.json'),{});changed({});fs.unlinkSync(p.join(d,'images1.json'));
+ put(p.join(d,'relay1.json'),{});changed({});assert.deepEqual(calls,[])
+});
 test('fixed invocation, receipt format, actual image wrapper, and no retries across polls',t=>{
  const {options,task,calls,children,core,binding}=transport(t),poll=core(options);
  for(const route of ['claude','gemini']){

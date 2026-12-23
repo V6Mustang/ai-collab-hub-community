@@ -44,4 +44,17 @@ details{border-top:1px solid var(--edge);padding:17px 0}summary{cursor:pointer;f
 @media(max-width:820px){.hero,.two,.steps{grid-template-columns:1fr}.hero{padding:36px 0 26px}.stage{width:100%;max-width:590px;margin:auto}.logo{font-size:17px;gap:8px}nav{gap:14px}.letter{flex-wrap:wrap;gap:8px;padding:16px}.letter p{flex:1 1 75%}.letter a{margin-left:0;display:block}.section{padding-top:46px}.bar{min-height:66px}.hero h1{font-size:clamp(39px,8vw,56px);margin:15px 0}}
 @media(max-width:590px){.bar nav a:nth-child(-n+2){display:none}.bar nav{font-size:13px;gap:10px}.repo{padding:6px 9px}.logo img{width:30px;height:30px}.nametag{font-size:11px}.stage{padding:14px 10px;border-radius:22px}#hello{margin:13px auto 4px;font-size:13px;min-height:69px}.stagefoot{margin-top:16px}.party{padding-bottom:9px}.party:before{border-radius:17px}.hero small,.sheet small{font-size:12px}.hero .actions{gap:8px}.hero .primary,.hero .secondary{font-size:14px;padding:11px}.intro p{font-size:15px}.sheet{padding:20px}}
 @media(prefers-reduced-motion:reduce){.party *{animation:none!important;transition:none!important}}
+:lang(en) .hero h1{font-size:clamp(39px,4.25vw,61px)}
+html[lang=en] #hello{min-height:84px}
+html[lang=en] .intro p,html[lang=en] .sheet p,html[lang=en] .steps p,html[lang=en] .faq p,html[lang=en] li{line-height:1.65}
+.bar{flex-wrap:wrap;gap:10px;padding-block:10px}
+.bar nav{margin-left:auto}
+@media(max-width:590px){
+ .bar nav a[lang]{display:inline}
+ html[lang=en] #hello{min-height:101px;display:block;padding:10px 13px}
+ html[lang=en] #hello b{display:block}
+ html[lang=en] .stagehead{font-size:12px;letter-spacing:0}
+ html[lang=en] .hero h1{font-size:clamp(34px,8vw,48px)}
+}
+@media(max-width:365px){.bar .logo{font-size:15px}.bar .repo{font-size:12px;padding:5px 7px}.bar{gap:6px}.bar nav{gap:7px}}
 @media(max-width:540px){.bar nav .make-link{display:none}}

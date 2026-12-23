@@ -78,13 +78,27 @@ function regular(file, optional = false) {
 const iso = s => typeof s === 'string' && s.length === 24 && Number.isFinite(Date.parse(s));
 const optionalTime = s => s === null || iso(s);
 const string = (v, max) => typeof v === 'string' && v.length <= max;
+const digest = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+const receipt = r => isObject(r) && Object.keys(r).length === 3 + Number('retryOf' in r) &&
+  (!('retryOf' in r) || (isObject(r.retryOf) && Object.keys(r.retryOf).length === 2 &&
+    names.includes(r.retryOf.agent) && typeof r.retryOf.runId === 'string' && runId.test(r.retryOf.runId))) &&
+  typeof r.nonce === 'string' && /^[a-f0-9-]{24,64}$/i.test(r.nonce) &&
+  digest(r.digest) && (r.equivalent === null || digest(r.equivalent));
+// Receipts live inside the same atomic file as dispatch state. Keep them out of
+// every public task snapshot, the review context and the downstream adapters.
+const publicFields = ['id','title','topic','createdAt','updatedAt','status','archived','fileIds',
+  'jobs','toolMode','lead','persona','relayIds','imageMode','reviewPlan','review','inputs'];
+function view(t) {
+  return structuredClone(Object.fromEntries(publicFields.filter(k => Object.hasOwn(t,k)).map(k => [k,t[k]])));
+}
 function validTask(t, key) {
   if (!isObject(t) || ('lead' in t && !names.includes(t.lead)) ||
       ('persona' in t && typeof t.persona!=='boolean') ||
       ('relayIds' in t && (!t.lead||!selected(t.relayIds,6,v=>/^w-[a-f0-9]{16}$/.test(v))))) return false;
   if (!isObject(t) || (Object.hasOwn(t,'imageMode') && t.imageMode!=='original') ||
       ('toolMode' in t && (t.toolMode!=='image'||!Array.isArray(t.relayIds)||t.jobs?.length!==1||t.jobs[0]?.agent!=='gemini')) ||
-      Object.keys(t).length !== 9+Number('toolMode' in t)+Number("lead" in t)+Number("persona" in t)+Number("relayIds" in t)+Number(t.imageMode==='original')+Number(!!t.review)+Number(!!t.inputs) || t.id !== key ||
+      ('requests' in t && (!Array.isArray(t.requests) || !t.requests.length || !t.requests.every(receipt))) ||
+      Object.keys(t).length !== 9+Number('requests' in t)+Number('reviewPlan' in t)+Number('toolMode' in t)+Number("lead" in t)+Number("persona" in t)+Number("relayIds" in t)+Number(t.imageMode==='original')+Number(!!t.review)+Number(!!t.inputs) || t.id !== key ||
       (t.review && (!taskId.test(t.review.rootId)||!['review','revise','summary','followup'].includes(t.review.stage))) ||
       (t.inputs && (!isObject(t.inputs)||!Object.entries(t.inputs).every(([agent,txt])=>names.includes(agent)&&string(txt,6000)))) ||
       !string(t.title, 100) || !string(t.topic, 1200) || !t.topic.trim() ||
@@ -92,6 +106,9 @@ function validTask(t, key) {
       !selected(t.fileIds, 6, s => fileId.test(s)) ||
       !Array.isArray(t.jobs) || !t.jobs.length ||
       !selected(t.jobs.map(j => j?.agent), names.length, s => names.includes(s))) return false;
+  if ('reviewPlan' in t && (!isObject(t.reviewPlan) || Object.keys(t.reviewPlan).length !== 2 ||
+      ![1,2].includes(t.reviewPlan.rounds) || t.jobs.length < 2 ||
+      !t.jobs.some(j => j.agent === t.reviewPlan.moderator))) return false;
   for (const j of t.jobs) {
     if ('toolReceipt' in j && (!isObject(j.toolReceipt)||Object.keys(j.toolReceipt).length!==3||
         !string(j.toolReceipt.name,80)||!string(j.toolReceipt.detail,320)||!['verified','reported','missing','unavailable'].includes(j.toolReceipt.status))) return false;
@@ -112,6 +129,7 @@ class Queue {
   #online;
   #notify;
   #tasks = new Map();
+  #requests = new Map();
   #waiting = new Map(); // insertion order, explicit retries go to the tail
   #busy = new Map();    // one in-flight operation per agent until its adapter settles
   #dirty = new Set();
@@ -151,6 +169,12 @@ class Queue {
         this.#write(t);
       }
       this.#tasks.set(t.id, t);
+      for (const r of t.requests ?? []) {
+        if (this.#requests.has(r.nonce)) {
+          this.unreadable++;
+          this.#requests.set(r.nonce, null);
+        } else this.#requests.set(r.nonce, {id:t.id, ...r});
+      }
       for (const j of t.jobs) if (j.status === 'queued') this.#waiting.set(j.runId, t.id);
     }
   }
@@ -161,7 +185,9 @@ class Queue {
     if (fresh) check(!fs.lstatSync(file, {throwIfNoEntry:false}), '任务编号冲突。');
     else regular(file);
     const tmp = file + '.' + id('tmp');
-    fs.writeFileSync(tmp, JSON.stringify(t), {flag:'wx', mode:0o600, flush:true});
+    const body = JSON.stringify(t);
+    check(Buffer.byteLength(body) <= 2 * 1024 * 1024, '任务记录过长。');
+    fs.writeFileSync(tmp, body, {flag:'wx', mode:0o600, flush:true});
     try { fs.renameSync(tmp, file); }
     catch (e) {
       try { fs.unlinkSync(tmp); } catch {}
@@ -207,12 +233,52 @@ class Queue {
     check(typeof key === 'string' && taskId.test(key) && this.#tasks.has(key), '任务不存在。');
     return this.#tasks.get(key);
   }
-  get(key) { return structuredClone(this.#find(key)); }
-  list() { return structuredClone([...this.#tasks.values()].reverse()); }
+  get(key) { return view(this.#find(key)); }
+  list() { return [...this.#tasks.values()].reverse().map(view); }
+  active() {
+    for (const t of this.#tasks.values()) if (active.includes(t.status)) return true;
+    return false;
+  }
+  summaries(key) {
+    const rows = key ? (this.#tasks.has(key) ? [this.#tasks.get(key)] : []) : [...this.#tasks.values()].reverse();
+    return rows.map(t => ({
+      id:t.id, toolMode:t.toolMode, relayIds:t.relayIds?.slice(), lead:t.lead || 'codex',
+      persona:!!t.persona, review:structuredClone(t.review), title:t.title, status:t.status,
+      archived:t.archived, createdAt:t.createdAt, updatedAt:t.updatedAt,
+      jobs:t.jobs.map(({agent,status}) => ({agent,status}))
+    }));
+  }
+  request(nonce, candidate) {
+    const existing = this.#requests.get(nonce);
+    if (!existing) {
+      // A missing/corrupt record cannot prove the operation was never sent.
+      if (this.unreadable) throw Object.assign(publicError('有任务记录无法读取，无法排除重复投递，请核对任务目录。'), {statusCode:503});
+      return null;
+    }
+    if (candidate && existing.digest !== candidate.digest &&
+        !(existing.equivalent && existing.equivalent === candidate.equivalent)) {
+      throw Object.assign(publicError('此请求编号已用于不同的操作或参数，请核对原任务。'), {statusCode:409});
+    }
+    const task = this.get(existing.id);
+    if (!candidate && existing.retryOf) task.retryOf = {...existing.retryOf};
+    return task;
+  }
+  #pending(r) {
+    if (r === undefined) return null;
+    check(receipt(r), '请求编号或摘要无效。');
+    return this.request(r.nonce, r);
+  }
+  #record(t, r, fresh = false) {
+    if (r) (t.requests ??= []).push(structuredClone(r));
+    this.#commit(t, fresh);
+    if (r) this.#requests.set(r.nonce, {id:t.id,...t.requests.at(-1)});
+  }
 
   create(input) {
     this.#open();
     check(isObject(input), '请填写任务。');
+    const previous = this.#pending(input.receipt);
+    if (previous) return previous;
     const {agents, instructions = {}, fileIds = []} = input;
     const topic = field(input.topic, 1200, '任务内容');
     check(topic, '请填写任务内容。');
@@ -230,9 +296,10 @@ class Queue {
       archived:false, fileIds:[...fileIds], jobs,...(input.toolMode==='image'?{toolMode:'image'}:{}),
       ...(input.lead!==undefined?{lead:input.lead}:{}),...(input.persona!==undefined?{persona:input.persona}:{}),
       ...(input.relayIds!==undefined?{relayIds:structuredClone(input.relayIds)}:{}),...(input.imageMode==='original'?{imageMode:'original'}:{}),
+      ...(input.reviewPlan!==undefined?{reviewPlan:structuredClone(input.reviewPlan)}:{}),
       ...(input.review?{review:structuredClone(input.review)}:{}),...(input.inputs?{inputs:structuredClone(input.inputs)}:{})};
     check(validTask(t,t.id),'任务的评审或材料信息无效。');
-    this.#commit(t, true);
+    this.#record(t, input.receipt, true);
     for (const j of jobs) this.#waiting.set(j.runId, t.id);
     this.pump();
     this.#changed();
@@ -243,6 +310,8 @@ class Queue {
     this.#open();
     check(isObject(input), '任务操作无效。');
     const {action, agent} = input;
+    const previous = this.#pending(input.receipt);
+    if (previous) return previous;
     const t = this.#find(input.id);
     check(!t.archived || action === 'restore', '请先恢复归档任务。');
     const cancel = [];
@@ -289,7 +358,7 @@ class Queue {
         break;
       default: throw publicError('任务操作无效。');
     }
-    this.#commit(t);
+    this.#record(t, input.receipt);
     for (const controller of cancel) controller.abort();
     this.pump();
     this.#changed();

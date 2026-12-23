@@ -27,6 +27,17 @@ function context(rows){
  }
  return header+parts.map(r=>r.prefix+r.text).join('');
 }
+// Accept directed feedback only if the entire response follows the protocol
+// and covers every peer. Any unknown line keeps the original evidence.
+function feedback(text,author,recipient,team){
+ if(team.length<3)return text;
+ const peers=team.filter(a=>a!==author);
+ const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const tagged=lines.map(line=>/^\[(all|to:(?:codex|claude|gemini))\]\s*(\S.*)$/u.exec(line));
+ if(tagged.some(m=>!m||m[1]!=='all'&&!peers.includes(m[1].slice(3)))||
+    !peers.every(a=>tagged.some(m=>m[1]==='to:'+a)))return text;
+ return tagged.filter(m=>m[1]==='all'||m[1]==='to:'+recipient).map(m=>m[0]).join('\n');
+}
 function decisions(text){
  const lines=[];
  for(const line of text.split(/\r?\n/)){
@@ -77,6 +88,30 @@ function validSession(s,id){
  check(s.status!=='done'||(!s.intent&&!next(s)));
 }
 class Reviews{
+ // A fresh start is authorized only in the process which received the plan.
+ // An interrupted root may be inspected/resumed explicitly, never auto-replayed.
+ #plans=new Map();
+ get pendingPlan(){return this.#plans.size>0}
+ isPending(id){return this.#plans.has(id)}
+ plan(id,plan){
+  if(!this.#all.has(id))this.#plans.set(id,{rounds:plan.rounds,moderator:plan.moderator});
+ }
+ #beginPlans(){
+  for(const [id,plan] of this.#plans){
+   const t=this.#queue.get(id);
+   if(['queued','running','paused'].includes(t.status))continue;
+   this.#plans.delete(id);
+   if(!complete(t)||t.archived||this.#all.has(id))continue;
+   try{this.start({id,...plan,auto:true})}catch(e){
+    // If no intent was saved, make the failure visible rather than looping.
+    if(!this.#fault&&!this.#all.has(id)){
+     this.#save({id,rootId:id,...plan,agents:t.jobs.map(j=>j.agent),auto:true,
+      imageMode:null,status:'error',stage:'review',round:1,currentId:null,steps:[],decisions:[],
+      intent:null,pendingNote:'',createdAt:now(),error:e.public?e.message:'评审启动失败，请核对原任务。'});
+    }
+   }
+  }
+ }
  #dir;#queue;#files;#onChange;#all=new Map();#busy=false;#fault=false;
  unreadable=0;
  constructor({root,queue,files,onChange=()=>{}}){
@@ -188,9 +223,12 @@ class Reviews{
    let task;
    if(stage==='review'){
     peers(prior,'待评稿');
-    task='逐位点评其他成员的上一稿，以成员名分别标注。指出具体依据、风险、保留项和可行修改，暂不重写方案。';
+    task='逐位点评其他成员的上一稿，指出依据、风险、保留项和可行修改，暂不重写方案。'+
+      (team.length===3?'每人一行，以 [to:成员英文名] 开头，分别写 '+team.filter(n=>n!==a).join('、')+'，通用意见另起一行写 [all]。':'');
    }else if(stage==='revise'){
-    rows.push([a+' 本人上一稿',own(draft)]);peers(prior,'给各成员的意见');
+    rows.push([a+' 本人上一稿',own(draft)]);
+    for(const j of prior.jobs)if(j.agent!==a)
+     rows.push([j.agent+' 的意见',feedback(j.text,j.agent,a,team)]);
     task='按本人原分工修订自己的上一稿。区分针对本人的反馈，说明取舍及仍有分歧之处，交付完整修订稿。';
    }else if(stage==='summary'){
     for(const j of prior.jobs)rows.push([j.agent+' 修订稿',j.text]);
@@ -279,6 +317,8 @@ class Reviews{
  }
  tick(){
   if(this.#busy||this.#fault)return;
+  this.#beginPlans();
+  if(this.#fault)return;
   this.#guard(()=>{
    for(const saved of this.#all.values()){
     if(!['running','paused'].includes(saved.status))continue;

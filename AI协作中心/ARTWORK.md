@@ -1,5 +1,7 @@
 # 角色图与出处 · Artwork credits
 
+[English](./ARTWORK.en.md) · 简体中文
+
 AI Collab Hub Community 由 V6Mustang 制作。这是一个非官方、免费的兴趣项目。代码及配套说明采用 MIT。人物造型、图像、图集和内嵌的角色画面单独处理。产品名称及标志归各自权利人所有，使用这些名字仅为识别兼容对象。
 
 ## 画面是怎么来的

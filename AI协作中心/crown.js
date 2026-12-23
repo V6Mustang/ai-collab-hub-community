@@ -1,6 +1,8 @@
 // Shared UI ornament. Never modify the portrait textures or exported puppet layers.
 (() => {
  'use strict';
+const tCrown=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduce((v,k,i)=>v+(i?String(a[i-1]):'')+k,''));
+
  const positions={codex:[43,20,-17],claude:[46,21,-16],gemini:[43,22,-13]};
  const ids=Object.keys(positions);
  let current='codex';
@@ -40,7 +42,7 @@
   const active=who===lead&&ids.includes(who);
   const prior=node.querySelector(':scope > .lead-crown');
   if(pet&&buddy.closest('#pet-study')){
-   if(active)buddy.setAttribute('aria-description','主 Agent');
+   if(active)buddy.setAttribute('aria-description',tCrown('主 Agent'));
    else buddy.removeAttribute('aria-description');
   }
   if(active===!!prior)return;
@@ -53,7 +55,7 @@
    use.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+') scale(.92) translate(-24 -19)');
    node.append(use);
   }else{
-   const badge=svg('svg',{class:'lead-crown',viewBox:'0 0 48 38',role:'img','aria-label':'主 Agent',focusable:'false'});
+   const badge=svg('svg',{class:'lead-crown',viewBox:'0 0 48 38',role:'img','aria-label':tCrown('主 Agent'),focusable:'false'});
    badge.append(use);node.append(badge);
   }
  }

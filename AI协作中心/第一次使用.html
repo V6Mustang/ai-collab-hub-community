@@ -4,64 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>白龙带你接入 · AI 协作中心 V2.3.0</title>
+<title>白龙带你接入 · AI 协作中心 V2.4.0</title>
 <link rel="icon" href="brand.svg">
 <link rel="stylesheet" href="pets.css">
 <link rel="stylesheet" href="pet-motion.css">
 <link rel="stylesheet" href="welcome.css">
+<script src="locale.js"></script>
 <script src="pet-parts.js" defer></script>
 <script src="pet-art.js" defer></script>
 <script src="welcome.js" defer></script>
 </head>
 <body>
 <header class="top">
- <div class="wrap topin"><div class="signature"><img src="brand.svg" width="32" height="32" alt=""> AI 协作中心 <small>V2.3.0</small></div>
- <nav><a href="http://127.0.0.1:48733/#personas" id="roles">角色与人设</a><a class="launch" id="work" href="http://127.0.0.1:48733/#new">进入工作台 <span>↗</span></a></nav></div>
+ <div class="wrap topin"><div class="signature"><img src="brand.svg" width="32" height="32" alt=""><span data-en="AI Collab Hub">AI 协作中心</span><small>V2.4.0</small></div>
+ <nav><button type="button" id="guideLang" lang="en" hidden>English</button><a href="http://127.0.0.1:48733/#personas" id="roles" data-en="Characters">角色与人设</a><a class="launch" id="work" href="http://127.0.0.1:48733/#new"><span data-en="Dashboard">进入工作台</span> <span aria-hidden="true">↗</span></a></nav></div>
 </header>
 <main class="wrap">
- <div class="title"><div><span class="kicker">首次使用　/　WINDOWS</span><h1>把你的 AI 接进来</h1></div><span class="mode" id="badge">离线指南 · 可直接阅读</span></div>
+ <div class="title stroll-title">
+  <div><span class="kicker" id="pageKicker">首次使用　/　新手体验</span><h1 id="pageTitle">先试一次 AI 协作</h1></div>
+  <nav class="guide-switch" aria-label="选择体验或接入" data-en-label="Demo or setup"><a href="#demo" id="demoTab" aria-current="page" data-en="Try the demo">体验示范</a><a href="#connect" id="connectTab" data-en="Connect my AI">接入我的 AI</a></nav>
+ </div>
+ <section id="demoPane" aria-labelledby="sampleName">
+  <div class="demo-brief">
+   <div>
+    <div class="demo-type"><span data-en="Demo task">示范任务</span><span data-en="Local simulation · No credits used">本地模拟 · 不消耗额度</span></div>
+    <h2 id="sampleName" data-en="Plan a book club for eight strangers">给 8 位陌生人办一场读书会</h2>
+    <p data-en="You have 45 minutes and ¥100. How would you get everyone talking?">只有 45 分钟，预算 100 元。怎么让第一次见面的人也愿意开口？</p>
+   </div>
+   <svg class="book-art" viewBox="0 0 205 110" aria-hidden="true" fill="none">
+    <ellipse cx="105" cy="97" rx="86" ry="8" fill="#579782" opacity=".12"/>
+    <path d="M26 40l75 9 78-25 6 54-81 19-79-4z" fill="#347565"/>
+    <path d="M28 31l74 13 72-25 6 52-77 21-75-4z" fill="#adcfc0"/>
+    <path d="M33 25Q72 14 101 39L103 91Q74 74 32 83Z" fill="#fff9eb"/>
+    <path d="M101 39Q126 11 168 11L175 67Q134 69 103 91Z" fill="#fffef8"/>
+    <path d="M101 40l2 49" stroke="#d3cbb7" stroke-width="2"/>
+    <path d="M44 39q26-6 45 6m-45 4q26-6 45 6m-45 5q14-3 28 0m43-14q16-13 42-16m-41 25q17-11 43-15m-42 25q15-10 30-12" stroke="#b9cfbe" stroke-width="3" stroke-linecap="round"/>
+    <path d="M128 23q4-3 12-5l4 33-7-4-6 8z" fill="#ed9166"/>
+    <path d="M20 3q1 10 11 11-10 1-11 11Q19 15 9 14 19 13 20 3M190 24q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9" fill="#daa250"/>
+    <path d="M73 6q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="#65a993"/>
+   </svg>
+  </div>
+  <div class="demo-body">
+   <div class="demo-track" aria-label="体验步骤" data-en-label="Demo progress"><span id="phase0" data-en="01  Ideas">01　分头提案</span><i></i><span id="phase1" data-en="02  Your call">02　你来插话</span><i></i><span id="phase2" data-en="03  Plan">03　汇总方案</span></div>
+   <div id="demoTeam">
+    <article class="sample-player" id="sample0"><div class="sample-bust buddy" data-id="codex" data-mood="idle"><span class="pet-art" id="figure0"></span></div><div class="sample-copy"><h3>Codex <small data-en="Schedule">排流程</small></h3><p id="proposal0"></p></div></article>
+    <article class="sample-player" id="sample1"><div class="sample-bust buddy" data-id="claude" data-mood="idle"><span class="pet-art" id="figure1"></span></div><div class="sample-copy"><h3>Claude <small data-en="Budget">查预算</small></h3><p id="proposal1"></p></div></article>
+    <article class="sample-player" id="sample2"><div class="sample-bust buddy" data-id="gemini" data-mood="idle"><span class="pet-art" id="figure2"></span></div><div class="sample-copy"><h3>Gemini <small data-en="Icebreaker">想玩法</small></h3><p id="proposal2"></p></div></article>
+   </div>
+   <article id="sampleResult" hidden>
+    <div class="result-heading"><h3 id="planTitle"></h3><span data-en="By Codex">Codex 汇总</span></div>
+    <p id="planReason"></p><ol id="planSteps"></ol><p id="planCost"></p>
+    <textarea id="fallbackPlan" hidden readonly rows="5" aria-label="完整示范方案" data-en-label="Complete demo plan"></textarea>
+   </article>
+   <div class="demo-bar">
+    <p id="sampleHint" role="status" aria-live="polite"></p>
+    <div class="demo-ops">
+     <button id="tryDemo" type="button" class="demo-action"><span data-en="Start demo">开始体验</span> <span aria-hidden="true">→</span></button>
+     <button id="pauseDemo" type="button" hidden data-en="Pause">暂停</button>
+     <button id="skipDemo" type="button" hidden data-en="Show all ideas">直接看提案</button>
+     <button id="originalPlan" type="button" hidden data-en="Keep the plan">按原计划</button>
+     <button id="quietPlan" type="button" hidden data-en="Skip intros">免自我介绍</button>
+     <button id="shortPlan" type="button" class="demo-action" hidden data-en="Only 20 minutes">只剩 20 分钟</button>
+     <button id="redoDemo" type="button" hidden data-en="Play again">重玩</button>
+     <button id="copyPlan" type="button" class="demo-action" hidden data-en="Copy plan">复制方案</button>
+    </div>
+   </div>
+  </div>
+ </section>
+ <div id="demoNext"><span data-en="Ready to try your own task?">想用自己的问题试一试？</span> <a href="#connect" data-en="Connect my AI →">接入我的 AI →</a></div>
+ <div id="setupPane" hidden>
+ <div class="mode" id="badge" aria-label="把你的 AI 接进来" data-en-label="Connect your AI" data-en="Offline guide">离线指南 · 可直接阅读</div>
  <section class="layout">
   <aside class="coach">
    <div class="portrait">
-    <div class="bubble" id="speech" aria-live="polite">我是白龙。你挑个搭档，我来写接入指令。嗯，这次不叠甲。</div>
-    <button class="buddy" type="button" data-id="codex" data-mood="idle" id="dragon" aria-label="点白龙换一句接入提示"><span class="pet-art" id="art"></span></button>
-    <div class="name"><b>白龙</b> <span>Codex · 接入向导</span></div>
+    <div class="bubble" id="speech" aria-live="polite" data-en="I’m White Dragon. Pick your AI and I’ll write the setup prompt. I’ll keep the dragon lore to a minimum.">我是白龙。你挑个搭档，我来写接入指令。嗯，这次不叠甲。</div>
+    <button class="buddy" type="button" data-id="codex" data-mood="idle" id="dragon" aria-label="点白龙换一句接入提示" data-en-label="Ask White Dragon for another setup tip"><span class="pet-art" id="art"></span></button>
+    <div class="name"><b data-en="White Dragon">白龙</b> <span data-en="Codex · Setup guide">Codex · 接入向导</span></div>
    </div>
-   <div class="prep"><h2>先备好这两样</h2>
+   <div class="prep" data-content="zh"><h2>先备好这两样</h2>
     <p><b>完整解压</b> 到本机可写的文件夹，找到含 <code>connect.cjs</code> 的「AI协作中心」。</p>
     <p><b>安装 <a href="https://nodejs.org/zh-cn/download" target="_blank" rel="noreferrer">Node.js 24+ ↗</a></b>，选 Windows x64。仅看本页不用安装。</p>
     <p class="hint">想先看桌宠？双击「启动协作中心.cmd」，再点「角色与人设」。不用登录模型。</p>
    </div>
+   <div class="prep" data-content="en" hidden>
+    <h2>Before you connect</h2>
+    <p><b>Extract the whole ZIP</b> into a writable folder on this PC. Open the folder that contains <code>connect.cjs</code>.</p>
+    <p><b>Install <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 24+ ↗</a></b> for Windows x64. You can try the demo without Node.js.</p>
+    <p class="hint">Just here for the companions? Double-click <code>Start Hub.cmd</code> and open the character page. You can meet them without signing in to a model.</p>
+   </div>
   </aside>
   <div class="guide">
-   <div class="step"><span>1</span><h2>选你正在用的客户端 <small>Harness</small></h2></div>
-   <div id="clients" role="group" aria-label="选择本地 AI 客户端"></div>
-   <div class="where"><div><strong id="clientName"></strong><small id="kind"></small><a id="docs" target="_blank" rel="noreferrer">官方说明 ↗</a></div><p id="how"></p></div>
-   <div class="step"><span>2</span><h2>复制给它，在本机对话里发送</h2></div>
+   <div class="step"><span>1</span><h2><span data-en="Choose your AI client">选你正在用的客户端</span> <small>Harness</small></h2></div>
+   <div id="clients" role="group" aria-label="选择本地 AI 客户端" data-en-label="Select a local AI client"></div>
+   <div class="where"><div><strong id="clientName"></strong><small id="kind"></small><a id="docs" target="_blank" rel="noreferrer" data-en="Official guide ↗">官方说明 ↗</a></div><p id="how"></p></div>
+   <div class="step"><span>2</span><h2 data-en="Copy this prompt into a local chat and send it">复制给它，在本机对话里发送</h2></div>
    <label id="extra" hidden><input type="checkbox" id="opt"><span id="optText"></span></label>
    <div class="prompt">
-    <textarea readonly id="prompt" rows="5" spellcheck="false" aria-label="可复制的接入指令"></textarea>
-    <div class="actions"><span id="copyNote" role="status">只检查连接和启动面板，不派发任务。</span><button id="copy" type="button"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 13H3V2h10v1"/></svg>复制接入指令</button></div>
+    <textarea readonly id="prompt" rows="5" spellcheck="false" aria-label="可复制的接入指令" data-en-label="Setup prompt to copy"></textarea>
+    <div class="actions"><span id="copyNote" role="status" data-en="Checks the connection and starts the hub if needed. Sends no tasks.">只检查连接和启动面板，不派发任务。</span><button id="copy" type="button"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 13H3V2h10v1"/></svg><span data-en="Copy prompt">复制接入指令</span></button></div>
    </div>
-   <div class="step"><span>3</span><h2>看它回报什么</h2></div>
-   <p class="explain">请核对每次命令授权。看到 <code>online: true</code>，说明本机面板已启动。再看 <code>agents</code> 里哪位在线。<b>成员在线不代表已验证登录或成功接单。</b></p>
-   <div id="check" hidden><div class="actions"><div id="result" role="status"></div><button class="recheck" id="refresh" type="button">重新检查</button></div></div>
-   <div id="manual">也可以在此目录的终端运行 <code>node connect.cjs --start</code>，成功后点右上角进入工作台。</div>
+   <div class="step"><span>3</span><h2 data-en="Check the reply">看它回报什么</h2></div>
+   <p class="explain" data-content="en" hidden>Review each command before approving it. <code>online: true</code> means the local dashboard is running. Look under <code>agents</code> for available members. <b>Each member still needs a working sign-in and a real task to confirm delivery.</b></p>
+   <p class="explain" data-content="zh">请核对每次命令授权。看到 <code>online: true</code>，说明本机面板已启动。再看 <code>agents</code> 里哪位在线。<b>成员在线不代表已验证登录或成功接单。</b></p>
+   <div id="check" hidden><div class="actions"><div id="result" role="status"></div><button class="recheck" id="refresh" type="button" data-en="Check again">重新检查</button></div></div>
+   <div id="manual"><span data-content="en" hidden>Or open a terminal in the extracted folder and run <code>node connect.cjs --start</code>. Once the hub is running, choose Dashboard at the top of this page.</span><span data-content="zh">也可以在此目录的终端运行 <code>node connect.cjs --start</code>，成功后点右上角进入工作台。</span></div>
   </div>
  </section>
- <section class="more" aria-label="接入说明">
-  <details id="members"><summary>想让 Claude 和 Gemini 在面板里接任务？</summary>
+ <section class="more" aria-label="接入说明" data-en-label="Setup help">
+  <details id="members"><summary data-en="How can Claude and Gemini receive tasks?">想让 Claude 和 Gemini 在面板里接任务？</summary>
+  <div data-content="en" hidden>
+   <p>To start the hub, open the extracted folder in a local project. To send tasks to Claude and Gemini, you also need the Antigravity desktop app, access to both models and two dedicated chats.</p>
+   <ol>
+    <li>Run <code>node connector/installer.cjs init</code> from the extracted folder. In Antigravity, create a separate local project with <b>only the connector/exchange folder</b>. Start one Claude chat and one Gemini chat.</li>
+    <li>Follow <code>connector/README.en.md</code> to set the project, chat IDs and models locally. Keep credentials, private paths and chat history out of prompts. Run <code>node connector/installer.cjs install --dry-run</code>.</li>
+    <li>Review the result, then follow the guide to quit Antigravity, install the connector and restart the app. The dry run only checks setup. A real test uses model quota and leaves a message in each selected chat.</li>
+   </ol>
+   <p>Codex uses its own local sign-in. DeepSeek is available as a companion preview only. Other clients can run local commands without becoming members that receive tasks.</p>
+  </div>
+   <div data-content="zh">
    <p>仅让本机助手启动面板时，在普通本地工作区打开安装目录即可。要作为面板收件成员，还需要 Antigravity 桌面客户端、可用模型和两条专用会话。</p>
    <ol><li>在解压目录运行 <code>node connector/installer.cjs init</code>。在 Antigravity 新建独立的本机项目，<b>只加入 connector/exchange</b>。分别建立 Claude、Gemini 会话。</li>
    <li>按 <code>connector/README.md</code> 在本机配置项目和会话编号、模型。别把凭据、聊天或个人路径贴进聊天框。运行 <code>node connector/installer.cjs install --dry-run</code>。</li>
    <li>核对预检结果，再按说明退出客户端、安装专用连接并重启。预检不验证账号和收发。真实试发会使用你的额度。</li></ol>
    <p>Codex 使用自己的本机登录。DeepSeek 仅供桌宠预览。其他入口可委托本机命令，不会因此多出同名的收件成员。</p>
+   </div>
   </details>
-  <details><summary>命令跑不通，或者端口已经被占用？</summary><p>在本机 Windows 终端输入 <code>node -v</code>，确认版本至少为 24。检查是否已完整解压，客户端是否有本地终端权限。云端聊天、远程容器或另一台机器通常看不到这里的服务。没有终端就用启动脚本。遇到 48733 端口冲突时先确认旧面板是否还有任务，不要强制关掉它。</p></details>
-  <details><summary>这份包里有什么？能直接发给朋友吗？</summary><p>原始分享包保留角色、桌宠和预设台词，不带私人会话、上传材料、账号或绑定。使用后本机会产生自己的记录，转发时只发原始 ZIP。请保留人物来源和改绘说明，详见「简明使用说明.md」。</p></details>
+  <details><summary data-en="What if a command fails or the port is busy?">命令跑不通，或者端口已经被占用？</summary><p data-content="en" hidden>Run <code>node -v</code> in a local Windows terminal and check for version 24 or newer. Extract all the files and check that your AI can use the local terminal. A remote chat or container may not reach this PC. You can also double-click <code>Start Hub.cmd</code>. If port 48733 is busy, check for active tasks before stopping an existing hub.</p><p data-content="zh">在本机 Windows 终端输入 <code>node -v</code>，确认版本至少为 24。检查是否已完整解压，客户端是否有本地终端权限。云端聊天、远程容器或另一台机器通常看不到这里的服务。没有终端就用启动脚本。遇到 48733 端口冲突时先确认旧面板是否还有任务，不要强制关掉它。</p></details>
+  <details><summary data-en="Can I share the ZIP with a friend?">这份包里有什么？能直接发给朋友吗？</summary><p data-content="en" hidden>Share the original ZIP. It includes the characters, companions and preset lines. It leaves out private chats, uploads, accounts and bindings. Your working copy will accumulate local data as you use it. Please keep the artwork credits and adaptation notes in <code>ARTWORK.en.md</code>.</p><p data-content="zh">原始分享包保留角色、桌宠和预设台词，不带私人会话、上传材料、账号或绑定。使用后本机会产生自己的记录，转发时只发原始 ZIP。请保留人物来源和改绘说明，详见「简明使用说明.md」。</p></details>
  </section>
- <footer>AI 协作中心　·　V2.3.0　<a href="https://github.com/V6Mustang/ai-collab-hub-community" target="_blank" rel="noreferrer">一起玩 ↗</a>　<a href="https://v6mustang.github.io/ai-collab-hub-community/credits.html" target="_blank" rel="noreferrer">角色来源 ↗</a><span>本机工作台　/　127.0.0.1:48733</span></footer>
- <noscript>请允许本地 JavaScript，或者直接在解压目录阅读「简明使用说明.md」。</noscript>
+ </div>
+ <footer><span data-en="AI Collab Hub  ·  V2.4.0">AI 协作中心　·　V2.4.0</span> <span data-en="Local dashboard  /  127.0.0.1:48733">本机工作台　/　127.0.0.1:48733</span></footer>
+ <noscript>请允许本地 JavaScript，或者直接在解压目录阅读「简明使用说明.md」。 Enable local JavaScript or read USER_GUIDE.en.md in the extracted folder.</noscript>
 </main>
 </body>
 </html>

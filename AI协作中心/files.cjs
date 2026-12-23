@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomBytes } = require('node:crypto');
-const { crc32 } = require('node:zlib');
+const PngUpload = require('./png-upload.js');
 const MAX_FILE = 20 * 1024 * 1024, MAX_TOTAL = 512 * 1024 * 1024;
 const MAX_TEXT = 4800;
 const ID = /^f-[a-f0-9]{16}$/;
@@ -90,22 +90,24 @@ function dimensions(w, h) {
 
 // Identify formats and bound declared dimensions without decoding, executing,
 // unpacking, following references, or rendering any uploaded content.
+function pngInfo(bytes) {
+  try { return PngUpload.inspect(bytes) }
+  catch (e) { throw new FileError(e.message) }
+}
 function png(b) {
-  check(b.length >= 57 && b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a');
-  let data = false;
-  for (let i = 8; i + 12 <= b.length;) {
-    const n = b.readUInt32BE(i), kind = b.toString('latin1', i + 4, i + 8), end = i + 8 + n;
-    check(end + 4 <= b.length && crc32(b.subarray(i + 4, end)) === b.readUInt32BE(end));
-    if (i === 8) check(kind === 'IHDR' && n === 13);
-    else check(kind !== 'IHDR');
-    if (kind === 'IDAT' && n) data = true;
-    if (kind === 'IEND') {
-      check(n === 0 && data && end + 4 === b.length);
-      return dimensions(b.readUInt32BE(16), b.readUInt32BE(20));
-    }
-    i = end + 4;
-  }
-  check(false);
+  const info = pngInfo(b);
+  check(!info.trailingBytes, 'PNG 结束块 IEND 后还有 '+info.trailingBytes+' 字节。请在普通材料上传时确认仅上传去尾副本。');
+  return dimensions(info.width, info.height);
+}
+// Only local upload clients can opt into this. Never silently rewrite stored
+// data, model outputs, workspaces, downloads, or untrusted API request bodies.
+function preparePngUpload(bytes) {
+  check(Buffer.isBuffer(bytes) && bytes.length>0, '请选择非空的 PNG 文件。');
+  check(bytes.length<=MAX_FILE, '单个文件不能超过 20 MiB。', 413);
+  const info = pngInfo(bytes);
+  const clean = Buffer.alloc(info.size);
+  bytes.copy(clean,0,0,info.size);
+  return {bytes:clean,info};
 }
 function jpeg(b) {
   check(b.length >= 12 && b.readUInt16BE(0) === 0xffd8 && b.readUInt16BE(b.length-2) === 0xffd9);
@@ -321,4 +323,4 @@ class Files {
   }
 }
 module.exports = Files;
-Object.assign(module.exports,{inspect,Files,MAX_FILE,MAX_TOTAL,MAX_TEXT});
+Object.assign(module.exports,{inspect,preparePngUpload,Files,MAX_FILE,MAX_TOTAL,MAX_TEXT});

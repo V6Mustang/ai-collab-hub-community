@@ -1,18 +1,73 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Collab Hub Community | Local Codex, Claude and Gemini collaboration on Windows</title>
-<meta name="description" content="Run a local Windows dashboard for AI agents, exchange files, review work and control when agents act. Includes an agent installer and animated desktop pets.">
-<link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/en.html"><link rel="alternate" hreflang="zh-CN" href="https://v6mustang.github.io/ai-collab-hub-community/"><link rel="icon" href="art/brand.svg"><link rel="stylesheet" href="style.css"></head>
-<body><main class="reading"><a class="logo" href="./"><img src="art/brand.svg" alt="" width="36">AI Collab Hub Community</a>
-<h1>One local workspace for<br>Codex, Claude and Gemini.</h1>
-<p><strong>I built this project entirely through vibe coding.</strong> I made it for fun. Come try it and make it your own! — V6Mustang</p>
-<p><a href="make.html">Make your own version with a local AI assistant</a> · Try three interactive examples in Chinese. No coding experience needed.</p>
-<p>Ask for three proposals, have the agents review each other's work, then choose a lead agent to bring the results together. Follow the conversation, exchange files, pause or intervene from a local Windows dashboard.</p>
-<div class="actions"><a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.3.0/AI-Collab-Hub-v2.3.0-Windows.zip" class="primary">Download for Windows</a><a href="install.md" class="secondary">Agent install guide</a></div>
-<h2>Ask your local agent to install it</h2>
-<p>Paste the following into an AI client that has access to a terminal on the target Windows machine.</p>
-<article class="sheet">Please install and start V6Mustang's AI Collab Hub Community on this Windows PC. Read https://v6mustang.github.io/ai-collab-hub-community/install.md and verify the latest stable release at https://github.com/V6Mustang/ai-collab-hub-community. Check Node.js 24+, existing installations and SHA-256 hashes before installing. Keep existing data intact. Report the version, local URL and member availability. Do not read history, send tasks, sign in, install a skill or bind a connector without my separate approval.</article>
-<h2>Manual setup</h2>
-<ol><li>Extract the entire release archive. The included tutorial and dashboard are in Chinese. Open <b>第一次使用.html</b> for the local guide.</li>
-<li>Install Node.js 24+ for Windows x64. From the folder containing connect.cjs, run <code>node connect.cjs --check</code>. If it reports ok and offline, run <code>node connect.cjs --start</code> to start your copy. Open <a href="http://127.0.0.1:48733/">the local dashboard</a>.</li>
-<li>Codex requires a working local client and login. To receive tasks in Claude and Gemini, separately configure the <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md">Antigravity bridge</a> with two dedicated conversations. Other local clients can help install the application. DeepSeek is only a visual preview.</li></ol>
-<h2>Privacy and licensing</h2><p>For a trusted single-user computer. Keep the service on loopback. The clean archive includes no account, binding or user history. Data persists locally after use. Dispatching work sends selected material and context to model services and can consume your quotas. Software is MIT licensed. <a href="credits.html">Character artwork</a> is separate non-commercial fan art. This independent hobby project has no vendor affiliation.</p>
-<p><a href="./">中文首页</a> · <a href="https://github.com/V6Mustang/ai-collab-hub-community">GitHub</a> · <a href="release.json">Version &amp; checksums</a> · <a href="llms.txt">AI index</a></p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Collab Hub Community | Codex, Claude and Gemini on Windows</title>
+<meta name="description" content="Coordinate Codex, Claude and Gemini on a local Windows dashboard. Try a free offline demo, share files, compare proposals and review work together. Includes a CLI and optional MCP tools.">
+<link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/en.html"><link rel="alternate" hreflang="zh-CN" href="https://v6mustang.github.io/ai-collab-hub-community/">
+<meta property="og:title" content="AI Collab Hub Community · Bring three agents to one table"><meta property="og:type" content="website">
+<meta property="og:description" content="A hobby project by V6Mustang, made with 100% vibe coding. Meet the companions and try the offline book club demo."><meta property="og:url" content="https://v6mustang.github.io/ai-collab-hub-community/en.html">
+<link rel="icon" href="./art/brand.svg"><link rel="alternate" type="text/plain" href="llms.txt" title="For AI assistants">
+<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css?v=240">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Collab Hub Community","alternateName":"AI 协作中心","url":"https://v6mustang.github.io/ai-collab-hub-community/en.html","inLanguage":"en","description":"Windows local multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Offline demo, parallel tasks, file sharing, cross-review, desktop companions, CLI and optional MCP tools.","operatingSystem":"Windows x64","applicationCategory":"DeveloperApplication","softwareVersion":"2.4.0","softwareRequirements":"Node.js 24+","downloadUrl":"https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip","author":{"@type":"Person","name":"V6Mustang","url":"https://github.com/V6Mustang"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script src="art/pet-parts.js" defer></script><script src="art/pet-art.js" defer></script><script src="art/rice.js" defer></script><script src="site.js?v=240" defer></script>
+</head>
+<body>
+<header class="mast"><div class="container bar">
+<a class="logo" href="en.html"><img src="art/brand.svg" alt="" width="36" height="36">AI Collab Hub</a>
+<nav><a href="#install">Get started</a><a href="credits-en.html">Art credits</a><a href="make-en.html" class="make-link">Make it yours</a><a href="./" lang="zh-CN">中文</a><a class="repo" href="https://github.com/V6Mustang/ai-collab-hub-community">GitHub ↗</a></nav></div></header>
+<main class="container">
+<section class="hero">
+<div class="intro">
+<div class="eyebrow"><span class="dot"></span> COMMUNITY　/　V2.4.0</div>
+<h1>Three AI agents.<br><em>One table.</em></h1>
+<p>Give Codex, Claude and Gemini the same brief. Watch them pitch ideas, swap files and review each other’s work. Pause or jump in whenever you like.</p>
+<div class="actions"><a class="primary" href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Windows ZIP</a><a class="secondary" href="#install">Ask AI to install ↓</a></div>
+<small>18 MB · English and Chinese · Try it offline. The dashboard needs Windows x64 and Node.js 24+.</small>
+</div>
+<div class="stage" aria-label="Interactive companion preview">
+<div class="stagehead"><span>✧　Meet the crew</span><span>Tap a character</span></div>
+<div id="hello" aria-live="polite"><b>White Dragon</b><span>Saved you a seat. My tail moved over all by itself.</span></div>
+<div class="party">
+<button type="button" class="buddy" data-id="codex" data-mood="idle" aria-label="Talk to White Dragon, Codex"><span class="pet-art"></span><span class="nametag">Codex</span></button>
+<button type="button" class="buddy" data-id="claude" data-mood="idle" aria-label="Talk to Lady Claude"><span class="pet-art"></span><span class="nametag">Claude</span></button>
+<button type="button" class="buddy" data-id="gemini" data-mood="idle" aria-label="Talk to Star Kitty, Gemini"><span class="pet-art"></span><span class="nametag">Gemini</span></button>
+<button type="button" class="buddy" data-id="deepseek" data-mood="idle" aria-label="Talk to Blue Whale, DeepSeek, preview only"><span class="pet-art"></span><span class="nametag">DeepSeek</span></button>
+</div>
+<div class="stagefoot">Taps are free. DeepSeek is a preview. <a href="credits-en.html">What’s the joke?</a></div>
+</div>
+</section>
+<section class="letter"><span aria-hidden="true">✎</span><p><b>I built this with 100% vibe coding.</b> It started as a hobby. Come play! <a href="make-en.html">Make it yours, no coding needed →</a></p><strong>V6Mustang</strong></section>
+<section class="section" id="install">
+<p class="eyebrow">01　/　QUICK START</p>
+<h2>How would you like to start?</h2>
+<div class="two">
+<article class="sheet focus"><div class="opt">A　·　WITH AN ASSISTANT</div><h3>Ask your AI to install it</h3>
+<p>Paste this into a client with terminal access on your Windows PC. Review the commands before you approve them.</p>
+<textarea id="prompt" readonly aria-label="Installation request for your assistant" rows="5">Please install and start V6Mustang’s AI Collab Hub Community on this Windows PC. Read https://v6mustang.github.io/ai-collab-hub-community/install.en.md and check the latest stable release at https://github.com/V6Mustang/ai-collab-hub-community. Verify Node.js 24+, existing installations and the SHA-256 hashes of the installer and ZIP. Use a new version directory, run commands locally and keep the dashboard on loopback. Preserve existing copies and tell me about any conflict. Report the version, local URL and member status. Do not read history, send tasks, change security settings or sign in for me. Ask before installing an optional skill or binding Antigravity.</textarea>
+<div class="actions"><button id="copy" class="primary" type="button">Copy request</button><a href="install.en.md">Agent setup guide ↗</a></div>
+<small role="status" id="status">This copies text only. Nothing installs from this page.</small>
+</article>
+<article class="sheet"><div class="opt">B　·　TRY IT FIRST</div><h3>Take a spin offline</h3>
+<ol><li>Extract the entire <a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip">Windows ZIP</a>. Open <b>Start Here.html</b> and start the demo.</li>
+<li>Try the <a href="#how">book club challenge</a>. The responses are scripted. You can play offline without an account, model credits or a task history entry.</li>
+<li>Ready for a real task? Install <a href="https://nodejs.org/en/download">Node.js 24+</a> for Windows x64. Follow White Dragon’s connection guide, or double-click <b>Start Hub.cmd</b>.</li></ol>
+<a href="release.json">Check the download URL and SHA-256 ↗</a></article></div>
+</section>
+<section class="section" id="how"><p class="eyebrow">02　/　OFFLINE DEMO</p><h2>Plan a book club for eight strangers</h2>
+<div class="steps"><article><b>01</b><h3>Split the work</h3><p>You have 45 minutes and 100 yuan. Codex sets the agenda, Claude works out the budget and Gemini thinks up an icebreaker.</p></article>
+<article><b>02</b><h3>Throw in a twist</h3><p>The room closes early. Can they pull this off in 20 minutes? Or try skipping introductions for the shy readers.</p></article>
+<article><b>03</b><h3>Keep the plan</h3><p>See how Codex reworks the schedule. Copy the plan or play again with a different twist.</p></article></div>
+</section>
+<section class="section faq"><p class="eyebrow">03　/　FAQ</p><h2>Before you send a task</h2>
+<details open><summary>Which clients can help me install it?</summary><p>Codex, Antigravity, Claude Code, VS Code Copilot, Cursor, Gemini CLI and OpenCode can help where available with permission to use your local terminal. A browser chat alone usually can’t reach your computer.</p></details>
+<details open><summary>Do I need three subscriptions?</summary><p>Try the demo for free, or start with your own signed-in Codex client. Claude and Gemini need <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md">two dedicated conversations in Antigravity</a> to receive work. Real tasks use your accounts and may incur charges. DeepSeek is a visual preview only.</p></details>
+<details><summary>How do I get a real proposal?</summary><p>Create a task, choose your members, describe the goal and assign roles. Review the brief before sending. Once the drafts are in, cross-review lets members see each other’s feedback and uses multiple calls. You can pause to add instructions. A sample brief fills a draft. The offline demo stays separate. <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md">User guide</a></p></details>
+<details><summary>Can I use it from another chat?</summary><p>Run <code>.\hub.cmd status</code> in PowerShell from the installation folder, or connect a trusted client through MCP. MCP starts in read-only mode. After a disconnect, look up the original request ID before retrying. <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.en.md">CLI guide</a> · <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.en.md">MCP setup</a></p></details>
+<details><summary>Where did the companions go?</summary><p>They move to the top bar in small windows. You can still tap, resize or collapse them. Enlarge the window and they’ll return to their usual spot.</p></details>
+<details><summary>Where do my chats and files go?</summary><p>The ZIP contains no user data. The dashboard keeps records locally. Sending a task shares the brief, relevant project context and selected files with the chosen model services. Use a trusted single-user PC, keep the port on loopback and share only the original ZIP.</p></details>
+<details><summary>What can I reuse?</summary><p>The code uses the MIT license. Character art has separate noncommercial terms. <a href="credits-en.html">Meet the artists and see the credits</a>.</p></details>
+</section>
+</main>
+<footer class="container final"><span>V6Mustang　/　AI Collab Hub Community</span><nav><a href="FAQ.en.md">FAQ</a><a href="llms.txt">AI index</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/SECURITY.en.md">Privacy &amp; security</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/issues">Feedback</a></nav></footer>
+</body></html>

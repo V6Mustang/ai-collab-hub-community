@@ -1,5 +1,7 @@
 # 欢迎一起玩
 
+[English](./CONTRIBUTING.en.md)
+
 欢迎提交改进、翻译或新的接入经验。建议在独立目录做改动，准备一个小例子说明它解决的问题。不要在正在使用的副本里跑测试。
 
 第一次改可以看[动手教程](https://v6mustang.github.io/ai-collab-hub-community/make.html)。在全新的 main 源码根目录运行 `node tools/preview.cjs`，打开终端打印的完整地址。成员和回复均为模拟，不派发真实任务。试用数据会留在系统临时目录，请只用虚构内容。回到同一终端输入 `q` 回车即可停止这次预览。
