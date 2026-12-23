@@ -137,3 +137,25 @@ onWindows('invalid paths and duplicate entries never reach the target directory'
     assert.deepEqual(fs.readdirSync(f.local),['AI-Collab-Hub']);
   }
 });
+
+onWindows('explicit rate limits use only the pinned official Pages manifest',async t=>{
+  const {local}=fixture(t);
+  const metadata=require('../docs/release.json');
+  const preflight=(status,overrides={},headers={})=>run(['--check'],{local,request:async target=>{
+    if(target===api+'latest')return new Response('{}',{status,headers});
+    assert.equal(target,'https://v6mustang.github.io/ai-collab-hub-community/release.json');
+    return new Response(JSON.stringify({...metadata,...overrides}));
+  }});
+  for(const status of [403,429]){
+    const result=await preflight(status,{}, {'x-ratelimit-remaining':'0'});
+    assert.equal(result.source,'verified-pages-manifest');
+    assert.equal(result.sha256,metadata.sha256);
+    assert.equal(result.url,url);
+    assert.equal(result.status,'ready');
+  }
+  await assert.rejects(preflight(403),/403/);
+  await assert.rejects(preflight(429,{url:'https://example.org/other'}),/official/);
+  await assert.rejects(preflight(429,{sha256:'0'.repeat(64)}),/not recognized/);
+  await assert.rejects(preflight(429,{version:'v0.0.0'}),/not recognized/);
+  assert.deepEqual(fs.readdirSync(local),[]);
+});

@@ -24,6 +24,10 @@
 
 检查 Codex 登录和 codex.exe，或查看 Antigravity 专用连接心跳、两条会话和可用模型。检测在线不保证账号可用。48733 被另一副本占用时不要强制结束进程。确认没有任务，再由使用者决定是否切换。
 
+## GitHub 提示匿名请求过多怎么办？
+
+使用[当前安装指南](https://v6mustang.github.io/ai-collab-hub-community/install.md)中的安装器。它只在 GitHub 明确限流时改读已核对的官网发行清单。若校验仍失败，请停止安装并核对[发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest)，不要交出密码或令牌。
+
 ## 回复失败或被拒收怎么办？
 
 任务或评审新出现失败时，已打开的面板会询问是否查看详情。请先核对已收内容、缺失项和原件。网页不会自动重发。委托 AI 跟进时，也要求它及时弹窗或明确告知，未经确认不要重复调用。

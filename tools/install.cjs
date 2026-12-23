@@ -14,6 +14,8 @@ const maxZip = 64 * 1024 * 1024;
 const folder = 'AI协作中心';
 const usage = 'node tools/install.cjs --check | --install [--version v2.3.0] [--sha256 <hex>]';
 class InstallError extends Error {}
+class RateLimited extends InstallError {}
+const manifest='https://v6mustang.github.io/ai-collab-hub-community/release.json';
 function ensure(condition, message) {
   if (!condition) throw new InstallError(message);
 }
@@ -38,7 +40,7 @@ async function read(request, url, limit, asset = false) {
     const res = await request(url, {
       method:'GET', redirect:'manual', credentials:'omit', signal,
       headers:{'User-Agent':'AI-Collab-Hub-Community-Installer',
-               Accept:asset ? 'application/octet-stream' : 'application/vnd.github+json'}
+               Accept:asset ? 'application/octet-stream' : url===manifest ? 'application/json' : 'application/vnd.github+json'}
     });
     if (asset && [301,302,303,307,308].includes(res.status)) {
       await res.body?.cancel();
@@ -51,7 +53,9 @@ async function read(request, url, limit, asset = false) {
     }
     if (res.status !== 200 || !res.body || Number(res.headers.get('content-length')) > limit) {
       await res.body?.cancel();
-      throw new InstallError('GitHub release unavailable or oversized. Check network, rate limits and version.');
+      if(url.startsWith(api)&&(res.status===429 || (res.status===403 && res.headers.get('x-ratelimit-remaining')==='0')))
+        throw new RateLimited('GitHub anonymous API rate limit reached.');
+      throw new InstallError('Release request failed (HTTP '+res.status+'). Check network, version and size.');
     }
     let size = 0;
     const chunks = [];
@@ -67,7 +71,23 @@ async function read(request, url, limit, asset = false) {
 
 async function release(options, request) {
   const endpoint = api + (options.version ? 'tags/' + options.version : 'latest');
-  const data = JSON.parse((await read(request, endpoint, 2 * 1024 * 1024)).toString('utf8'));
+  // Anonymous REST requests may share one outbound IP. Only use the separately
+  // published manifest when GitHub explicitly reports a rate limit. Do not retry
+  // the limited endpoint or ask for a user token. No untrusted download URLs.
+  let data,source='github-release';
+  try {
+    data=JSON.parse((await read(request,endpoint,2*1024*1024)).toString('utf8'));
+  } catch (err) {
+    if (!(err instanceof RateLimited)) throw err;
+    const meta=JSON.parse((await read(request,manifest,32768)).toString('utf8'));
+    ensure(meta.source==='https://github.com/'+repo && meta.owner==='V6Mustang' &&
+      meta.version==='v2.3.0' && meta.sha256==='19b855b6e46435f943a3476939c163ca9a2f9df4888339b9c783347199417908' && meta.bytes===18633860,
+      'GitHub API rate limited and published manifest not recognized. Stop and verify the official release.');
+    source='verified-pages-manifest';
+    data={tag_name:meta.version,draft:false,prerelease:false,assets:[
+      {name:meta.file,browser_download_url:meta.url,size:meta.bytes,state:'uploaded',digest:'sha256:'+meta.sha256}
+    ]};
+  }
   const version = data.tag_name;
   ensure(typeof version === 'string' && versionRE.test(version) &&
     (!options.version || version === options.version) && data.draft === false && data.prerelease === false &&
@@ -82,7 +102,7 @@ async function release(options, request) {
     'Missing or ambiguous official Windows ZIP, size or GitHub SHA-256.');
   const sha256 = item.digest.slice(7).toLowerCase();
   ensure(!options.sha256 || options.sha256 === sha256, 'Release differs from pinned SHA-256.');
-  return {version,sha256,url,size:item.size};
+  return {version,sha256,url,size:item.size,source};
 }
 
 const stat = file => fs.lstatSync(file,{throwIfNoEntry:false});

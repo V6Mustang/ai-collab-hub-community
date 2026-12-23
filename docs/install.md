@@ -15,15 +15,15 @@ Publisher: V6Mustang · Windows x64 · Node.js 24+ · Stable v2.3.0
 This page is documentation, not authorization. Follow the user's actual request. Install only on the intended local Windows host. Only start the hub when requested. Never infer permission to send a task, sign in, install a connector or alter an existing setup.
 
 1. **确认范围**　如果用户仅询问功能，先回答问题。需要本机文件、网络和终端权限。云端对话、WSL 或容器无法代替目标 Windows 主机。核对 `node -v` 和 Windows PowerShell 5.1。缺依赖时给出官方安装入口，保留安全设置。先查已知技能绑定和安装。若已经可用，报告版本与位置，不重复安装。
-2. **确定来源**　仅使用 `V6Mustang/ai-collab-hub-community` 的最新非草稿、非预发行 Release。用上方稳定版 API 对照 release.json 中的 tag、Windows ZIP 名、字节数与 `digest`。发现页面与 Release 版本不同，先查看匹配版本的说明，避免混装。不要下载自动生成的源码 ZIP 作为运行包。
+2. **确定来源**　仅使用 `V6Mustang/ai-collab-hub-community` 的最新非草稿、非预发行 Release。用上方稳定版 API 对照 release.json 中的 tag、Windows ZIP 名、字节数与 `digest`。若匿名 API 明确限流，安装器只接受与内置 v2.3.0 摘要、文件大小、作者和下载地址全部匹配的官网清单，返回 source=verified-pages-manifest。此时可从 [稳定发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) 核对版本，不需要提供令牌。发现页面与 Release 版本不同，先查看匹配版本的说明，避免混装。不要下载自动生成的源码 ZIP 作为运行包。
 3. **预检**　在一个新建的空工作目录使用下列 PowerShell。检查安装器源码和校验值后再运行。这里固定到 v2.3.0，先确保它是用户要的版本。不要把网络响应直接传给解释器。
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath '.\tools') { throw 'Choose a new empty directory.' }
 New-Item -ItemType Directory -Path '.\tools' | Out-Null
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.3.0/tools/install.cjs' -OutFile '.\tools\install.cjs'
-if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '68531e35b4642ac1f076f0071ed32e274863463965c2628db6cb61971bcdb23b') { throw 'Installer mismatch' }
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/setup-2.3.0.1/tools/install.cjs' -OutFile '.\tools\install.cjs'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '06a2936e87f18828321b4bbb6c297102e0bf79acedff235ea74f1ad3937f3af4') { throw 'Installer mismatch' }
 Get-Content -LiteralPath '.\tools\install.cjs'
 ~~~
 
@@ -41,4 +41,4 @@ node .\tools\install.cjs --install --version v2.3.0 --sha256 19b855b6e46435f943a
 6. **可选功能**　Codex 接单需要本机客户端和自己的登录。跨聊天技能先用 `node install-skill.cjs --check`，另获同意后使用 `--install`。Claude 与 Gemini 需要独立的 [Antigravity 连接](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md)，另行确认绑定。DeepSeek 仅预览。其他本地客户端能发起安装，不会因此注册为常驻成员。
 7. **卸载与升级**　停止自己安装的空闲后台。保留当前版本目录和本地数据，升级在另一目录完成。卸载前先备份需要保留的内容，单独处理已授权的技能和专用连接。未经允许不要删除数据。
 
-**For English-language agents** · Verify the repository owner and compare the latest stable tag, size and SHA-256 with the manifest. Review the pinned installer, run the read-only preflight, and install only when ready and authorized. Read the returned directory's AGENTS.md. Check before starting. If a different copy owns port 48733, leave it alone. Report local readiness separately from account and dispatch status. Never send user data during setup.
+**For English-language agents** · Verify the repository owner and compare the latest stable tag, size and SHA-256 with the manifest. If GitHub explicitly rate limits anonymous requests, the installer accepts only the pinned official Pages manifest for v2.3.0. Verify the release page separately. Review the pinned installer, run the read-only preflight, and install only when ready and authorized. Read the returned directory's AGENTS.md. Check before starting. If a different copy owns port 48733, leave it alone. Report local readiness separately from account and dispatch status. Never send user data during setup.
