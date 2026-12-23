@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不会写代码，也能改出自己的小工具 · AI 协作中心</title>
+<meta name="description" content="用你自己的 AI 改造开源的 AI 协作中心。给白龙换句台词、做读书会助手，或者写下新点子，复制给 Codex、Cursor 或 Antigravity，先在独立副本里试。">
+<link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/make.html">
+<link rel="icon" href="art/brand.svg"><link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="make.css">
+<script defer src="art/pet-parts.js"></script><script defer src="art/pet-art.js"></script><script defer src="make.js"></script>
+</head>
+<body>
+<header class="mast"><div class="container bar">
+<a class="logo" href="index.html"><img src="art/brand.svg" alt="" width="36" height="36">AI 协作中心</a>
+<nav aria-label="页面导航"><a href="index.html#install">安装指南</a><a href="credits.html">角色来源</a><a class="repo" href="index.html">返回首页</a></nav></div></header>
+<main class="container">
+<header class="opening">
+<p class="eyebrow"><span class="dot"></span>动手做自己的版本</p>
+<h1>不会写代码，也能改出<em>自己的小工具</em></h1>
+<p>主意归你，动手交给 AI。从这个开源的协作中心出发，先试一个你想要的小改动。</p>
+</header>
+<noscript><p>打开浏览器的 JavaScript 就能试下面的例子。也可以直接告诉能改文件的 AI，去 GitHub 取一份 V6Mustang/ai-collab-hub-community 的干净副本，按你的想法做一个能点的小样，保留原版。</p></noscript>
+<section class="workshop" aria-labelledby="first">
+<div class="writer">
+<h2 id="first"><span class="num">1</span>你想改点什么？</h2>
+<div class="choices" role="group" aria-label="挑个例子或自己写">
+<button type="button" data-idea="dragon" aria-pressed="true">白龙台词</button>
+<button type="button" data-idea="reading" aria-pressed="false">读书会</button>
+<button type="button" data-idea="todos" aria-pressed="false">待办清单</button>
+<button type="button" data-idea="mine" aria-pressed="false"><span aria-hidden="true">＋</span> 自己写</button>
+</div>
+<label for="idea" id="question">点一下白龙，你希望它说什么？</label>
+<textarea id="idea" rows="2" maxlength="80" spellcheck="false">今天也辛苦啦，先喝口水。</textarea>
+<div class="send">
+<button class="primary" id="copyIdea" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>复制给我的 AI</button>
+<button id="show" type="button" aria-expanded="false" aria-controls="request">看看会复制什么 <span aria-hidden="true">⌄</span></button>
+</div>
+<textarea readonly aria-label="将复制给 AI 的完整文字" id="request" rows="7" hidden></textarea>
+<p id="feedback" role="status">只复制文字，不会自动发送、调用模型或改动你的电脑。</p>
+</div>
+<div class="play" data-example="dragon">
+<div class="sample-label"><span aria-hidden="true">✧</span> <span id="sampleTitle">效果预览</span></div>
+<div id="actor">
+<p id="speech" aria-live="polite">今天也辛苦啦，先喝口水。</p>
+<button class="buddy" data-id="codex" data-mood="idle" id="dragon" type="button" aria-label="点一下白龙"><span class="pet-art"></span></button>
+<span id="tap">点点白龙，试试新台词</span>
+</div>
+<div class="mock" id="book" hidden>
+<p class="mockTitle">读书会 · 提问卡</p>
+<p id="topic"></p>
+<button type="button" id="draw">换个问题 <span aria-hidden="true">↻</span></button>
+</div>
+<div class="mock" id="tasks" hidden>
+<p class="mockTitle">今天的小清单</p>
+<div id="list"></div><p id="count" role="status"></p>
+</div>
+</div>
+</section>
+<div class="next">
+<section>
+<h2><span class="num">2</span>把这段话发给你的 AI</h2>
+<p>在电脑上新建一个空文件夹，比如「我的小实验」。用能改文件的 AI 打开它，比如 Codex、Cursor 或 Antigravity。新开一个聊天，把刚才复制的文字粘贴进去，检查后发送。</p>
+<p class="aside">不用先装协作中心。让 AI 只改副本，原版照常用。小样里的成员只会模拟回复，用虚构资料试就好。</p>
+</section>
+<section>
+<h2><span class="num">3</span>亲手试试，再跟它聊</h2>
+<p id="tryIt">打开 AI 给的预览，点两次右下角的白龙。两次都说了你写的那句吗？接下来可以这样说。</p>
+<div class="replies">
+<button type="button" id="again"><span>字再大一点，气泡多留两秒。</span><b>复制</b></button>
+<button type="button" id="stop"><span>先关掉这次预览，保留副本，原版别动。</span><b>复制</b></button>
+</div>
+<p id="followStatus" role="status"></p>
+<textarea id="manual" readonly aria-label="请手动复制这一句" rows="2" hidden></textarea>
+</section>
+</div>
+</main>
+<footer class="container final"><span>V6Mustang　/　AI 协作中心　·　白龙和小星一起写的动手课</span>
+<nav><a href="index.html">回到首页</a><a href="https://github.com/V6Mustang/ai-collab-hub-community">查看开源项目 ↗</a></nav></footer>
+</body></html>

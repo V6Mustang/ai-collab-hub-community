@@ -1,5 +1,9 @@
 # AI 协作中心常见问题 · FAQ
 
+## 我不会编程，也能改成自己喜欢的样子吗？
+
+可以先[跟着三个小例子试试](https://v6mustang.github.io/ai-collab-hub-community/make.html)。在电脑上建个空文件夹，让能改文件的 AI 打开它，把页面生成的文字发过去。第一次只做一个小改动。预览里的成员只回模拟内容，用虚构资料就好。预览不会自动替换日常使用的版本。
+
 ## 怎样让 Codex、Claude 和 Gemini 一起工作？
 
 在 Windows 本机安装协作中心，先连 Codex，再按 [Antigravity 指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md) 配置 Claude 和 Gemini。新建任务并选择成员，写清每位成员的分工。也可以让三人独立提案，再启动交叉评审。用户能够在网页查看进度、暂停和补充要求。

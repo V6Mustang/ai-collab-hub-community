@@ -5,6 +5,7 @@
 ## Official sources
 - [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 协作中心、文件互传、交叉评审、桌宠。
 - [English overview](https://v6mustang.github.io/ai-collab-hub-community/en.html): Requirements and member capabilities.
+- [自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html) Interactive Chinese tutorial for beginners. Use a clean main-branch source copy and the simulated preview described in the repository's AGENTS.md. No access to daily data or real dispatch is needed.
 - [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.
 - [Agent instructions](https://v6mustang.github.io/ai-collab-hub-community/install.md): Windows Node.js 24+ installation with preflight. Requires user authorization.
 - [Release manifest](https://v6mustang.github.io/ai-collab-hub-community/release.json): Version, install script, archive and checksums.

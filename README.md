@@ -6,6 +6,10 @@
 
 **[官网和桌宠预览](https://v6mustang.github.io/ai-collab-hub-community/)**　·　**[下载 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest)**　·　[让 AI 帮你安装](docs/install.md)　·　[English](https://v6mustang.github.io/ai-collab-hub-community/en.html)
 
+## 我有自己的点子，但不会写代码
+
+试试[自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html)。可以给白龙换句台词、做一张读书会提问卡，也可以直接写自己的愿望。把页面生成的话发给能改文件的 AI，让它在空文件夹里用全新的源码做一个能点的小样。模拟预览保留原版，无需先装协作中心。
+
 ## 我想让 AI 帮我装好
 
 把下面这段发给你电脑上能打开本地终端的 AI 客户端。
