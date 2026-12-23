@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>白龙带你接入 · AI 协作中心 V2.3.0</title>
+<link rel="icon" href="brand.svg">
+<link rel="stylesheet" href="pets.css">
+<link rel="stylesheet" href="pet-motion.css">
+<link rel="stylesheet" href="welcome.css">
+<script src="pet-parts.js" defer></script>
+<script src="pet-art.js" defer></script>
+<script src="welcome.js" defer></script>
+</head>
+<body>
+<header class="top">
+ <div class="wrap topin"><div class="signature"><img src="brand.svg" width="32" height="32" alt=""> AI 协作中心 <small>V2.3.0</small></div>
+ <nav><a href="http://127.0.0.1:48733/#personas" id="roles">角色与人设</a><a class="launch" id="work" href="http://127.0.0.1:48733/#new">进入工作台 <span>↗</span></a></nav></div>
+</header>
+<main class="wrap">
+ <div class="title"><div><span class="kicker">首次使用　/　WINDOWS</span><h1>把你的 AI 接进来</h1></div><span class="mode" id="badge">离线指南 · 可直接阅读</span></div>
+ <section class="layout">
+  <aside class="coach">
+   <div class="portrait">
+    <div class="bubble" id="speech" aria-live="polite">我是白龙。你挑个搭档，我来写接入指令。嗯，这次不叠甲。</div>
+    <button class="buddy" type="button" data-id="codex" data-mood="idle" id="dragon" aria-label="点白龙换一句接入提示"><span class="pet-art" id="art"></span></button>
+    <div class="name"><b>白龙</b> <span>Codex · 接入向导</span></div>
+   </div>
+   <div class="prep"><h2>先备好这两样</h2>
+    <p><b>完整解压</b> 到本机可写的文件夹，找到含 <code>connect.cjs</code> 的「AI协作中心」。</p>
+    <p><b>安装 <a href="https://nodejs.org/zh-cn/download" target="_blank" rel="noreferrer">Node.js 24+ ↗</a></b>，选 Windows x64。仅看本页不用安装。</p>
+    <p class="hint">想先看桌宠？双击「启动协作中心.cmd」，再点「角色与人设」。不用登录模型。</p>
+   </div>
+  </aside>
+  <div class="guide">
+   <div class="step"><span>1</span><h2>选你正在用的客户端 <small>Harness</small></h2></div>
+   <div id="clients" role="group" aria-label="选择本地 AI 客户端"></div>
+   <div class="where"><div><strong id="clientName"></strong><small id="kind"></small><a id="docs" target="_blank" rel="noreferrer">官方说明 ↗</a></div><p id="how"></p></div>
+   <div class="step"><span>2</span><h2>复制给它，在本机对话里发送</h2></div>
+   <label id="extra" hidden><input type="checkbox" id="opt"><span id="optText"></span></label>
+   <div class="prompt">
+    <textarea readonly id="prompt" rows="5" spellcheck="false" aria-label="可复制的接入指令"></textarea>
+    <div class="actions"><span id="copyNote" role="status">只检查连接和启动面板，不派发任务。</span><button id="copy" type="button"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 13H3V2h10v1"/></svg>复制接入指令</button></div>
+   </div>
+   <div class="step"><span>3</span><h2>看它回报什么</h2></div>
+   <p class="explain">请核对每次命令授权。看到 <code>online: true</code>，说明本机面板已启动。再看 <code>agents</code> 里哪位在线。<b>成员在线不代表已验证登录或成功接单。</b></p>
+   <div id="check" hidden><div class="actions"><div id="result" role="status"></div><button class="recheck" id="refresh" type="button">重新检查</button></div></div>
+   <div id="manual">也可以在此目录的终端运行 <code>node connect.cjs --start</code>，成功后点右上角进入工作台。</div>
+  </div>
+ </section>
+ <section class="more" aria-label="接入说明">
+  <details id="members"><summary>想让 Claude 和 Gemini 在面板里接任务？</summary>
+   <p>仅让本机助手启动面板时，在普通本地工作区打开安装目录即可。要作为面板收件成员，还需要 Antigravity 桌面客户端、可用模型和两条专用会话。</p>
+   <ol><li>在解压目录运行 <code>node connector/installer.cjs init</code>。在 Antigravity 新建独立的本机项目，<b>只加入 connector/exchange</b>。分别建立 Claude、Gemini 会话。</li>
+   <li>按 <code>connector/README.md</code> 在本机配置项目和会话编号、模型。别把凭据、聊天或个人路径贴进聊天框。运行 <code>node connector/installer.cjs install --dry-run</code>。</li>
+   <li>核对预检结果，再按说明退出客户端、安装专用连接并重启。预检不验证账号和收发。真实试发会使用你的额度。</li></ol>
+   <p>Codex 使用自己的本机登录。DeepSeek 仅供桌宠预览。其他入口可委托本机命令，不会因此多出同名的收件成员。</p>
+  </details>
+  <details><summary>命令跑不通，或者端口已经被占用？</summary><p>在本机 Windows 终端输入 <code>node -v</code>，确认版本至少为 24。检查是否已完整解压，客户端是否有本地终端权限。云端聊天、远程容器或另一台机器通常看不到这里的服务。没有终端就用启动脚本。遇到 48733 端口冲突时先确认旧面板是否还有任务，不要强制关掉它。</p></details>
+  <details><summary>这份包里有什么？能直接发给朋友吗？</summary><p>原始分享包保留角色、桌宠和预设台词，不带私人会话、上传材料、账号或绑定。使用后本机会产生自己的记录，转发时只发原始 ZIP。请保留人物来源和改绘说明，详见「简明使用说明.md」。</p></details>
+ </section>
+ <footer>AI 协作中心　·　V2.3.0　<a href="https://github.com/V6Mustang/ai-collab-hub-community" target="_blank" rel="noreferrer">一起玩 ↗</a>　<a href="https://v6mustang.github.io/ai-collab-hub-community/credits.html" target="_blank" rel="noreferrer">角色来源 ↗</a><span>本机工作台　/　127.0.0.1:48733</span></footer>
+ <noscript>请允许本地 JavaScript，或者直接在解压目录阅读「简明使用说明.md」。</noscript>
+</main>
+</body>
+</html>

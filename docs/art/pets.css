@@ -1,0 +1,189 @@
+/* Desk companions. The artwork remains mounted while the task board refreshes. */
+#pet-dock{--scale-pet:clamp(80px,7.5vw,105px);--night:#23443e;position:fixed;right:20px;bottom:15px;z-index:7;isolation:isolate;pointer-events:none;user-select:none;color:var(--night);line-height:1.35;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+#pet-dock[hidden],#pet-dock [hidden],#pet-dock.pet-folded .pet-group,#pet-dock:not(.pet-folded) [data-pet=restore]{display:none}
+#pet-dock[data-size=small]{--scale-pet:66px}
+#pet-dock[data-size=big]{--scale-pet:124px}
+#pet-dock button,#pet-dock select,.pet-config,.pet-shelf{pointer-events:auto}
+#pet-dock svg{pointer-events:none}
+#pet-dock button:focus-visible{outline:3px solid #5ba59b;outline-offset:2px}
+.pet-group{position:relative;display:flex;align-items:flex-end;gap:0;padding:0 5px 5px;isolation:isolate}
+.pet-shelf{position:absolute;bottom:0;left:0;right:0;height:30px;border:1px solid #c4dacf;border-top-color:#fff;border-radius:12px 12px 17px 17px;background:linear-gradient(#effaf4 0,#fcfffd 43%,#e3f2eb 100%);box-shadow:0 4px 0 #c9dfd4,0 5px 0 #a9c6bd,0 10px 20px #223c3530;z-index:-1;touch-action:none;cursor:grab}
+#pet-dock .buddy{width:min(var(--scale-pet),calc((100vw - 42px)/3));display:flex;flex-direction:column;align-items:center;gap:0;padding:0;background:none;border:0;border-radius:22px;cursor:grab;touch-action:none;outline-offset:-4px}
+#pet-dock.has-whale .buddy{width:min(var(--scale-pet),calc((100vw - 42px)/4))}
+#pet-dock .buddy[data-id=deepseek] .pet-label{white-space:nowrap}
+#pet-dock.has-whale .pet-line[data-who=claude]{left:37.5%}
+#pet-dock.has-whale .pet-line[data-who=gemini]{right:37.5%;transform:translateX(50%)}
+#pet-dock.has-whale .pet-line[data-who=gemini]:after{right:48%}
+#pet-study .art-ids button{min-width:0}
+@media(max-width:410px){#pet-study .art-ids{gap:4px}#pet-study .art-ids button{padding:7px 2px;font-size:12px}}
+body:has(#pet-dock.pet-quiet) :is(#whaleStage,#pet-study) [data-id=deepseek] :is(.pet-art,.pet-art *){animation:none!important;transition:none!important}
+.pet-art{display:block;width:100%;margin-bottom:-4px;transition:transform .22s cubic-bezier(.2,.95,.5,1.35);filter:drop-shadow(0 1px 0 white) drop-shadow(0 3px 2px #3f39582b)}
+.pet-art svg{width:100%;display:block;overflow:visible}
+#pet-dock:not(.pet-quiet) .buddy:is(:hover,:focus-visible) .pet-art{transform:translateY(-4px) scale(1.07)}
+.pet-label{display:flex;align-items:center;justify-content:center;gap:4px;font:650 11px/16px "Segoe UI",sans-serif;letter-spacing:.05px;color:#384b4b}
+.pet-label i,.pet-info i{width:6px;height:6px;display:inline-block;border-radius:100%;background:#58b98b}
+:is([data-mood=working],[data-now=working]) i{background:#428ae6;box-shadow:0 0 0 3px #7cbaff47}
+:is([data-mood=offline],[data-now=offline]) i{background:#a7b2b3}
+:is([data-mood=paused],[data-now=paused],[data-mood=queued],[data-now=queued]) i{background:#e99a47}
+:is([data-mood=error],[data-now=error]) i{background:#ef6469}
+#pet-dock .pet-toolbar{position:absolute;left:-22px;bottom:32px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2;opacity:.72;transition:opacity .2s}
+#pet-dock.pet-at-left .pet-toolbar{left:auto;right:0;top:-20px;bottom:auto;flex-direction:row}
+#pet-dock:is(:hover,:focus-within) .pet-toolbar{opacity:1}
+#pet-dock .pet-toolbar button,#pet-dock [data-pet=close]{width:24px;height:21px;border-radius:9px;padding:0;background:#fafffd;border-color:#d4e3dc;color:#42655d}
+#pet-dock :is(.pet-toolbar button,[data-pet=close]):hover{background:#d4ede1;border-color:#8abfaa}
+#pet-dock.pet-at-top.pet-at-left .pet-toolbar{top:0}
+#pet-dock .pet-toolbar button:has(+button){width:30px}
+#pet-dock [data-pet=restore]{height:39px;width:39px;border-radius:50%;padding:0;background:#fbfffd;box-shadow:0 4px 15px #14413226;color:#17634d}
+#pet-dock [data-pet=restore] svg{width:23px;height:23px}
+#pet-dock [data-pet=restore].pet-active{box-shadow:0 0 0 4px #5d9ef153}
+.pet-line,#pet-preview{position:absolute;bottom:calc(100% + 6px);max-width:100%;border:1px solid #d4e4df;box-shadow:0 6px 18px #143e3820;border-radius:14px;background:white;padding:9px 13px;font-size:13px;font-weight:500;z-index:3;white-space:nowrap}
+.pet-line b{display:block;color:#664bb4;font-size:10px;margin-bottom:2px}
+.pet-line[data-who=claude] b{color:#aa541f}
+.pet-line[data-who=gemini] b{color:#7658b1}
+.pet-line:after{content:'';width:10px;height:10px;position:absolute;border:solid #d4e4df;border-width:0 1px 1px 0;background:white;bottom:-6px;left:24px;transform:rotate(45deg)}
+.pet-line[data-who=codex]{left:0}
+.pet-line[data-who=claude]{left:50%;transform:translateX(-50%)}
+.pet-line[data-who=claude]:after{left:48%}
+.pet-line[data-who=gemini]{right:0}
+.pet-line[data-who=gemini]:after{left:auto;right:25px}
+#pet-preview{left:0;bottom:calc(100% + 1px);background:#274f47;color:white;font-size:11px;padding:4px 10px}
+.pet-at-top :is(.pet-line,#pet-preview){bottom:auto;top:calc(100% + 12px)}
+.pet-at-top .pet-line:after{top:-6px;transform:rotate(225deg)}
+.pet-config{box-sizing:border-box;position:fixed;width:min(276px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:#fff;box-shadow:0 12px 55px #152c2629,0 1px 4px #152c2615;border:1px solid #dce7e0;border-radius:17px;padding:16px;z-index:5;font-size:13px}
+.pet-title,.pet-config label,.pet-base,.pet-options,.pet-info{display:flex;align-items:center;gap:6px}
+.pet-config label,.pet-base{justify-content:space-between;min-height:31px}
+.pet-config :is(select,input){accent-color:#216f60;cursor:pointer}
+.pet-config select{border:1px solid #dce7e0;border-radius:7px;background:white;font-size:12px;padding:4px 7px}
+.pet-title{font-size:15px;color:#164a3a}.pet-title button{margin-left:auto}
+.pet-info{margin:14px 0;background:#f3f7f5;padding:10px 4px;border-radius:10px;font-size:12px;font-weight:650}
+.pet-info span{flex:1;text-align:center}
+.pet-info i{margin:0 4px 2px 0}
+.pet-info small{display:block;font-size:11px;font-weight:450;color:#597169;margin-top:3px}
+.pet-config p{font-size:11px;color:#657876;margin:7px 0 11px}
+.pet-options{margin-top:8px}
+#pet-dock .pet-options button,#pet-dock .pet-base button{font-size:12px;flex:1;padding:6px}
+#pet-dock .pet-options button:hover{background:#daf3e9}
+.pet-base{border-top:1px solid #edf1ee;padding-top:11px;margin-top:9px}
+.pet-drag .pet-toolbar,.pet-drag #pet-preview{visibility:hidden}
+#pet-dock.pet-drag .buddy{cursor:grabbing}
+.pet-drag .pet-upper{transform:rotate(-6deg)}
+body.pets-open main{padding-bottom:166px}
+body.pets-open[data-pets=big] main{padding-bottom:209px}
+body.pets-open[data-pets=small] main{padding-bottom:126px}
+body:is(.dragging,.showNav) #pet-dock,body:has(dialog[open]) #pet-dock{visibility:hidden}
+body:is(.dragging,.showNav) #pet-dock *,body:has(dialog[open]) #pet-dock *{animation-play-state:paused}
+@media(max-width:610px){
+ #pet-dock{--scale-pet:62px}#pet-dock[data-size=big]{--scale-pet:86px}#pet-dock[data-size=small]{--scale-pet:52px}
+ .pet-label{font-size:10px;gap:3px}.pet-label i{width:5px;height:5px}
+ .pet-line{font-size:11px}
+ body.pets-open main{padding-bottom:138px}
+}
+/* Every rotation pivots at a joint in the 156 by 166 drawing. */
+.pet-art :is(.shut-eye,.happy-eye,.joy-mouth,.sleep-mouth,.symbol,.work-item,.work-effects){display:none}
+.pet-art .pet-upper{transform-origin:78px 128px;animation:petBreathe 4.1s ease-in-out infinite}
+.buddy[data-id=gemini] .pet-upper{animation-duration:3.3s;animation-delay:-1.2s}
+.buddy[data-id=claude] .pet-upper{animation-duration:5.1s;animation-delay:-2.4s}
+.pet-art .pet-head{transform-origin:78px 108px;animation:petPonder 12s ease-in-out infinite}
+.buddy[data-id=gemini] .pet-head{animation-duration:8.7s;animation-delay:-4.1s}
+.buddy[data-id=claude] .pet-head{animation-duration:14.1s;animation-delay:-5.1s}
+.pet-art .pet-iris{transform:translate(var(--look-x,0px),var(--look-y,0px));transition:transform .18s ease-out}
+.pet-art .mirror .pet-iris,.pet-art .open-eye[transform*=scale] .pet-iris{transform:translate(calc(-1 * var(--look-x,0px)),var(--look-y,0px))}
+.pet-art .eye{--blink:5.1s}
+.buddy[data-id=claude] .eye{--blink:4.23s}
+.buddy[data-id=gemini] .eye{--blink:3.63s}
+.pet-art .open-eye{animation:petBlink var(--blink) steps(1) infinite}
+.pet-art .shut-eye{display:block;animation:petBlinkClosed var(--blink) steps(1) infinite}
+.pet-art .kitty-ear{transform-origin:40px 45px;animation:petFlick 5.3s ease-in-out infinite}
+.pet-art .mirror .kitty-ear{animation-delay:-.32s}
+.pet-art .tail{transform-origin:105px 141px;animation:petSway 3.1s ease-in-out infinite}
+.buddy[data-id=gemini] .tail{animation-duration:1.88s;animation-delay:-.9s}
+.pet-art .flap{transform-origin:47px 123px;animation:petFan 3.2s ease-in-out infinite}
+.pet-art .boot{transform-origin:61px 136px;animation:petKick 4s ease-in-out infinite}
+.buddy[data-id=claude] .boot{animation-delay:-2s;animation-duration:7.4s}
+.buddy[data-id=gemini] .boot{animation-delay:-1s;animation-duration:3.4s}
+.pet-art .mirror .boot{animation-delay:-.6s}
+.pet-art .cowlick{transform-origin:76px 27px;animation:petSway 2.8s ease-in-out infinite}
+.pet-art .tassel{transform-origin:119px 60px;animation:petSwing 3.25s ease-in-out infinite}
+.pet-art .glimmer,.pet-art .idea{animation:petShine 2.6s ease-in-out infinite}
+.pet-art .steam{animation:petSteam 2.8s ease-out infinite}
+.pet-art .yarn{transform-origin:78px 132px;animation:petSwing 2.6s ease-in-out infinite}
+.buddy[data-mood=idle].fidget .pet-head{animation:petTilt 2.3s ease-in-out}
+.buddy.fidget .tea{animation:petSip 2.25s ease-in-out}
+.buddy.fidget .restbook{transform-origin:75px 133px;animation:petRead 2.25s ease-in-out}
+.buddy.fidget .yarn{animation:petToss 2.25s ease-in-out}
+.buddy[data-mood=working] :is(.work-item,.work-effects){display:block}
+.buddy[data-mood=working] .rest-item{display:none}
+.buddy[data-mood=working] .pet-upper{animation:petBreathe 1.44s ease-in-out infinite}
+.buddy[data-mood=working] .pet-head{animation:petNod 1.9s ease-in-out infinite}
+.buddy[data-mood=working] .pet-iris{transform:translateY(2.4px)}
+.buddy[data-mood=working] .flap{animation-duration:.52s}
+.buddy[data-mood=working] .kitty-ear{animation-duration:1.6s}
+.buddy[data-mood=working] .tail{animation-duration:1.05s}
+.buddy[data-mood=working] .tassel{animation-duration:1.3s}
+.pet-art .quill{transform-origin:92px 133px;animation:petWrite .81s ease-in-out infinite}
+.pet-art .tap-paw{animation:petType .4s ease-in-out infinite}
+.pet-art .mirror .tap-paw{animation-delay:-.2s}
+.pet-art .lens{transform-origin:103px 130px;animation:petScan 2.4s ease-in-out infinite}
+.pet-art .codes{animation:petFloat 2.5s ease-in-out infinite}
+.pet-art .idea{animation-duration:1.6s}
+.buddy[data-mood=offline] .pet-art{filter:saturate(.66) drop-shadow(0 2px 1px #fff) drop-shadow(0 3px 3px #3f395820)}
+.buddy[data-mood=offline] .pet-head{animation:petSleep 5s ease-in-out infinite}
+.buddy[data-mood=offline] :is(.open-eye,.mouth){display:none}
+.buddy[data-mood=offline] :is(.shut-eye,.sleep-mouth){display:block;animation:none}
+.buddy[data-mood=offline] .symbol-offline,.buddy[data-mood=queued] .symbol-waiting,.buddy[data-mood=paused] .symbol-paused,.buddy[data-mood=error] .symbol-error{display:block;animation:petFloat 3s ease-in-out infinite}
+.buddy[data-mood=offline] :is(.tail,.flap,.cowlick,.boot,.tassel,.kitty-ear,.yarn){animation-duration:9s}
+.buddy[data-mood=done]:not(.boop) .bounce{transform-origin:78px 153px;animation:petHop .77s ease-out 2}
+.buddy.boop .bounce{transform-origin:78px 172px}
+.buddy:is([data-mood=done],.boop) :is(.mouth,.open-eye,.shut-eye,.sleep-mouth,.symbol:not(.symbol-celebrate)){display:none}
+.buddy[data-mood=done]:not(.boop) .symbol-celebrate{display:block}
+.buddy[data-mood=done]:not(.boop) .symbol-celebrate{animation:petFloat 1.2s ease-in-out infinite}
+.buddy.boop .pet-head{transform-origin:78px 112px}
+#pet-dock.pet-quiet .pet-art *,#pet-dock.pet-quiet .pet-art{transition:none!important;animation:none!important}
+#pet-dock.pet-quiet .pet-iris{transform:none}
+#pet-dock.pet-quiet .buddy:not([data-mood=offline]) .shut-eye{display:none}
+@keyframes petBlink{0%,45%,49%,95%,100%{opacity:1}46%,96%{opacity:0}}
+@keyframes petBlinkClosed{0%,45%,49%,95%,100%{opacity:0}46%,96%{opacity:1}}
+@keyframes petBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.6px)}}
+@keyframes petPonder{0%,24%,50%,84%,100%{transform:rotate(0)}28%,42%{transform:rotate(-5deg)}70%,78%{transform:rotate(4deg)}}
+@keyframes petFlick{0%,28%,37%,44%,53%,100%{transform:rotate(0)}31%,47%{transform:rotate(-14deg)}34%,50%{transform:rotate(6deg)}}
+@keyframes petSway{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-13deg)}}
+@keyframes petSwing{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-6deg)}}
+@keyframes petFan{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(18deg)}}
+@keyframes petKick{0%,54%,84%,100%{transform:rotate(0)}64%,76%{transform:rotate(14deg)}70%{transform:rotate(-10deg)}}
+@keyframes petShine{0%,20%,80%,100%{opacity:.17}47%{opacity:1}}
+@keyframes petSteam{0%{transform:translate(0,0);opacity:0}26%{opacity:.9}100%{transform:translate(2px,-14px);opacity:0}}
+@keyframes petTilt{0%,100%{transform:rotate(0)}36%,63%{transform:rotate(-8deg)}}
+@keyframes petSip{0%,100%{transform:translateY(0)}30%,63%{transform:translateY(-23px)}}
+@keyframes petRead{0%,100%{transform:rotate(0)}40%,66%{transform:translateY(-13px) rotate(11deg)}}
+@keyframes petToss{0%,49%,100%{transform:translateY(0) rotate(0)}22%,71%{transform:translateY(-22px) rotate(28deg)}}
+@keyframes petNod{0%,100%{transform:translateY(1px) rotate(-1deg)}40%,72%{transform:translateY(4px) rotate(3deg)}}
+@keyframes petWrite{0%,100%{transform:translateX(-8px) rotate(-9deg)}30%{transform:translateX(1px) rotate(5deg)}53%{transform:translateX(4px) rotate(-9deg)}72%{transform:translateX(8px) rotate(4deg)}88%{transform:translate(-4px,-5px) rotate(0)}}
+@keyframes petType{0%,100%{transform:translateY(-4px)}56%{transform:translateY(5px)}}
+@keyframes petScan{0%,100%{transform:rotate(-28deg) translate(-6px,3px)}53%{transform:rotate(16deg) translate(4px,-5px)}}
+@keyframes petFloat{0%,100%{transform:translateY(1px)}50%{transform:translateY(-7px)}}
+@keyframes petSleep{0%,100%{transform:translateY(5px) rotate(5deg)}50%{transform:translateY(8px) rotate(7deg)}}
+@keyframes petHop{0%,100%{transform:translateY(0) rotate(0)}17%{transform:translateY(3px) rotate(-2deg)}44%{transform:translateY(-14px) rotate(4deg)}68%{transform:translateY(1px) rotate(-2deg)}84%{transform:translateY(-4px)}}
+
+/* Keep the primary action clear of the shelf and blend the panel into the same palette. */
+body .main{background:radial-gradient(ellipse 630px 360px at 97% 0%,#dceaf991,transparent 85%),radial-gradient(ellipse 680px 370px at 0% 0%,#dcf3eab0,transparent 90%);min-height:100vh}
+body .main header{background:#ffffffdf;border-bottom-color:#dce9e4}
+body #nav{background:linear-gradient(180deg,#fcfefd,#fbfdfc 70%,#f0faf6)}
+body #nav .brand{gap:8px}
+body #nav .brand em{font-size:9px}
+.main .intro h1,.main .taskName{color:#163e36}
+.main .intro h1:after{content:"✦";margin-left:10px;font-size:.68em;color:#58a88f;vertical-align:top}
+.main .surface:not(.compact){box-shadow:0 2px 4px #152f2b04,0 6px 17px #143f3506}
+.main .surface:focus-within:not(.compact){border-color:#8ebfae;box-shadow:0 0 0 3px #23826411}
+.main .card{border-color:color-mix(in srgb,var(--deep) 13%,#edf2f1)}
+.main .agentPick,.main .resultTop{background:radial-gradient(ellipse at 12% 105%,#ffffffad 0 11%,transparent 11.5%),radial-gradient(ellipse at 13% 100%,#ffffff57 0 19%,transparent 19.5%),linear-gradient(115deg,var(--tint),color-mix(in srgb,var(--tint) 59%,white))}
+.main .agentPick:hover{background-color:var(--tint);filter:saturate(1.17)}
+.main .card h3{color:color-mix(in srgb,var(--deep) 70%,#152e29)}
+body .primary{background:linear-gradient(125deg,#218073,#155949);border-color:#1c6958;box-shadow:0 3px 7px #0c57401c,inset 0 1px #ffffff21}
+body .primary:not(:disabled):hover{background:#104f43;box-shadow:0 4px 11px #0b403524}
+.main .foot [data-do="launch"]{margin-right:var(--dock-space,0px);border-radius:13px}
+@media(max-width:620px){
+ .main .foot:has([data-do="launch"]){justify-content:flex-start}
+ .main .foot .grow{flex-basis:100%}
+ .main .foot [data-do="launch"]{margin-right:0}
+}
+@media(max-width:1230px){body #nav .brand{gap:5px;font-size:15px}}

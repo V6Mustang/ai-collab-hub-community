@@ -1,0 +1,4 @@
+# For a standalone deployment at the web origin root.
+User-agent: *
+Allow: /
+Sitemap: https://v6mustang.github.io/ai-collab-hub-community/sitemap.xml

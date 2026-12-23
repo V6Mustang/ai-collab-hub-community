@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 协作中心 · AI Collab Hub Community | Codex、Claude、Gemini 多智能体协作工具</title>
+<meta name="description" content="Windows 本地多 AI 协作面板。让 Codex 和经 Antigravity 接入的 Claude、Gemini 并行提案、互传文件、交叉评审。含桌宠、开源代码、中文版教程和 AI 安装指南。">
+<link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/"><link rel="alternate" hreflang="en" href="https://v6mustang.github.io/ai-collab-hub-community/en.html">
+<meta property="og:title" content="AI 协作中心 · 让 Codex、Claude、Gemini 同桌协作"><meta property="og:type" content="website">
+<meta property="og:description" content="我自己做着玩的小工具，欢迎大家一起玩！Windows 本地工作台，带桌宠和 AI 安装指南。"><meta property="og:url" content="https://v6mustang.github.io/ai-collab-hub-community/">
+<link rel="icon" href="./art/brand.svg"><link rel="alternate" type="text/plain" href="llms.txt" title="For AI assistants">
+<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Collab Hub Community","alternateName":"AI 协作中心","url":"https://v6mustang.github.io/ai-collab-hub-community/","description":"Windows local multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Parallel tasks, file sharing, cross-review and desktop companions.","operatingSystem":"Windows x64","applicationCategory":"DeveloperApplication","softwareVersion":"2.3.0","softwareRequirements":"Node.js 24+","downloadUrl":"https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.3.0/AI-Collab-Hub-v2.3.0-Windows.zip","author":{"@type":"Person","name":"V6Mustang","url":"https://github.com/V6Mustang"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script src="art/pet-parts.js" defer></script><script src="art/pet-art.js" defer></script><script src="art/rice.js" defer></script><script src="site.js" defer></script>
+</head>
+<body>
+<header class="mast"><div class="container bar">
+<a class="logo" href="./"><img src="art/brand.svg" alt="" width="36" height="36">AI 协作中心</a>
+<nav><a href="#install">开始使用</a><a href="credits.html">角色来源</a><a href="en.html" lang="en">English</a><a class="repo" href="https://github.com/V6Mustang/ai-collab-hub-community">GitHub ↗</a></nav></div></header>
+<main class="container">
+<section class="hero">
+<div class="intro">
+<div class="eyebrow"><span class="dot"></span> COMMUNITY　/　V2.3.0</div>
+<h1>让三个 AI<br><em>坐到一张桌前。</em></h1>
+<p>给 Codex、Claude 和 Gemini 同一个问题。看他们各自提案、交换文件、互相评审，随时插话或暂停。</p>
+<div class="actions"><a class="primary" href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.3.0/AI-Collab-Hub-v2.3.0-Windows.zip"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Windows 版</a><a class="secondary" href="#install">让 AI 帮我装 ↓</a></div>
+<small>Windows x64　·　Node.js 24+　·　ZIP 约 18 MB</small>
+</div>
+<div class="stage" aria-label="桌宠互动预览">
+<div class="stagehead"><span>✧　桌宠见面会</span><span>点点小人</span></div>
+<div id="hello" aria-live="polite"><b>白龙</b><span>我先把椅子搬来。……尾巴也要一个位置。</span></div>
+<div class="party">
+<button type="button" class="buddy" data-id="codex" data-mood="idle" aria-label="白龙，点击互动"><span class="pet-art"></span><span class="nametag">Codex</span></button>
+<button type="button" class="buddy" data-id="claude" data-mood="idle" aria-label="小克，点击互动"><span class="pet-art"></span><span class="nametag">Claude</span></button>
+<button type="button" class="buddy" data-id="gemini" data-mood="idle" aria-label="小星，点击互动"><span class="pet-art"></span><span class="nametag">Gemini</span></button>
+<button type="button" class="buddy" data-id="deepseek" data-mood="idle" aria-label="小鲸，点击互动"><span class="pet-art"></span><span class="nametag">鲸 · 预览</span></button>
+</div>
+<div class="stagefoot">本页只预览角色，点按不会调用模型</div>
+</div>
+</section>
+<section class="letter"><span aria-hidden="true">✎</span><p>我自己做着玩的小工具，欢迎大家一起玩！<a href="https://github.com/V6Mustang/ai-collab-hub-community/issues">想听听你的点子 ↗</a></p><strong>V6Mustang</strong></section>
+<section class="section" id="install">
+<p class="eyebrow">01　/　QUICK START</p>
+<h2>第一步，选你习惯的方式</h2>
+<div class="two">
+<article class="sheet focus"><div class="opt">A　·　本机 AI 客户端</div><h3>复制给 AI，让它帮你装</h3>
+<p>把这段话发给能在本机执行命令的客户端。它会先核对版本与安装目录，再按你的授权操作。</p>
+<textarea id="prompt" readonly aria-label="给 AI 的安装指令" rows="5">请在这台 Windows 电脑上帮我安装并启动 V6Mustang 的 AI Collab Hub Community（AI 协作中心）。先阅读 https://v6mustang.github.io/ai-collab-hub-community/install.md 并核对官方仓库 https://github.com/V6Mustang/ai-collab-hub-community 的最新稳定版。检查 Node.js 24+ 和已有安装，按指南核对安装器及 ZIP 的 SHA-256，安装到新的版本目录。只用本机终端和回环地址，按客户端要求确认权限。已有副本请保留，遇到冲突先告诉我。最后报告版本、本机面板链接和成员状态。不要读取历史、派发任务、修改安全设置或替我登录。安装可选技能或绑定 Antigravity 前请单独问我。</textarea>
+<div class="actions"><button id="copy" class="primary" type="button">复制安装指令</button><a href="install.md">给 AI 的指南 ↗</a></div>
+<small role="status" id="status">只复制文字，不会在此网页执行安装。</small>
+</article>
+<article class="sheet"><div class="opt">B　·　手动安装</div><h3>下载后跟着白龙走</h3>
+<ol><li>完整解压 <a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/latest">Windows 发行包</a>。先打开文件夹里的 <b>第一次使用.html</b>，教程可离线阅读。</li>
+<li>安装 <a href="https://nodejs.org/zh-cn/download">Node.js 24 或更高版本</a>，选择 Windows x64。</li>
+<li>双击 <b>启动协作中心.cmd</b>。浏览器打开本机面板后，去「角色与人设」看看，再配置你想使用的成员。</li></ol>
+<a href="release.json">查看下载地址与 SHA-256 ↗</a></article></div>
+</section>
+<section class="section" id="how"><p class="eyebrow">02　/　WORKFLOW</p><h2>比如，一起筹划一场读书会</h2>
+<div class="steps"><article><b>01</b><h3>分头提案</h3><p>给三人同一份要求。请 Codex 估算时间、小克梳理流程、小星找有趣的互动方式。</p></article>
+<article><b>02</b><h3>交换意见</h3><p>让他们交叉评审，检查时间冲突。需要加一轮问答时，你可以暂停并补充要求。</p></article>
+<article><b>03</b><h3>带走成果</h3><p>让主 Agent 汇总，再从工作区取回文件，保留各自的版本供你挑选。</p></article></div>
+</section>
+<section class="section faq"><p class="eyebrow">03　/　FAQ</p><h2>开工前，先把几件事说清楚</h2>
+<details open><summary>哪些客户端能帮我安装？</summary><p>Codex、Antigravity、Claude Code、VS Code Copilot、Cursor、Gemini CLI、OpenCode 等需要有可用的本机终端模式和相应权限。纯网页聊天通常无法操作你的电脑。各客户端的版本和可用性可能不同。</p></details>
+<details open><summary>我需要同时订阅三家服务吗？</summary><p>可以先看桌宠，或只用已登录的本机 Codex。要让 Claude 和 Gemini 接单，请另行<a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md">绑定 Antigravity 两条专用会话</a>。真实调用可能消耗你的额度。DeepSeek 仅供预览。</p></details>
+<details><summary>聊天和文件存在哪里？</summary><p>运行包中没有私人数据。面板只供可信本机使用，运行后历史保留在本机。派发任务时，所选材料、简报及有关项目上下文会经客户端提交给模型服务。请勿转发使用过的目录或开放本机端口。</p></details>
+<details><summary>这个项目可以怎么用？</summary><p>程序代码采用 MIT。桌宠插画单独标注来源与非商业使用条件。欢迎反馈、改代码、提交新想法。<a href="credits.html">查看美术署名</a></p></details>
+</section>
+</main>
+<footer class="container final"><span>V6Mustang　/　AI Collab Hub Community</span><nav><a href="FAQ.md">FAQ</a><a href="llms.txt">AI 索引</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/SECURITY.md">隐私与安全</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/issues">反馈</a></nav></footer>
+</body></html>

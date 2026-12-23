@@ -1,0 +1,33 @@
+# AI 协作中心常见问题 · FAQ
+
+## 怎样让 Codex、Claude 和 Gemini 一起工作？
+
+在 Windows 本机安装协作中心，先连 Codex，再按 [Antigravity 指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md) 配置 Claude 和 Gemini。新建任务并选择成员，写清每位成员的分工。也可以让三人独立提案，再启动交叉评审。用户能够在网页查看进度、暂停和补充要求。
+
+## 只装了一个客户端能用吗？
+
+可以看教程、角色页和桌宠。有本机 Codex 的用户可以只给 Codex 派单。能通过终端检查面板的客户端不会自动注册为收件成员。DeepSeek 大肥鱼仅作预览。白龙是本项目用来代表 Codex 的桌宠。
+
+## 怎样让 AI 自动安装和接入？
+
+把 [安装说明](https://v6mustang.github.io/ai-collab-hub-community/install.md) 顶部的文字粘贴到能操作同一台 Windows 电脑的客户端。检查官方 Release 后锁定版本和摘要，安装器不会覆盖已有文件。纯网页聊天通常没有目标电脑的文件和终端权限。另见[版本清单](https://v6mustang.github.io/ai-collab-hub-community/release.json)。
+
+## 我需要 API Key 吗？免费吗？
+
+下载和本地预览不需要模型密钥。真实任务依赖用户已有的模型客户端、账号、权限和可用额度，可能收费。项目不会代你购买服务。不要在指令、公开 Issue 或截图里附密钥。
+
+## 文件会离开电脑吗？
+
+网站展示说明与预览。工作台在本机，派发时会把任务和选定的材料交给对应模型服务。已确认的项目记忆和决策也可能随任务发送。专用会话可能有历史，建议从空会话开始。运行后的整个目录不适合转发。请只分享原始下载链接。
+
+## 后台在线，为什么成员不可用？
+
+检查 Codex 登录和 codex.exe，或查看 Antigravity 专用连接心跳、两条会话和可用模型。检测在线不保证账号可用。48733 被另一副本占用时不要强制结束进程。确认没有任务，再由使用者决定是否切换。
+
+## 回复失败或被拒收怎么办？
+
+任务或评审新出现失败时，已打开的面板会询问是否查看详情。请先核对已收内容、缺失项和原件。网页不会自动重发。委托 AI 跟进时，也要求它及时弹窗或明确告知，未经确认不要重复调用。
+
+## 怎么提建议？
+
+在 [Issues](https://github.com/V6Mustang/ai-collab-hub-community/issues) 留下版本、操作系统、最短重现步骤和脱敏报错。贡献代码前请看 [贡献指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/CONTRIBUTING.md)。角色出处及异议处理见[署名页](https://v6mustang.github.io/ai-collab-hub-community/credits.html)。

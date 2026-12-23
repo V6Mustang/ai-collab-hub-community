@@ -1,0 +1,134 @@
+'use strict';
+// The actual V1 polling code, synthetic UUIDs and fake child processes. No
+// installed sidecar, message bus, existing exchanges or credentials are used.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),p=require('node:path'),os=require('node:os');
+const {createHash,randomUUID}=require('node:crypto');
+const {EventEmitter}=require('node:events');
+const {Antigravity}=require('./ag.cjs');
+const protocolFile=p.join(__dirname,'connector','hub-sidecar.cjs');
+const now=()=>new Date().toISOString();
+const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
+const write=(f,x)=>fs.writeFileSync(f,JSON.stringify(x),{flag:'wx'});
+const args={agent:'claude',topic:'评估 A 与 B 的布局',instruction:'关注入口'};
+const rejects=(promise,rx)=>assert.rejects(promise,e=>e.public&&rx.test(e.message));
+function fixture(t,timeout=5000){
+ const temp=fs.realpathSync.native(os.tmpdir()),root=fs.mkdtempSync(p.join(temp,'ai-ag2-'));
+ t.after(()=>{
+  assert.equal(p.dirname(root),temp);assert.match(p.basename(root),/^ai-ag2-\w{6}$/);
+  assert.equal(fs.realpathSync.native(root),root);fs.rmSync(root,{recursive:true,force:false})
+ });
+ const meta=p.join(root,'reports'),exchange=p.join(root,'exchange');
+ fs.mkdirSync(meta);fs.mkdirSync(exchange);
+ const code=fs.readFileSync(protocolFile,'utf8');
+ write(p.join(root,'routes.local.json'),{projectId:randomUUID(),routes:{
+  claude:{recipient:randomUUID(),model:'claude-sample'},
+  gemini:{recipient:randomUUID(),model:'gemini-sample'}
+ }});
+ const appFile=p.join(root,'hub-sidecar.cjs');
+ fs.writeFileSync(appFile,code);
+ const create=require(appFile),{projectId:project,routes}=create;
+ const build=createHash('sha256').update(code).digest('hex').slice(0,16);
+ const calls=[],heartbeat=data=>fs.writeFileSync(p.join(meta,'online.json'),JSON.stringify({at:now(),version:3,build,project,...data}));
+ heartbeat();
+ const launch=(app,argv,opts)=>{
+  assert.equal(app,'dummy');assert.equal(opts.shell,false);
+  const child=Object.assign(new EventEmitter(),{stdout:new EventEmitter(),stderr:new EventEmitter()});
+  calls.push(argv);
+  queueMicrotask(()=>child.emit('close',0));
+  return child
+ };
+ const poller=()=>create({meta,exchange,app:'dummy',project,safeDir(){},regular:f=>fs.readFileSync(f),out:write,time:now,launch,lookup:null});
+ const poll=poller(),ag=new Antigravity({root,interval:5,timeout});
+ const ids=()=>fs.readdirSync(meta).filter(n=>/^h-/.test(n));
+ function job(route='claude'){
+  const id=ids().find(k=>read(p.join(meta,k,'bound1.json')).route===route);
+  const d=p.join(meta,id),q=p.join(exchange,id),c=read(p.join(q,'c1.json'));
+  return {id,d,q,c,answer:(text,extra={})=>write(p.join(q,'a1.json'),{token:c.token,text,...extra})}
+ }
+ return {ag,root,meta,exchange,poll,poller,routes,project,heartbeat,ids,calls,job}
+}
+test('two independent dispatches use the pinned V1 chats, with concurrent replies and no V1 panel state',async t=>{
+ const f=fixture(t);const {ag,poll,calls,routes,job}=f;
+ assert.equal(ag.status().online,true);
+ assert(!JSON.stringify(ag.status()).includes(routes.claude.recipient));
+ const statuses=[];
+ const a=ag.run({...args,files:[{name:'展览.md',kind:'text',text:'参考材料 A',truncated:true}],onStatus:x=>statuses.push(x)});
+ const b=ag.run({...args,agent:'gemini',instruction:'关注楼梯',files:[{name:'布局.glb',kind:'model',text:'仅文件信息，GLB，452 字节。'}]});
+ const x=job('claude'),y=job('gemini');
+ assert.notEqual(x.id,y.id);assert.notEqual(x.c.token,y.c.token);
+ assert.match(x.c.codex,/参考材料 A/);assert.match(x.c.codex,/节选/);
+ assert.match(y.c.codex,/布局.glb/);assert.doesNotMatch(y.c.codex,/参考材料 A/);assert.match(y.c.notes[0],/关注楼梯/);
+ assert(!fs.existsSync(p.join(x.d,'panel.json')));assert(!fs.existsSync(p.join(y.d,'panel.json')));
+ await rejects(ag.run(args),/另一项任务/);
+ assert.equal(poll(),true);assert.equal(poll(),false);await Promise.resolve();
+ assert.equal(poll(),true);await Promise.resolve();assert.equal(poll(),false);
+ assert.equal(calls.length,2);
+ for(const [k,j] of [['claude',x],['gemini',y]]){
+  const call=calls.find(c=>c[4]===routes[k].recipient);
+  assert.deepEqual(call.slice(0,4),['agentapi','send-message','--as-user','--model='+routes[k].model]);
+  assert(call[5].includes(j.id+'/c1.json')&&call[5].includes('严格离线'));
+  assert(!call.join(' ').includes(args.topic));
+ }
+ y.answer('建议 B',{model:'Gemini 4 Neon'});
+ assert.deepEqual(await b,{text:'建议 B',model:'Gemini 4 Neon',source:'self-report'});
+ assert(!fs.existsSync(p.join(x.d,'STOP')));
+ write(p.join(x.d,'model1.json'),{model:routes.claude.model,source:'agentapi'});
+ x.answer('建议 A：'+x.c.token+' '+routes.claude.recipient,{model:'Claude'});
+ const result=await a;
+ assert.equal(result.source,'agentapi');assert.equal(result.model,routes.claude.model);
+ assert.equal(result.text,'建议 A：[已隐去] [已隐去]');
+ assert.equal(statuses.length,3);assert.equal(f.poller()(),false);
+ assert.equal(calls.length,2)
+});
+test('long shared material can cross field boundaries without broken text or accidental truncation',async t=>{
+ const f=fixture(t);const text='📚'.repeat(2399)+'完结';
+ const result=f.ag.run({...args,topic:'甲'.repeat(1200),instruction:'乙'.repeat(1200),files:[{name:'正文.txt',kind:'text',text}]});
+ const job=f.job();
+ const {codex,context,notes}=job.c;
+ assert(codex.isWellFormed()&&context.isWellFormed()&&notes.every(x=>x.isWellFormed()));
+ assert.equal((codex+context+notes[1]).match(/📚/gu).length,2399);
+ assert(notes[1].endsWith('完结'));assert(f.poll());await Promise.resolve();
+ job.answer('结果');assert.equal((await result).source,'unavailable')
+});
+test('six long labels leave room for all 4800 preview characters',async t=>{
+ const f=fixture(t),status=[];
+ const files=Array.from({length:6},(_,i)=>({name:i+'a'.repeat(195)+'.txt',kind:'text',text:'单'.repeat(800),truncated:true}));
+ const result=f.ag.run({...args,topic:'甲'.repeat(1200),instruction:'乙'.repeat(1200),files,onStatus:s=>status.push(s)});
+ const {c,answer}=f.job();assert(f.poll());await Promise.resolve();
+ const data=c.codex+c.context+c.notes.join('');
+ assert.equal(data.match(/单/g).length,4800);
+ assert.equal(data.match(/\.txt/g).length,6);
+ assert.match(status.at(-1),/节选.*文件名已缩写/);
+ answer('通过');await result
+});
+test('unverified heartbeat, wrong route or explicit pause leaves all transports untouched',async t=>{
+ const f=fixture(t);
+ for(const bad of [{project:randomUUID()},{version:1},{build:'c'.repeat(16)},{at:new Date(Date.now()-30000).toISOString()}]){
+  f.heartbeat(bad);assert(!f.ag.status().online);await rejects(f.ag.run(args),/连接|心跳|绑定/)
+ }
+ f.heartbeat();await rejects(f.ag.run({...args,agent:'constructor'}),/Claude/);
+ write(p.join(f.meta,'PAUSE'),{});await rejects(f.ag.run(args),/暂停/);
+ assert.deepEqual(f.ids(),[]);assert.equal(f.poll(),false)
+});
+test('cancel or timeout settles immediately, and the old poller cannot launch the abandoned request',async t=>{
+ const f=fixture(t,35);const abort=new AbortController();
+ const a=f.ag.run({...args,signal:abort.signal});abort.abort();
+ assert(fs.existsSync(p.join(f.job().d,'STOP')));
+ await rejects(a,/停止/);assert.equal(f.poll(),false);
+ await rejects(f.ag.run({...args,agent:'gemini'}),/超时/);assert.equal(f.poller()(),false);
+ await rejects(f.ag.run({...args,signal:abort.signal}),/停止/);assert.equal(f.ids().length,2);
+ assert.equal(f.calls.length,0)
+});
+for(const mode of ['wrong target','invalid token','unexpected payload','input changed','rate limited','oversized reply']){
+ test('refuses '+mode+' and never retries',async t=>{
+  const f=fixture(t),result=f.ag.run(args),{d,q,answer}=f.job();
+  assert(f.poll());await Promise.resolve();
+  const receipt=p.join(d,'sent1.json');
+  if(mode==='wrong target')fs.writeFileSync(receipt,JSON.stringify({...read(receipt),recipient:randomUUID()}));
+  if(mode==='rate limited')fs.writeFileSync(receipt,JSON.stringify({...read(receipt),ok:false,clues:['rate-limit']}));
+  if(mode==='input changed')fs.appendFileSync(p.join(q,'c1.json'),'\n');
+  answer(mode==='oversized reply'?'长'.repeat(801):'模拟回复',mode==='invalid token'?{token:'bad'}:mode==='unexpected payload'?{sources:[]}:{});
+  await rejects(result,/拒收|上限/);assert(!f.poller()());assert.equal(f.calls.length,1)
+ })
+}

@@ -1,0 +1,16 @@
+/* The same emblem is used on the moving head, portraits and annotation authors. */
+.lead-crown-defs{position:absolute;width:0;height:0;pointer-events:none}
+.lead-crown{pointer-events:none;user-select:none}
+.portrait:has(>.lead-crown){overflow:visible;z-index:1}
+.portrait:has(>.lead-crown)>img{border-radius:inherit}
+.portrait>.lead-crown,.cb-jump>.lead-crown{
+ position:absolute;display:block;width:18px;height:auto;left:-2px;top:-4px;
+ transform:rotate(-18deg);transform-origin:50% 75%;
+ filter:drop-shadow(0 1px 1px #74350238)
+}
+.portrait.large>.lead-crown{width:37%;left:6%;top:-3%}
+.miniatures .portrait>.lead-crown{left:1px;top:-6px}
+.cb-jump:has(>.lead-crown){position:relative}
+.cb-jump>.lead-crown{left:24px;top:-3px;width:15px}
+/* Leave room for the top pearl at the highest point of the celebration hop. */
+#pet-study .stage-half .buddy{translate:0 2%}

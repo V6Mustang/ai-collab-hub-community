@@ -1,0 +1,9 @@
+# Preserve the exact bytes used by the deterministic release builder.
+/AI协作中心/** -text
+/tools/** -text
+/docs/art/** -text
+/docs/*.md text eol=lf
+/*.md text eol=lf
+*.cmd whitespace=cr-at-eol
+*.png binary
+*.zip binary

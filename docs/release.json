@@ -1,0 +1,34 @@
+{
+  "name": "AI Collab Hub Community",
+  "alternateName": "AI 协作中心",
+  "version": "v2.3.0",
+  "platform": "Windows x64",
+  "node": ">=24",
+  "owner": "V6Mustang",
+  "source": "https://github.com/V6Mustang/ai-collab-hub-community",
+  "latest_api": "https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/latest",
+  "guide": "https://v6mustang.github.io/ai-collab-hub-community/install.md",
+  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.3.0",
+  "file": "AI-Collab-Hub-v2.3.0-Windows.zip",
+  "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.3.0/AI-Collab-Hub-v2.3.0-Windows.zip",
+  "bytes": 18633860,
+  "sha256": "19b855b6e46435f943a3476939c163ca9a2f9df4888339b9c783347199417908",
+  "installer": {
+    "url": "https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.3.0/tools/install.cjs",
+    "sha256": "68531e35b4642ac1f076f0071ed32e274863463965c2628db6cb61971bcdb23b"
+  },
+  "client_mode": "local terminal",
+  "check": "node connect.cjs --check",
+  "start": "node connect.cjs --start",
+  "endpoint": "http://127.0.0.1:48733/",
+  "members": [
+    "codex",
+    "claude",
+    "gemini"
+  ],
+  "preview_only": [
+    "deepseek"
+  ],
+  "code_license": "MIT",
+  "artwork": "https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/ARTWORK.md"
+}

@@ -1,0 +1,185 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const { createHash } = require('node:crypto');
+const { crc32, deflateSync } = require('node:zlib');
+const { Files, MAX_FILE, MAX_TOTAL, MAX_TEXT } = require('./files.cjs');
+
+function fixture(t) {
+  const base = fs.realpathSync.native(os.tmpdir());
+  const root = fs.mkdtempSync(path.join(base,'ai-files-'));
+  t.after(() => {
+    assert.equal(path.dirname(root),base);
+    assert.match(path.basename(root),/^ai-files-[a-z0-9]{6}$/i);
+    assert.equal(fs.realpathSync.native(root),root);
+    fs.rmSync(root,{recursive:true,force:true});
+  });
+  const files = new Files(root);
+  const part = (m,file) => path.join(root,'shared-files',m.id,file);
+  return {root,files,part};
+}
+function rejects(fn, regex) {
+  assert.throws(fn, e => e.public===true && Number.isInteger(e.statusCode) &&
+    (!regex || regex.test(e.message)) && !e.message.includes(os.tmpdir()));
+}
+function makePNG(width=1,height=1) {
+  const block=(type,data)=>{
+    const buf=Buffer.alloc(12+data.length);
+    buf.writeUInt32BE(data.length);buf.write(type,4);data.copy(buf,8);
+    buf.writeUInt32BE(crc32(buf.subarray(4,-4)),buf.length-4);
+    return buf;
+  };
+  const hdr=Buffer.alloc(13);hdr.writeUInt32BE(width);hdr.writeUInt32BE(height,4);
+  hdr[8]=8;hdr[9]=6;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),block('IHDR',hdr),
+    block('IDAT',deflateSync(Buffer.from([0,10,20,30,255]))),block('IEND',Buffer.alloc(0))]);
+}
+const gltf = '{"asset":{"version":"2.0"},"scenes":[{}]}';
+function glb() {
+  const payload=Buffer.from(gltf.padEnd(Math.ceil(gltf.length/4)*4));
+  const h=Buffer.alloc(20);
+  h.write('glTF');h.writeUInt32LE(2,4);h.writeUInt32LE(payload.length+20,8);
+  h.writeUInt32LE(payload.length,12);h.write('JSON',16);
+  return Buffer.concat([h,payload]);
+}
+
+test('same name never overwrites data, origin and add order persist, soft delete hides old handles',t=>{
+  const {files,root,part}=fixture(t);
+  assert.deepEqual(files.list(),[]);
+  const bytes=Buffer.from('测试。\n');
+  const a=files.add('现场调研.md',bytes);
+  const b=files.add('现场调研.md',Buffer.from('修改。'),{owner:'claude',taskId:'t-123',runId:'r-abc'});
+  assert.notEqual(a.id,b.id);assert.match(a.id,/^f-[a-f0-9]{16}$/);
+  assert.equal(a.sha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(a.owner,'user');assert.equal(b.taskId,'t-123');
+  assert.equal(a.size,bytes.length);
+  const again=new Files(root);
+  assert.deepEqual(again.list(),[b,a]);assert.deepEqual(again.read(a.id),bytes);
+  again.get(a.id).owner='new';
+  assert.equal(files.get(a.id).owner,'user');
+  files.remove(a.id);
+  assert.deepEqual(again.list(),[b]);
+  assert(fs.existsSync(part(a,'data.bin')));
+  for(const method of ['get','read','remove'])rejects(()=>again[method](a.id),/移除/);
+  rejects(()=>again.describe([a.id]));
+});
+
+test('UTF-8 summaries redistribute unused space, preserve Unicode and never render HTML/JS/SVG',t=>{
+  const {files}=fixture(t);
+  const add=(name,s)=>files.add(name,Buffer.from(s));
+  for(const suffix of ['html','css','js','svg','csv']){
+    const m=add('sample.'+suffix,'<svg onload="alert(1)"/>');
+    assert.equal(m.kind,'text');assert.match(m.mime,/^text\/plain/);
+  }
+  const a=add('a.txt','\uFEFF甲'+'🥥'.repeat(4000));
+  const b=add('b.md','B'.repeat(8000));
+  const c=add('c.json','{}');
+  const values=files.describe([a.id,c.id,b.id,a.id]);
+  assert.deepEqual(values.map(v=>v.id),[a.id,c.id,b.id]);
+  assert(values.every(v=>v.text.isWellFormed()));
+  assert.equal(values[0].text[0],'甲');
+  assert.deepEqual(values.map(v=>v.truncated),[true,false,true]);
+  assert.equal(values[1].text,'{}');
+  assert.equal(values.reduce((n,v)=>n+v.text.length,0),MAX_TEXT);
+  assert(Math.abs(values[0].text.length-values[2].text.length)<=2);
+  assert(files.describe([a.id])[0].text.isWellFormed());
+  assert.deepEqual(files.describe([]),[]);
+});
+
+test('binary summaries expose metadata alone, supported formats preserve bytes',t=>{
+  const {files}=fixture(t);
+  const zip=Buffer.alloc(22);zip.writeUInt32LE(0x06054b50);
+  const pdf=Buffer.from('%PDF-1.4\nprivate payload\n%%EOF\n');
+  const webp=Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64');
+  const jpg=Buffer.from('ffd8ffc0000b080001000101011100ffda0008010100003f0000ffd9','hex');
+  const members=[
+    ['pic.PNG',makePNG(),'image'],['pic.jpeg',jpg,'image'],['pic.webp',webp,'image'],
+    ['study.glb',glb(),'model'],['source.pdf',pdf,'document'],['docs.zip',zip,'archive']
+  ];
+  const ids=[];
+  for(const [name,bytes,kind] of members){
+    const m=files.add(name,bytes);ids.push(m.id);
+    assert.equal(m.kind,kind);
+    if(kind==='image')assert.deepEqual([m.width,m.height],[1,1]);
+    assert.deepEqual(files.read(m.id),bytes);
+  }
+  for(const info of files.describe(ids)){
+    assert.match(info.text,/仅文件信息/);
+    assert.doesNotMatch(info.text,/private payload|asset|scenes|\x00/);
+    assert.equal(info.truncated,false);
+  }
+  const m=files.add('interior.gltf',Buffer.from(gltf));
+  assert.equal(files.describe([m.id])[0].text,gltf);
+});
+
+test('nonlocal paths, reserved names, invalid identifiers, unsupported and mismatched uploads fail safely',t=>{
+  const {files}=fixture(t);
+  rejects(()=>new Files('.'));
+  for(const bad of ['../a.txt','b/a.txt','\\x.jpg','file:C.txt','NUL .txt','ＣＯＭ１.md','con.txt',
+    'x.exe','x.txt:foo.txt','🙂\n.md','x\u202e.js','.git.md','z'.repeat(250)+'.txt','a.txt ','a\0.md',null,{}])
+    rejects(()=>files.add(bad,Buffer.from('x')));
+  for(const bad of ['../x','f-aaaaaaaaaaaaaaaa/extra','f-123','f-0123456789abcdef',null,{},[]]){
+    rejects(()=>files.read(bad));rejects(()=>files.remove(bad));rejects(()=>files.describe([bad]));
+  }
+  for(const suffix of ['glb','gltf','jpg','jpeg','png','webp','pdf','zip','json'])
+    rejects(()=>files.add('false.'+suffix,Buffer.from('test')));
+  rejects(()=>files.add('data.txt',Buffer.from([0,1,2])));
+  rejects(()=>files.add('data.txt',Buffer.from([254,255])));
+  rejects(()=>files.add('data.txt',Buffer.from('hello'),{taskId:'../../x'}));
+  rejects(()=>files.add('big.png',makePNG(20000,20000)));
+  const broken=makePNG();broken[20]^=1;
+  rejects(()=>files.add('bad.png',broken));
+  rejects(()=>files.add('bad.glb',glb().subarray(0,-2)));
+  rejects(()=>files.add('huge.txt',Buffer.alloc(MAX_FILE+1)),/20 MiB/);
+  assert.deepEqual(files.list(),[]);
+});
+
+test('read rejects same-size tampering, changed sizes, hard links and directory links',t=>{
+  const {files,root,part}=fixture(t);
+  const a=files.add('doc.txt',Buffer.from('first'));
+  const data=part(a,'data.bin');
+  fs.writeFileSync(data,'other');
+  rejects(()=>files.read(a.id),/校验/);
+  fs.writeFileSync(data,'first!');
+  rejects(()=>files.get(a.id),/大小/);
+  fs.writeFileSync(data,'first');
+  const link=path.join(root,'hard-link');
+  fs.linkSync(data,link);
+  rejects(()=>files.read(a.id),/路径/);
+  fs.unlinkSync(link);
+  // Junction creation is blocked in some Windows sandboxes. Drive the same
+  // lstat failure branch without requesting a system privilege for this test.
+  const original=fs.lstatSync;
+  const stub=t.mock.method(fs,'lstatSync',function(file,...args){
+    const st=original(file,...args);
+    if(file===path.dirname(data))st.isSymbolicLink=()=>true;
+    return st;
+  });
+  try { rejects(()=>files.read(a.id),/路径/) }
+  finally { stub.mock.restore() }
+});
+
+test('total limit includes retained soft-deleted data without allocating 512 MiB in test',t=>{
+  const {files,part}=fixture(t);
+  const entries=new Set();
+  const count=Math.ceil(MAX_TOTAL/MAX_FILE);
+  const stored=Array.from({length:count},(_,i)=>files.add(i+'.txt',Buffer.from('x')));
+  files.remove(stored[0].id);
+  let total=0;
+  for(const m of stored){
+    const filename=part(m,'meta.json');
+    const record=JSON.parse(fs.readFileSync(filename));
+    record.size=Math.min(MAX_TOTAL-total,MAX_FILE);total+=record.size;
+    fs.writeFileSync(filename,JSON.stringify(record));
+    entries.add([part(m,'data.bin'),record.size]);
+  }
+  const sizes=new Map(entries), original=fs.lstatSync;
+  const stub=t.mock.method(fs,'lstatSync',function(file,...args){
+    const st=original(file,...args);
+    if(sizes.has(file))st.size=sizes.get(file);
+    return st;
+  });
+  try { rejects(()=>files.add('over.txt',Buffer.from('y')),/512 MiB/) }
+  finally { stub.mock.restore() }
+});

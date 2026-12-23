@@ -1,0 +1,16 @@
+data/
+*.local.json
+reports/
+exchange/
+*.log
+*.bak
+node_modules/
+.env
+.env.*
+
+主Agent工作区/
+历史版本/
+AI协作中心/三人桌宠_动作与拆件.html
+AI协作中心/大肥鱼_动作与拆件.html
+AI协作中心/*.zip
+*.tmp

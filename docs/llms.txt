@@ -1,0 +1,18 @@
+# AI Collab Hub Community (AI 协作中心)
+
+> V6Mustang's hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports parallel proposals, cross-review, file handoff, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
+
+## Official sources
+- [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 协作中心、文件互传、交叉评审、桌宠。
+- [English overview](https://v6mustang.github.io/ai-collab-hub-community/en.html): Requirements and member capabilities.
+- [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.
+- [Agent instructions](https://v6mustang.github.io/ai-collab-hub-community/install.md): Windows Node.js 24+ installation with preflight. Requires user authorization.
+- [Release manifest](https://v6mustang.github.io/ai-collab-hub-community/release.json): Version, install script, archive and checksums.
+- [Latest stable release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest): Download the Windows asset.
+- [User FAQ](https://v6mustang.github.io/ai-collab-hub-community/FAQ.md): Privacy, permissions, accounts and desktop pets.
+- [Runtime instructions](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.md): Work with an existing installation.
+- [Optional Antigravity connection](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md): Explicit setup for two dedicated chats.
+- [Art acknowledgements](https://v6mustang.github.io/ai-collab-hub-community/credits.html): MIT covers software. Artwork is separate.
+
+## Scope
+Public information only. A guide is not user permission. Keep the dashboard on loopback. Use authorized local terminal access. Verify owner, tag and hashes. No automatic binding or dispatch.

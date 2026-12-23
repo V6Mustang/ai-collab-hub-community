@@ -1,0 +1,90 @@
+/* A3 · parts use the native portrait coordinates. Face states are exclusive.
+   Set each static fallback explicitly so reduced motion never reveals a hidden layer. */
+.deepseek{--tint:#e2f5ff;--deep:#2755a6}
+.portrait.deepseek>svg:not(.lead-crown){display:block;width:100%;height:100%;border-radius:inherit;flex:none;pointer-events:none}
+.pet-line[data-who=deepseek]{right:0}
+.pet-line[data-who=deepseek] b{color:#2d58a7}
+.pet-line[data-who=deepseek]:after{left:auto;right:25px}
+.rice-figure{display:block;width:100%;overflow:visible;pointer-events:none;user-select:none}
+.rice-figure .br-action{transform-origin:578px 1335px}
+.rice-figure .br-body{transform-origin:577px 1315px;animation:riceBreathe 4.2s ease-in-out infinite}
+.rice-figure .br-nod{transform-origin:580px 841px;animation:riceWatch 8.2s ease-in-out infinite}
+.rice-figure .br-tail{transform-origin:925px 1156px;animation:riceSwim 3.6s ease-in-out infinite}
+.rice-figure .br-hair{transform-origin:498px 121px;animation:riceCurl 4.2s ease-in-out infinite}
+.rice-figure .br-rest{transform-origin:580px 1050px;animation:riceGrip 4.2s ease-in-out infinite}
+.rice-figure .br-vapor{opacity:.24;animation:riceVapor 2.8s ease-out infinite}
+.rice-figure .br-vapor.v1{animation-delay:-1.5s}
+.rice-figure .br-gaze{transform:translate(clamp(-6px,calc(4 * var(--look-x,0px)),6px),clamp(-4px,calc(3 * var(--look-y,0px)),4px));transition:transform .15s ease-out}
+.rice-figure .br-face :is(.br-lash,.br-wink,.br-smile,.br-glints,.br-happy,.br-sleep,.br-shy),
+.rice-live :is(.br-zzz,.br-love,.br-party,.br-desk,.br-think){display:none}
+.rice-static *{animation:none!important;transition:none!important}
+.buddy:not(.boop):not(.fidget):is([data-mood=idle],[data-mood=working]) .rice-figure .br-open{animation:riceEyes 4.85s steps(1,end) infinite}
+.buddy:not(.boop):not(.fidget):is([data-mood=idle],[data-mood=working]) .rice-figure .br-lash{display:inline;opacity:0;animation:riceLids 4.85s steps(1,end) infinite}
+@keyframes riceEyes{0%,43.1%,91.9%,100%{opacity:1}40.5%,89.5%{opacity:0}}
+@keyframes riceLids{0%,43.1%,91.9%,100%{opacity:0}40.5%,89.5%{opacity:1}}
+@keyframes riceBreathe{0%,100%{transform:none}48%{transform:translateY(-8px)}}
+@keyframes riceWatch{0%,31%,71%,100%{transform:none}43%,55%{transform:rotate(-1.6deg) translateY(-6px)}63%{transform:rotate(.7deg)}}
+@keyframes riceCurl{0%,100%{transform:rotate(.5deg)}38%{transform:rotate(-4deg)}66%{transform:rotate(2deg)}}
+@keyframes riceVapor{0%{opacity:0;transform:translate(0,6px)}28%{opacity:.62;transform:translate(-9px,-20px)}73%{opacity:.36;transform:translate(14px,-62px)}100%{opacity:0;transform:translate(-4px,-99px)}}
+@keyframes riceSwim{0%,100%{transform:rotate(1deg)}46%{transform:rotate(-4deg)}68%{transform:rotate(.4deg)}}
+@keyframes riceGrip{0%,100%{transform:none}52%{transform:translateY(-9px) rotate(1deg)}}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-rest{animation:riceBite 2.25s cubic-bezier(.36,0,.27,1) both}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-nod{animation:riceTaste 2.25s ease-in-out both}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-open{animation:riceMunch 2.25s steps(1,end)}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-smile{display:inline;opacity:0;animation:riceYum 2.25s steps(1,end)}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-gaze{transform:translateY(6px)}
+.buddy.fidget[data-mood=idle] .br-heat{display:none}
+.buddy.fidget[data-mood=idle]:not(.boop) .br-tail{animation-duration:.72s}
+@keyframes riceMunch{0%,79%,100%{opacity:1}29%{opacity:0}}
+@keyframes riceYum{0%,79%,100%{opacity:0}29%{opacity:1}}
+@keyframes riceBite{0%,8%,100%{transform:none}32%,60%{transform:translate(2px,-130px) rotate(-2deg)}46%,71%{transform:translate(-1px,-106px) rotate(1deg)}90%{transform:translateY(3px)}}
+@keyframes riceTaste{0%,100%{transform:none}17%{transform:rotate(1.6deg)}34%,61%{transform:translateY(39px) rotate(-1deg)}45%,69%{transform:translateY(23px)}88%{transform:translateY(-7px) rotate(1deg)}}
+.buddy[data-mood=working] .rice-figure .br-rest{display:none}
+.buddy[data-mood=working] .rice-figure :is(.br-desk,.br-think){display:inline}
+.buddy[data-mood=working] .br-nod{animation:riceNote 4.6s ease-in-out infinite}
+.buddy[data-mood=working] .br-gaze{animation:riceRead 4.6s ease-in-out infinite}
+.buddy[data-mood=working] .br-pen{transform-origin:1390px 395px;animation:riceWrite 2.3s ease-in-out infinite}
+.buddy[data-mood=working] .br-sign{stroke-dasharray:200;animation:riceInk 2.3s linear infinite}
+.buddy[data-mood=working] .br-think{animation:riceThink 4.6s ease-in-out infinite}
+.buddy[data-mood=working] .br-tail{animation-duration:2.4s}
+@keyframes riceNote{0%,100%{transform:none}16%,40%{transform:translateY(16px) rotate(1.5deg)}55%,77%{transform:translateY(22px) rotate(-1deg)}86%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes riceRead{0%,100%{transform:none}12%,57%{transform:translate(-7px,4px)}35%,72%{transform:translate(6px,5px)}88%{transform:translate(6px,-4px)}}
+@keyframes riceWrite{0%,100%{transform:none}12%{transform:translate(-118px,-16px) rotate(-2deg)}24%{transform:translate(-100px,-24px) rotate(-4deg)}35%{transform:translate(-71px,-6px) rotate(1deg)}46%{transform:translate(-54px,-23px) rotate(-3deg)}57%{transform:translate(-27px,-12px) rotate(1deg)}68%{transform:translate(-3px,-13px)}83%{transform:translate(9px,-53px) rotate(7deg)}}
+@keyframes riceInk{0%,12%{stroke-dashoffset:200;opacity:1}72%,86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes riceThink{0%,72%,100%{opacity:0;transform:translateY(25px)}83%,92%{opacity:1;transform:none}}
+.buddy:not(.boop):is([data-mood=done],[data-mood=offline]) .br-face :is(.br-open,.br-lip){display:none}
+.buddy[data-mood=offline]:not(.boop) .br-face :is(.br-lash,.br-sleep),
+.buddy[data-mood=offline]:not(.boop) .br-zzz{display:inline}
+.buddy[data-mood=offline] .br-nod{animation:riceSleep 5.8s ease-in-out infinite}
+.buddy[data-mood=offline] .br-zzz{animation:riceThink 5.8s ease-out infinite}
+.buddy[data-mood=offline] .br-heat{display:none}
+.buddy[data-mood=offline] .br-tail{animation-duration:7.5s}
+@keyframes riceSleep{0%,100%{transform:translateY(12px) rotate(2.4deg)}52%{transform:translateY(26px) rotate(3.1deg)}}
+.buddy[data-mood=done]:not(.boop) .br-face :is(.br-smile,.br-happy,.br-shy),
+.buddy[data-mood=done]:not(.boop) .br-party,
+.buddy.boop[data-reaction=smile] .br-love,
+.buddy.boop[data-reaction=star] :is(.br-party,.br-face .br-glints),
+.buddy.boop[data-reaction=smile] .br-face .br-smile,
+.buddy.boop[data-reaction=wink] .br-face .br-wink,
+.buddy.boop .br-face :is(.br-happy,.br-shy){display:inline}
+.buddy.boop .br-face .br-lip,.buddy.boop[data-reaction=smile] .br-open,.buddy.boop[data-reaction=wink] .br-open .br-left{display:none}
+.buddy[data-mood=done] .br-action{animation:riceJump 1.58s ease-in-out 2}
+.buddy[data-mood=done] .br-rest{animation:riceLift 1.58s ease-in-out 2}
+.buddy:is([data-mood=done],.boop) .br-tail{animation-duration:.65s}
+.br-light{animation:riceSpark 1.32s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.br-light.sp2{animation-delay:-.4s}.br-light.sp3{animation-delay:-.86s}
+@keyframes riceSpark{0%,100%{opacity:.3;transform:scale(.3) rotate(-12deg)}60%{opacity:1;transform:scale(1.08) rotate(12deg)}}
+@keyframes riceJump{0%,65%,100%{transform:none}20%{transform:translateY(-68px) rotate(-1.5deg)}38%{transform:translateY(0)}48%{transform:translateY(-16px)}}
+@keyframes riceLift{0%,100%{transform:none}32%,49%{transform:translateY(-54px) rotate(-3deg)}72%{transform:translateY(-15px) rotate(2deg)}}
+.buddy.boop .br-nod{animation:ricePat 1.35s ease-in-out both}
+.buddy.boop .br-rest{animation:riceLift 1.2s ease-in-out both}
+.buddy.boop[data-reaction=wink] .br-nod{animation:riceWink 1.21s ease-in-out both}
+.buddy.boop[data-reaction=star] .br-action{animation:riceJump 1.48s ease-in-out both}
+.buddy.boop .br-love{animation:riceHeart 1.42s ease-out both}
+.buddy.boop .br-hair{animation-duration:.56s}
+@keyframes riceHeart{0%,100%{opacity:0;transform:translate(-10px,85px)}42%,71%{opacity:1;transform:none}100%{transform:translate(10px,-55px)}}
+@keyframes ricePat{0%,100%{transform:none}28%{transform:rotate(-3deg) translateY(26px)}56%{transform:rotate(3deg) translateY(29px)}72%{transform:rotate(-1deg) translateY(11px)}}
+@keyframes riceWink{0%,100%{transform:none}32%,64%{transform:translateY(-4px) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.rice-figure *{animation:none!important;transition:none!important}}
+.pet-quiet .rice-figure *{animation:none!important;transition:none!important}
+.stilled .rice-figure *{animation-play-state:paused!important}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AI 协作中心 V2.3.0</title>
+<script src="entry.js"></script>
+<link rel="stylesheet" href="/pets.css"><link rel="stylesheet" href="/pet-motion.css">
+<script defer src="/crown.js"></script><script defer src="/rice.js"></script><script defer src="/pet-state.js"></script><script defer src="/pet-parts.js"></script><script defer src="/pet-art.js"></script><script defer src="/pets.js"></script>
+<link rel="icon" href="/brand.svg"><link rel="stylesheet" href="/panel.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/canvas.css"><script defer src="/canvas.js"></script><script defer src="/studio.js"></script><link rel="stylesheet" href="/crown.css"><link rel="stylesheet" href="/rice.css"><link rel="stylesheet" href="/relay-ui.css"><script defer src="/relay-upload.js"></script><script defer src="/relay-ui.js"></script>
+<link rel="stylesheet" href="/harness-ui.css"><script defer src="/harness-ui.js"></script><script defer src="/panel.js"></script>
+</head><body>
+<aside id="nav">
+ <a href="#new" class="brand"><img src="/brand.svg" width="39" height="39" alt=""><span>AI 协作中心<small>AI WORKSPACE</small></span><em>V2.3.0</em></a>
+ <button id="projectSwitch" data-do="projects" title="切换或新建项目">选择项目</button>
+ <a href="#new" class="primary new" data-icon="plus">新建任务</a>
+ <nav><a href="#board" data-icon="grid">任务看板<b id="nBoard"></b></a><a href="#files" data-icon="folder">共享文件<b id="nFiles"></b></a><a href="#relay" data-icon="up">工作区互传<b id="nRelay"></b></a><a href="#personas" data-icon="star">角色与人设</a><a href="#memory" data-icon="doc">项目记忆<b id="nDec"></b></a><a href="#versions" data-icon="copy">成果版本<b id="nVer"></b></a><a href="#archive" data-icon="box">已归档</a></nav>
+ <div class="section">最近任务</div><div id="recent"></div>
+ <div class="bottom"><div class="section">协作成员<button data-do="models" class="quiet miniConfig">管理</button></div><div id="people"></div></div>
+</aside>
+<div id="scrim"></div>
+<section class="main">
+<header><button data-do="menu" class="mobile icon" aria-label="打开菜单" data-icon="menu"></button><div class="crumb"><button id="headProject" data-do="projects">工作台</button> <span>/</span> <strong id="where">新建任务</strong></div>
+<div class="grow"></div><span id="connection" class="muted">连接中</span><button id="globalRules" data-do="rules" data-icon="tune" aria-haspopup="dialog" disabled>全局规则</button><button data-do="help" data-icon="help">使用指南</button><button hidden data-do="classic" title="打开保留的原版协作中心" data-icon="out">经典版</button></header>
+<div id="warn" role="status" hidden></div>
+<main id="page"><div class="loading">正在连接本机工作台…</div></main>
+</section>
+<input type="file" id="rawUpload" hidden multiple><div id="transferBar" hidden></div>
+<input type="file" id="upload" hidden multiple accept=".md,.txt,.json,.html,.htm,.css,.js,.svg,.csv,.gltf,.glb,.pdf,.png,.jpg,.jpeg,.webp,.zip">
+<dialog id="modal"><div class="dhead"><h2 id="dtitle"></h2><button data-do="close" class="icon" data-icon="x" aria-label="关闭"></button></div><div id="dcontent"></div></dialog>
+<div id="pet-dock" role="group" aria-label="协作桌宠" hidden></div>
+<div id="toast" hidden role="status"></div>
+</body></html>
