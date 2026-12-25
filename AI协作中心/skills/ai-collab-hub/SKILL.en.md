@@ -1,9 +1,11 @@
 ---
 name: ai-collab-hub
-description: "Use when the user requests AI Collab Hub group chats, dispatch, image review or generation, file transfer, cross-review or status. Mentioning a member alone does not trigger this skill."
+description: "Use for explicit AI Collab Hub requests about setup, features, group chats, dispatch, image review or generation, file transfer, cross-review, recovery or status. A member name alone does not trigger this skill."
 ---
 
 [简体中文](./SKILL.md)
+
+With just the extracted ZIP, start in the folder containing `connect.cjs`. Read `AGENTS.en.md` and run `node connect.cjs --check` before connecting. The optional skill installer binds only that directory by default. On a new machine, verify the binding again.
 
 Use PowerShell 7. Keep the caller's working directory. Resolve the bound version through the helper. Never guess paths or downgrade.
 
@@ -11,6 +13,8 @@ Use PowerShell 7. Keep the caller's working directory. Resolve the bound version
 $h=Join-Path ($env:CODEX_HOME ?? "$HOME/.codex") 'skills/ai-collab-hub/scripts/hub.cjs'
 node $h agent status
 ```
+
+After installation, `node $h locate` reports `dir` and `version`. In that directory, open the **Feature index** in `REFERENCE.en.md` for the relevant commands. **Dashboard actions** covers local draft shortcuts, undo, dispatch preview and session filters. These controls send no tasks. Offline help uses `node $h agent help` and `node $h agent help sessions`. Query standard tasks with `result t-ID`, chat or autonomous flows with `flow a-ID`, and session runs with `sessions result r-ID --files --receipts`. Choose one route.
 
 Default project `home`, lead `codex`. Set `AI_HUB_PROJECT` and `AI_HUB_LEAD` to match the actual request. For ordinary collaboration with no specific member requested, use Gemini alone for feedback and verify in the main chat. Status checks do not start the service. Run `node $h start` only if collaboration is requested and the backend is confirmed offline. Respect authorization for each recipient, message and file. Dedicated chats may retain context.
 
@@ -32,3 +36,13 @@ On failure, timeout, missing files or truncation, pause dependent work and alert
 - V2.7.1 Start a missing-input report with [MATERIALS_INCOMPLETE]. Stop dependent work. Check actionIssue.runId via flow. With approval resume using flow a-ID --replace-query r-ID --query "public keywords" --request-id NEW_ID or --skip-search r-ID --request-id NEW_ID. Save a missing shared copy with restore-copy t-ID MEMBER r-ID. Check pageReads in result for Codex file pages.
 - V2.7.2 Use --require-full for complete text. Report missing material and costs first. With permission, supplement t-ID MEMBER r-ID [--flow a-ID] --file appendix.txt --require-full --request-id fixpaper01 retries just that member. Poll flow or result --full for supplements and readEvidence. Check comprehension separately.
 - V2.7.3 Check an uncertain receipt by the original ID. Never dispatch again blindly. Keep retry and supplement IDs distinct. Verify changed bindings. Check saved text for missing copies. Report failures, missing items and possible charges promptly.
+
+- V2.7.4 Use --require-full on approved text for full delivery. Standalone text replies from Antigravity in these new tasks can reach 48,000 code points within a 160,000-byte JSON receipt. On failure inspect result --full, disclose potential charges and do not resend or attach an unbound copy.
+
+- V2.7.5 Local preview. From the installed folder, node twins-cli.cjs status, then open --a "first" --b "second" --request-id uniqueId. This starts two independent Gemini conversations. Use result g-ID or continue g-ID to follow up. Each non-empty lane costs one call. Do not retry on uncertainty.
+
+- V2.8.1 Prefer sessions over the legacy pair. Check node $h agent sessions status, AI_HUB_PROJECT and audience. With approval, use node $h agent auto --pool gemini --workers 3 "goal" --review --budget 11 --request-id uniqueID or ask "gemini*2" "question" --fresh. Query sessions result --request-id originalID with --message 1 or --full as needed. Continue explicitly with --session s-ID. Use --with-memory only with permission. Immediately surface any harness attention, including action and potential charges, ask the user and recheck. Never blindly restart, reroute or resend.
+
+- V2.8.3 Gemini sessions accept approved --file-id (repeatable), --original for images and --require-full for text pages. --deliver collects files. --handoff on start permits sharing. Use sessions result r-ID --after 0 --files --receipts and sessions recheck r-ID first. Only after approval, use sessions recover r-ID --version N --confirmed --request-id uniqueID. On recovery --handoff authorizes a new chat for expired bindings. Raising --budget requires approval. Check CHANGELOG.md for changes.
+
+- V2.8.4 Gemini native generation in sessions requires an independent `ask` with `--fresh --deliver --native-image` and tool support. Verify the original image and tool evidence on that run even if text arrives first. Never resend blindly. A connector restart invalidates temporary sessions. Check the original with `sessions recheck r-ID` after a stop or error. Only with approval use `sessions recover` with `--handoff` for necessary history and approved material. Preserve completed steps. Any budget increase requires separate approval.

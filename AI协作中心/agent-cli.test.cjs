@@ -49,13 +49,19 @@ test('CLI: one response, no panel fetch, replay, reboot, conflict and bounded qu
  await assert.rejects(go(['result','--request-id','no-results']),{code:'NOT_FOUND'});
 });
 test('lost ack: lookup is read-only. timeout/partial/errors never cause a second dispatch',async t=>{
- const {go,calls,request}=await setup(t,async()=>{await delay(120);return {text:'收件'}});
+ // Keep the first call pending until the timeout probe has read its state.
+ // A wall-clock delay can race the loopback requests on busy machines.
+ let release;
+ const pending=new Promise(resolve=>{release=resolve});
+ const {go,calls,request}=await setup(t,async()=>{await pending;return {text:'收件'}});
+ t.after(()=>release());
  await assert.rejects(go(args,{request:async(url,opts)=>{
   const res=await request(url,opts);
   if(opts.method==='POST')throw Error('lost');
   return res;
  }}),{code:'RECEIPT_UNKNOWN',dispatchKnown:false,requestId:'demo-test1'});
  const r=await go(['result','--request-id','demo-test1','--wait'],{timeout:0});
+ release();
  assert.equal(r.code,'WAIT_TIMEOUT');
  const out=await go(['result',r.id,'--wait']);
  assert.equal(out.jobs[0].text,'收件');assert.equal(calls.length,1);

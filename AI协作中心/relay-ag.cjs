@@ -316,6 +316,12 @@ function run(){
  const relay=sha(regular(__filename,131072)).slice(0,16);
  const launch=relaySender({meta,exchange,routes:core.routes});
  const poll=core({meta,exchange,app,safeDir,regular,out,time,project:cfg.project,launch,lookup:spawn});
+ let twins,twinBuild;
+ const component=p.join(__dirname,'twins-bridge.cjs');
+ if(fs.existsSync(component)){
+  twinBuild=sha(regular(component,131072)).slice(0,16);
+  twins=require('./twins-bridge.cjs').createBridge({meta,exchange,app,core,safeDir,regular,out});
+ }
  let lastBeat=0,last=0;
  function tick(){
   try{
@@ -324,10 +330,11 @@ function run(){
    const now=Date.now();
    if(now-lastBeat>=4500){
     const stamp=p.join(meta,'.live-'+process.pid+'-'+now);
-    out(stamp,{at:time(),version:3,project:cfg.project,build,vision,relay,nativeImage:'gemini-v1',preferences:'agent-default-v1',materials:'full-v1'});
+    out(stamp,{at:time(),version:3,project:cfg.project,build,vision,relay,nativeImage:'gemini-v1',preferences:'agent-default-v1',materials:'full-v1',...(twins?{twins:{epoch:twins.epoch,build:twinBuild}}:{})});
     fs.renameSync(stamp,p.join(meta,'online.json'));lastBeat=now
    }
-   if(now-last>=3000&&poll())last=now
+   if(now-last>=3000&&poll())last=now;
+   twins?.poll()
   }catch{console.error('Local hub poll skipped')}
  }
  tick();setInterval(tick,800)

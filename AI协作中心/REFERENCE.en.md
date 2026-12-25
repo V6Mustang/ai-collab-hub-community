@@ -1,6 +1,110 @@
-# AI Collab Hub V2.7.3 · Agent reference
+# AI Collab Hub V2.8.4 · Agent reference
 
 [简体中文](./接口参考.md) · [Short commands](./AGENTS.en.md) · [User guide](./USER_GUIDE.en.md) · [MCP](./MCP.en.md)
+
+## Feature index
+
+Start with [first connection and permissions](#first-connection-and-permissions). From the installation directory, prefix short commands with `node agent-cli.cjs`. Where a script name appears, run that script with `node`. Choose one route. Only read the sections and project data needed for the request.
+
+| Goal | Where to look |
+|---|---|
+| Discover tools offline | Run `help`, `help COMMAND` or `help sessions`. For MCP, `schema` lists core tools, `schema ask` describes one tool and `schema all` describes the core set. Get the additional session schemas with `schema sessions-all`. |
+| Check installation and scope | Use `connect.cjs --check` to check the installation and backend. Online, use `status --full` for capabilities and alerts, then `sessions status` for supported members and limits. With permission, check `v2.cjs projects` and set `AI_HUB_PROJECT` and `AI_HUB_LEAD`. [Locate the installation](#locate-the-installation-from-another-conversation) |
+| Independent answers | Use `ask` or `send` (requires material). Add `--persona` if requested. Use UTF-8 JSON with `v2.cjs create` for per-member assignments or targeted originals. [Dispatch options](#independent-tasks) |
+| History and controls | Page through `list` and `files` with `next`. Check `result t-ID` for a standard task. Use `v2.cjs` for `show`, `watch`, `pause`, `resume`, `stop`, `archive` and `restore`. [Follow a task](#follow-and-control-independent-tasks) |
+| Standard cross-review | Use `review` for one or two rounds. For staged approvals inspect `v2.cjs session t-ID`, then use `v2.cjs review t-ID`. [Reviews and revisions](#optional-cross-review) |
+| Group chat or autonomous work | Use `chat --material` for shared text. See `help flow` for mentions, replies, follow-ups, summaries and controls. Supply approved URLs with `auto --url`. Preserve each client's native search preferences. Hub searches (`--search`) and file forwarding (`--handoff`) each require permission. Check `flow a-ID`. |
+| Multiple chats or a particular session | Select sessions explicitly with `--fresh`, `--session` or `--pool`. Use `sessions list`, then `sessions result r-ID` for the run. Use `sessions` with `pause`, `resume`, `stop` or `intervene`. Retire a session with `sessions archive s-ID`. [Roles and budgets](#session-modes-and-call-budgets) · [Legacy pairs](#legacy-pairs) |
+| Images, shared files and full text | `v2.cjs upload` returns an `f-ID`. Diagnose PNG files offline with `v2.cjs check-png`. With explicit permission for originals, use `--image` on standard tasks or `--file-id f-ID --original` for sessions. Use `--require-full` on plain text and check key details separately. [File permissions](#ordinary-files-and-original-images) |
+| Workspace and deliverables | Use `relay-cli.cjs` with `list`, `put` or `get` for `w-ID` files. Use `--relay-id` and `--receive` on standard tasks. [Large files](#workspace-transfers-and-returned-originals) · In Gemini-only sessions, `--deliver` collects files. Forwarding also needs permission and `--handoff`. [Recipients](#file-exchange-and-recovery) |
+| Generate images | For sessions, `ask gemini "brief" --fresh --deliver --native-image --request-id NEW_ID_01` collects the image in Shared files. Standard tasks use [`toolMode=image`](#global-tool-rules-and-native-image-generation) and the lead's workspace. Verify each route separately. Never switch routes automatically. |
+| Missing material, failures or timeouts | [Notify the user immediately](#alert-users-immediately-on-delivery-issues). For standard tasks see `help recover`, `help restore-copy`, `help supplement` or `help retry`. For interrupted searches in chat or autonomous work see `help flow`. For sessions, see the checks below. |
+| Other clients | [MCP](./MCP.en.md) uses local stdio and defaults to read-only. Add `--sessions` for session tools. Get permission for `--allow-dispatch` and for each write. Codex has an [optional skill](./skills/ai-collab-hub/SKILL.en.md). Claude and Gemini receive work through the [dedicated connector](./connector/README.en.md). |
+
+### Dashboard actions
+
+The bundled CLI and MCP tools have no equivalent editing commands for these controls. Guide the user to the appropriate [dashboard](http://127.0.0.1:48733/) page. Permission to view a project does not authorize changing its settings.
+
+- On `#new`, **Compare**, **Find gaps** and **Plan steps** append text to the current draft. Undo the last insertion before editing again. **Dispatch preview** checks the brief, team, roles, filenames and options locally. It sends nothing and grants no permissions. Ctrl+K searches loaded project content. Save draft text separately before reloading.
+- On `#sessions`, open the original run. Preview files at the top. Phase links and **With files** or **Issues** filters only change the view. Expand **Brief & team** and **Call details** to verify history. Progress counts valid replies against planned steps. Check attempts and possible charges separately. Text previews can be shortened.
+- Use the project switcher and member settings to create or archive projects and configure members and models. Global rules span projects. Use `#memory` for memory and decisions, `#versions` to save, compare or roll back work, `#files` to annotate the shared canvas and `#personas` for voice and desktop companions. Open `#chat` for group chat, `#auto` for autonomous work, `#relay` for workspace transfers, `#board` for tasks and `#archive` for archives. Saving settings changes local state. [User guide](./USER_GUIDE.en.md)
+
+### Verify images and session handoff
+
+- Check `rulesEnabled` and Gemini's `online`, `vision`, `relay` and `nativeImage`. Use `sessions result r-ID --files --receipts` to inspect the step's `tool`, the single image in `outputs` and the actual picture. For standard tasks, verify `jobs[].toolReceipt` and the workspace original. If text arrives first, keep checking the same run. Report missing output, incomplete evidence or unavailable tools. Never substitute an old file, use another drawing method or resend to hide an error.
+- Inspect the original `sessions result` first. After a stop or error, `sessions recheck r-ID` can collect late receipts without a model call. Check `missing`, `uncertain`, `recoverable`, `needsHandoff`, `minimumBudget` and the latest `version`. Resolve uncertain calls with the client. Stop if the run is complete.
+- Use `sessions recover` below only after the user approves missing steps. For expired sessions, separately approve transferring the necessary history and permitted materials, then add `--handoff`. An increase to the total limit needs separate approval and `--budget`. Recheck if the version changes. Verify `previousSessions` and the `session` used for each step. Preserve completed work. Standard member run IDs also start with `r-`. They cannot replace a session run ID.
+
+## File exchange and recovery
+
+[Change history](./CHANGELOG.md) · Recheck the original run before authorizing recovery.
+
+1. **Select materials.** Upload to Shared files, then select up to six images or text files in Members & sessions. Each file can be up to 20 MiB. Sharing original images requires explicit permission. Full-text verification accepts text only, up to 260,000 UTF-16 units in total. Each participant receives the material on its first step. Later turns retain context. Page markers check coverage, not comprehension. Image acknowledgements are self-reported. Verify details that matter.
+2. **Choose who gets files.** Multi-session files currently require Gemini. Collecting files saves them to the project. When you also enable handoff, later speakers receive group chat files. Reviewers receive assigned drafts, authors receive any review attachments and the coordinator gets revisions or unrevised drafts when review is off. Independent answers do not exchange files. Up to three deliverables per step. Planning has none. Reviewer files are optional. Other execution steps require files when collection is on.
+3. **Native images.** Enable global tool preferences. Choose independent Gemini answers, collect files and request native image generation. The hub requests Nano Banana and checks the conversation folder, timestamps and content of one image. It reports unverifiable output. File evidence alone cannot prove the specific model.
+4. **Check before continuing.** Review the plan, attempts, confirmed sends, valid replies and uncertain charges. Check the original receipt first. Confirm only the missing steps. Completed work stays in place. Late replies are checked again before dispatch. Approve any higher total budget. If a session expired, separately authorize handoff of its relevant history, original brief and approved material to a fresh conversation. Unrelated conversation history stays behind.
+5. **Understand the boundary.** Each step gets separate input copies and a delivery folder. The hub rejects links, nested folders and unlisted files. Antigravity conversations still share the host project. There is no OS-level isolation. Use the existing workspace and standard tasks for large files, other models and archives. Legacy sessions.json remains readable. New runs use per-run checkpoints. Use only one server per data directory.
+
+These are separate examples. Substitute real file, task, version and unique request IDs. Confirm the project and permissions first. Repeat --file-id as needed. Use --require-full for text pages. Use --native-image with ask and --deliver only. Read at most five consecutive completed replies with --after 0, then continue with cursor. Request --files and --receipts as needed. recheck makes no model calls. Use recover only with approval and the version from recheck. On recover, --handoff separately authorizes replacement of an expired session. On start it authorizes file transfers. Increase the total with --budget only if approved. Resolve lost receipts by the original request ID. Never blindly resend. For MCP use --sessions and enable --allow-dispatch for approved actions. hub_session_start supports fileIds, imageMode, requireFull, deliver, handoff and nativeImage. Use hub_session_control for recheck or recover and hub_sessions for after, files and receipts.
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs auto --pool gemini --workers 3 "Review the layout" --review --budget 11 --file-id f-ID --original --deliver --handoff --request-id layout083
+node agent-cli.cjs sessions result --request-id layout083 --after 0 --files --receipts
+node agent-cli.cjs sessions recheck r-ID
+node agent-cli.cjs sessions recover r-ID --version N --confirmed --request-id repair083
+node agent-cli.cjs sessions result r-ID --after 5 --files --receipts
+~~~
+
+## Session modes and call budgets
+
+Open **Members & sessions** in your project. Pick a mode, then choose a model and a fresh or existing conversation for each member. Roles are optional. New requests start fresh. Include approved project memory and decisions only when needed. Check the audience and call limit before sending.
+
+| Goal | Mode | Calls for N members |
+|---|---|---|
+| Independent answers | Ask | N |
+| Each person hears earlier speakers | Chat | N |
+| The first member assigns work and combines results | Autonomous | N + 2 |
+| Independent drafts, peer review, revision and a final answer | Cross-review | 3N + 1 |
+| Plan first, then run the full review | Autonomous with review | 3N + 2 |
+
+For example, Codex can chair a team of three Gemini sessions in 11 calls. A plans, A reviews B, B reviews C and C reviews A. The authors revise their own drafts and A combines them. Select a project member as chair in the dashboard or specify --lead gemini. The badge costs no extra call. When enabled, custom global preferences accompany the first turn for each participant. One multi-session run can be active per project. Pauses and notes affect upcoming batches. Stopping cannot recall messages already sent. Check the original receipt after a failure. The hub never resends it automatically.
+
+- Choose 1–6 conversations, including at most three read-only temporary Codex threads. Reviews need at least two participants. Gemini starts separate Antigravity conversations. Use fixed chats for integrations without session creation, including Claude.
+- Continue a single session or the whole group, or reuse roles with clean context. Archiving preserves history. Continued threads retain earlier context. The hub never silently replaces an expired session. Connector restarts invalidate temporary Gemini bindings. Codex threads expire after 30 idle minutes, 64 turns or a server restart.
+- Up to 24,000 UTF-16 units per task and 12,000 Unicode code points per reply. Separate chats share a filesystem. Antigravity may choose a different model. Distinguish client metadata from self-reports. The connector shares a rolling 12-call allowance over ten minutes. Batches wait for capacity. Check the client for actual charges.
+- **If prompted to restart**, save your work, finish active jobs and reload the affected connector first. Recheck or snooze for 15 minutes. The dashboard polls while open. Check agent status when it is closed. Clients that expose no version or upgrade signal cannot reliably trigger a notice. Simply going offline does not require a restart.
+
+### Agent and adapter reference
+
+Use these examples separately from the installation folder. Verify AI_HUB_PROJECT and permissions before sending. Use actual run and session IDs. Request IDs are 8–48 alphanumeric characters, underscores or hyphens, starting with a letter or digit. Use --policy auto --from r-ID to reuse the latest matching lineup. Output is compact unless you request --full. For read-only MCP, use node mcp.cjs --sessions. Add --allow-dispatch only with dispatch permission.
+
+**Surface attention from any harness immediately**. Tell the user what was received, what might have been billed and what needs manual intervention. Recheck the original receipt and the connection without resending. Read alerts via authenticated local GET /api/attention. Custom clients can POST /api/attention with the usual local anti-forgery headers and {"harness":"MyClient","agent":"assistant","revision":"v4","code":"restart_required"}. Use connection_check when uncertain. Refresh outstanding notices every minute. After two minutes without a refresh the status becomes unverified. Report ready for the same revision only after checking the new heartbeat. Reports live in the running server process. Report again on reconnect. Never include private information, commands or paths.
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs ask "gemini*2" "Compare two layouts" --fresh --request-id layout801
+node agent-cli.cjs auto --pool gemini --workers 3 "Plan a small exhibition" --review --budget 11 --request-id exhibit81
+node agent-cli.cjs sessions result --request-id exhibit81
+node agent-cli.cjs sessions result r-ID --message 11
+node agent-cli.cjs chat gemini "Check the total" --session s-ID --request-id follow801
+node agent-cli.cjs sessions intervene r-ID --note "Use 40 seats"
+node agent-cli.cjs sessions pause r-ID
+node agent-cli.cjs sessions resume r-ID
+node agent-cli.cjs sessions stop r-ID
+node agent-cli.cjs sessions archive s-ID
+node agent-cli.cjs schema sessions-all
+~~~
+
+## Legacy pairs
+
+Open the legacy Dual Gemini view from Members & sessions and write a question in each column. Starting a pair creates two separate Gemini conversations and sends one turn to each. The Hub does not attach project memory, the pinned chat or the other reply. After both succeed, follow up in one or both columns. Leave a column blank to skip it. Start another pair for fresh context.
+
+Text only. Both chats share a project directory. Separate conversations do not isolate file access. Antigravity may fall back to Flash if the requested Gemini model is unavailable. The connector allows 12 calls in total per 10 minutes. Restarting the connector ends temporary bindings but keeps local history. Stopping a wait cannot recall messages. Check the original receipt before considering another billable call.
+
+In the installation directory, run `node twins-cli.cjs status`. Check AI_HUB_PROJECT before sending. With approval, use `node twins-cli.cjs open --a "First question" --b "Second question" --request-id pairdemo01`. Read the result with `node twins-cli.cjs result --request-id pairdemo01`. Follow up using `node twins-cli.cjs continue g-ID --a "More detail" --request-id pairdemo02`. Use a new request ID for each new action.
+
+For new, standalone Antigravity tasks with strict full-text verification and text-only input, V2.8.4 can retain up to 48,000 Unicode code points per reply. The complete JSON receipt still has a 160,000-byte ceiling. The first limit reached applies. Existing tasks, group chats, autonomous runs, reviews, original-file transfers and images keep their previous limits. The link still recommends at most 12,000 code points. Use a file for longer deliverables. Check the original result and receipt before retrying. Never infer task completion from an unbound local copy.
 
 For English terminal help, use `$env:AI_HUB_LANG = 'en'` in PowerShell. The optional skill examples use PowerShell 7.
 
@@ -105,7 +209,7 @@ For direct commands, enter the intended installation and check the version again
 
 Use `node agent-cli.cjs help`, `help ask` and `schema ask` offline. With the backend online, `node agent-cli.cjs status` returns a short readiness report. For an authorized live task, `node agent-cli.cjs ask gemini "Suggest three book club names" --request-id clubname01` waits for Gemini. Add `--no-wait` for just a receipt. Save a unique request ID per new task, 8–48 ASCII letters, digits, hyphens or underscores with a letter or digit first. A repeat with identical parameters in the same project returns the original task. Different parameters conflict. After a disconnect, query `node agent-cli.cjs result --request-id clubname01` or `node agent-cli.cjs result TASK_ID --wait --full`. The compact `list` and `files` commands return five items by default. Follow `next` as needed.
 
-For the detailed interface, run `node .\launcher.cjs Status`. Use `node .\launcher.cjs Start` only when needed and authorized, then `node .\v2.cjs status`. V2.7.3 runs at [the local dashboard](http://127.0.0.1:48733/?lang=en). Closing the browser leaves it running. V2.0 can run separately on port 48732 with its own data. If copies share dedicated chats, stagger their dispatches.
+For the detailed interface, run `node .\launcher.cjs Status`. Use `node .\launcher.cjs Start` only when needed and authorized, then `node .\v2.cjs status`. V2.8.4 runs at [the local dashboard](http://127.0.0.1:48733/?lang=en). Closing the browser leaves it running. V2.0 can run separately on port 48732 with its own data. If copies share dedicated chats, stagger their dispatches.
 
 - `active` includes queued and paused work. Check each member's `online` and `reason` in `agents`. Verify actual account access, model and reply with delivery evidence.
 - Codex requires a local installation and sign-in. It uses a temporary read-only session. Set a requested model ID and effort (`low`, `medium`, `high` or `xhigh`) per project. A blank model ID uses the default. Requested and self-reported IDs alone do not prove the actual model.
@@ -270,7 +374,7 @@ Check the receipt, identity, length and recoverable materials in read-only mode.
 
 ## Long replies and recovery
 
-The updated Antigravity link accepts up to 12,000 Unicode code points per reply, including spaces and line breaks. The complete JSON receipt can be up to 160,000 bytes. The same limits apply to captions for images and files. File size limits are separate. The dashboard reports the size of an oversized reply and leaves the original receipt on the local machine. Check the task and original before considering a retry. Never resend without permission or publish receipts, tokens or chat bindings.
+The default Antigravity limit is 12,000 Unicode code points per reply, including spaces and line breaks. The complete JSON receipt can be up to 160,000 bytes. The same limits apply to captions for images and files. File size limits are separate. The dashboard reports the size of an oversized reply and leaves the original receipt on the local machine. Check the task and original before considering a retry. Never resend without permission or publish receipts, tokens or chat bindings.
 
 
 Each V2.7 turn includes prior room messages in full. Use a `flow` cursor for updates. Check `status --full` for `fullContext` and Codex `optionalTools`. Task receipts report successful hub tool calls under `toolCounts`. If an MCP response is too large, inspect the original via CLI without resending.

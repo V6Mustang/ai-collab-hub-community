@@ -26,9 +26,9 @@ function regular(file,max){
  return b
 }
 function json(file,max=16000){return JSON.parse(regular(file,max).toString('utf8').replace(/^\uFEFF/,''))}
-// 12,000 Unicode code points, even when all are escaped UTF-16 pairs in JSON.
-// Keep the original 16 KB bound for all non-answer receipts.
-const MAX_REPLY=12000,MAX_ANSWER_BYTES=160000,STALL_MS=1500;
+// A verified standalone text job has no downstream turn to overflow. Keep
+// the same byte gate for the entire JSON, including escapes and metadata.
+const MAX_REPLY=12000,MAX_FULL_REPLY=48000,MAX_ANSWER_BYTES=160000,STALL_MS=1500;
 const changedReply='回复写入期间文件被替换或已写内容发生变化，已拒收。请核对原件，未重发。';
 // The writer can expose a partial UTF-8 character or JSON string between
 // polls. Only append-only progress on the same regular file buys more time.
@@ -72,20 +72,20 @@ function fieldCount(raw){
  }
  return count
 }
-function checkedAnswer(file,token,digest,expected,pending){
+function checkedAnswer(file,token,digest,expected,pending,extended=false,multi=false){
  const bytes=answerBytes(file,pending);
  if(!bytes)return;
  check(expected===undefined||hash(bytes)===expected,'原回复已被替换，拒绝恢复。请保留原件，未重发。');
  const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  const reply=JSON.parse(raw);
  check(reply&&typeof reply==='object'&&!Array.isArray(reply)&&reply.token===token,'回复轮次校验失败，已拒收。');
- check(hash(regular(p.join(p.dirname(file),'c1.json'),48000))===digest,'回复材料校验失败，已拒收。');
+ check(hash(regular(p.join(p.dirname(file),'c1.json'),multi===true?1200000:48000))===digest,'回复材料校验失败，已拒收。');
  check(Object.keys(reply).every(k=>['token','text','model'].includes(k))&&
   (reply.model==null||typeof reply.model==='string'&&reply.model.length<=96)&&
   typeof reply.text==='string'&&reply.text.trim()&&reply.text.isWellFormed(),'回复格式校验失败，已拒收。');
  check(fieldCount(raw)===Object.keys(reply).length,'回复包含重复字段，已拒收。请核对原回复，未重发。');
- const length=[...reply.text].length;
- check(length<=MAX_REPLY,'回复有 '+length+' 个字符，超过 12000 个字符上限。原件已保留，未自动重发。');
+ const length=[...reply.text].length,limit=extended===true?MAX_FULL_REPLY:MAX_REPLY;
+ check(length<=limit,'回复有 '+length+' 个字符，超过 '+limit+' 个字符上限。原件已保留，未自动重发。');
  return reply
 }
 // The queue keeps this link outside the task view. The Antigravity exchange
@@ -222,6 +222,48 @@ function checkMaterials(d,q,id,agent,digest,c){
  if(!require('./relay-ag.cjs').materialTag(c))return;
  require('./relay-ag.cjs').validateMaterials(d,q,id,agent,digest,c,true);
 }
+// Local diagnostic only. A strict legacy receipt has no task/run seal. Verify
+// one operator-selected answer against the supplied full request and current
+// trusted route, never search for another record or mutate the original job.
+function verifyStandaloneReceipt({root,id,agent,answerSha256,topic,instruction='',context='',files,adapter}){
+ const invalid='原任务、运行编号或专用会话绑定不符，拒绝恢复。';
+ try{
+  check(typeof root==='string'&&p.isAbsolute(root)&&!/^[/\\]{2}/.test(root)&&
+   typeof id==='string'&&/^h-[0-9a-f]{16}$/.test(id)&&names.includes(agent)&&
+   typeof answerSha256==='string'&&/^[0-9a-f]{64}$/.test(answerSha256),invalid);
+  const meta=p.join(root,'reports'),exchange=p.join(root,'exchange'),d=p.join(meta,id),q=p.join(exchange,id);
+  for(const dir of [root,meta,exchange,d,q])directory(dir);
+  const transport=adapter||json(p.join(root,'routes.local.json'),8192);
+  const {routes,projectId,routesHash}=transport;
+  check(uuid.test(projectId)&&names.every(k=>uuid.test(routes?.[k]?.recipient)&&
+   new RegExp('^'+k+'-[a-z0-9_.-]{1,70}$','i').test(routes[k].model))&&
+   new Set([projectId,...names.map(k=>routes[k].recipient)].map(v=>v.toLowerCase())).size===3&&
+   (!routesHash||hash(regular(p.join(root,'routes.local.json'),8192))===routesHash),invalid);
+  check(!['images1.json','image-request1.json','relay1.json','relay-request1.json','summary.json','bound2.json']
+   .some(n=>fs.lstatSync(p.join(d,n),{throwIfNoEntry:false})),'仅支持独立文字回执。涉及原图、原件或多轮投递时请人工核验。');
+  const bytes=regular(p.join(q,'c1.json'),48000),digest=hash(bytes),c=JSON.parse(bytes.toString('utf8'));
+  const b=json(p.join(d,'bound1.json'));
+  check(b.id===id&&b.round===1&&b.route===agent&&b.digest===digest&&!b.research,invalid);
+  check(c.v===2&&typeof c.token==='string'&&/^[0-9a-f]{32}$/.test(c.token),'原轮次凭证不符，拒绝恢复。');
+  const plan=full.preflight({agent,files,context,requireFull:true,verify:true});
+  const expected=envelope({topic,instruction,files:plan.files,context:plan.context,token:c.token,
+   policy:c.policy??'',voice:c.voice??'',typed:true,state:{materials:true},requireFull:true});
+  check(hash(JSON.stringify(expected.c)+'\n')===digest&&require('./relay-ag.cjs').materialTag(c)===expected.materials.sha256,
+   '原任务材料已变化，拒绝恢复。');
+  confirmDelivery(json(p.join(d,'sent1.json')),d,id,agent,routes[agent],digest);
+  const pref=json(p.join(d,'preference1.json'),1024);
+  check(pref.id===id&&pref.route===agent&&pref.digest===digest&&Object.keys(pref).length===4&&
+   ['default','offline'].includes(pref.mode),'原投递的检索设置无效。');
+  checkPreference(d,pref);
+  checkMaterials(d,q,id,agent,digest,c);
+  const reply=checkedAnswer(p.join(q,'a1.json'),c.token,digest,answerSha256,undefined,true);
+  const identifyModel=adapter?.identifyModel??(()=>({model:null,source:'unavailable'}));
+  return {...safeReply({projectId,routes,identifyModel},d,id,c.token,reply),readEvidence:plan.evidence,taskBound:false}
+ }catch(e){
+  if(e.public)throw e;
+  throw problem('缺少本轮凭证、原件不可安全读取或格式无效，无法恢复。未重发。')
+ }
+}
 class Antigravity{
  #root;#meta;#exchange;#active=new Set();#module;#build;#timeout;#interval;#requirePreferences;
  constructor({root,timeout,interval=250,requirePreferences=false}){
@@ -259,7 +301,7 @@ class Antigravity{
     routes.claude.recipient!==routes.gemini.recipient,'固定项目或会话绑定不匹配，未投递。');
    for(const n of names)models[n]=routes[n].model;
    const vision=typeof live.vision==='string'&&live.vision===hash(regular(p.join(__dirname,'vision-entry.cjs'),131072)).slice(0,16);
-   const relay=vision&&typeof live.relay==='string'&&live.relay===hash(regular(p.join(__dirname,'relay-ag.cjs'),131072)).slice(0,16);
+   const relay=vision&&typeof live.relay==='string'&&(live.relay===hash(regular(p.join(__dirname,'relay-ag.cjs'),131072)).slice(0,16)||(!live.twins&&live.relay==='986ab973242c9068'));
    const preferences=relay&&live.preferences==='agent-default-v1';
    check(!this.#requirePreferences||preferences||localRead,'专用连接没有加载新版检索设置，请更新并重启连接。已暂停派发，避免自动改成离线。');
    return {online:true,reason:'',models,vision,relay,preferences,materials:preferences&&live.materials==='full-v1',nativeImage:relay&&live.nativeImage==='gemini-v1'}
@@ -312,7 +354,7 @@ class Antigravity{
    throw problem('缺少本轮凭证、原件不可安全读取或格式无效，无法恢复。未重发。')
   }
  }
- async run({agent,topic,offline=false,instruction='',files=[],signal,onStatus=()=>{},context='',relay,voice='',policy='',toolMode,taskId,runId,onRecovery,requireFull=false}){
+ async run({agent,topic,offline=false,instruction='',files=[],signal,onStatus=()=>{},context='',relay,voice='',policy='',toolMode,taskId,runId,onRecovery,requireFull=false,allowLongText=false,review,reviewPlan,flowStep,imageMode}){
   check(names.includes(agent),'请选择 Claude 或 Gemini。');
   check(!this.#active.has(agent),'该助手正在处理另一项任务。');
   const stopped=()=>check(!signal?.aborted,'已停止等待，未重发。');
@@ -338,6 +380,8 @@ class Antigravity{
   const route=this.#module.routes[agent],token=random(16),id='h-'+random(8);
   const typed=!images.length&&!relay&&this.#module.taskProtocol===2;
   const {c,materials}=envelope({topic,instruction,files,token,context,policy,voice,typed,state,requireFull});
+  const extended=allowLongText===true&&requireFull===true&&!!materials&&!images.length&&
+    !relay&&!toolMode&&!imageMode&&!review&&!reviewPlan&&!flowStep;
   if(requireFull&&(!materials||Buffer.byteLength(materials.body)>2200000||
     require('./relay-ag.cjs').materialTag(c)!==materials.sha256))full.missing('无法完整封装材料，未派发。请拆分后重试。',true);
   const d=p.join(this.#meta,id),q=p.join(this.#exchange,id);
@@ -433,7 +477,7 @@ class Antigravity{
     }
     if(confirmed&&(pending.bytes||fs.existsSync(answer))){
      let reply;
-     try{reply=checkedAnswer(answer,token,digest,undefined,pending)}catch(e){
+     try{reply=checkedAnswer(answer,token,digest,undefined,pending,extended)}catch(e){
       if(e.public)throw e;
       if(!pending.bytes&&++tries>4)throw problem('回复文件无法读取或 JSON 格式无效，已拒收。请检查原件，未自动重发。')
      }
@@ -505,4 +549,4 @@ class Antigravity{
   }
  }
 }
-module.exports={Antigravity,packet,taskPacket,checkedAnswer};
+module.exports={Antigravity,packet,taskPacket,checkedAnswer,verifyStandaloneReceipt};

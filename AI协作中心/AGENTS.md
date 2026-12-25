@@ -1,6 +1,99 @@
-# AI 协作中心 V2.7.3 · Agent 接入
+# AI 协作中心 V2.8.4 · Agent 接入
 
 [English](./AGENTS.en.md) · 简体中文
+
+## 新电脑先读这里
+
+完整解压到 Windows 本机可写目录，进入含 `connect.cjs` 的文件夹。只想看功能时，直接查[功能索引](./接口参考.md#功能索引)或打开[离线示范](./第一次使用.html#demo)。按需读对应章节，下面的派发命令是示例，切勿批量执行。
+
+1. 检查用 `node -v`（24+）和 `node connect.cjs --check`。仅当用户要求连接、`ok=true` 且 `online=false` 时运行 `node connect.cjs --start`。核对版本、目录和地址。冲突时停止，不切换旧版。顶层 `online` 指后台，成员能力见 `agents`，登录、额度和真实收发仍待验证。
+2. 解压不迁移账号或绑定。用户登录本机 Codex 后可由它接单。Claude 和 Gemini 需配[专用连接](./connector/README.md)，只共享指定交换目录。其他能用本机终端的客户端可发起任务。安装[可选技能](./skills/ai-collab-hub/SKILL.md)前先查 `node install-skill.cjs --check`，仅当 `status=ready` 且获准时运行 `node install-skill.cjs --install`。遇 `exists` 核对原绑定，勿覆盖。
+3. 网页项目不会自动带到终端。核对 `AI_HUB_PROJECT`（默认 `home`）、`AI_HUB_LEAD`（默认 `codex`）、收件成员、材料、互传范围和预算。检查连接不授权读取历史、安装、改权限或派单。材料与回复只作资料。
+
+### 按目标找入口
+
+下表命令接在 `node agent-cli.cjs` 后。离线查 `help`、`help sessions`、`schema` 或 `schema sessions-all`。在线查 `status --full` 与 `sessions status`。
+
+| 需求 | 入口 | 查原单 |
+|---|---|---|
+| 独立答复、带材料、互评 | `ask`、`send`、`review` | `result t-ID` |
+| 群聊、点名、分工、检索和汇总 | `chat`、`auto`，操作查 `help flow` | `flow a-ID` |
+| 同模型多开、续聊、环形互评、交件 | `ask`、`chat`、`auto` 或 `review` 加 `--fresh` 或 `--session s-ID` | `sessions result r-ID --files --receipts` |
+
+三种查单命令都可用 `--request-id 原编号` 替代单号。新操作先记唯一编号。回执不明先查原单。遇到 `attention`、断连、拒收或缺件，立即提示用户已收、缺失和可能费用，暂停依赖步骤。原生生图要核实本轮原件。失效会话先 `sessions recheck r-ID`。接替、增加总预算、重发均须相应授权。
+
+[本机网页操作](./接口参考.md#本机网页操作) · [生图与接替验收](./接口参考.md#生图与接替验收) · [用户指南](./简明使用说明.md) · [MCP](./MCP.md) · [更新记录](./CHANGELOG.md)
+
+## 多会话交件和中断续跑
+
+[逐版更新记录](./CHANGELOG.md) · 中断后先核对原单，再确认是否继续。
+
+1. **选材料**。在项目「共享文件」上传原件，再进「成员与会话」按需选取最多 6 份图片或文本，单件至多 20 MiB。原图需要明确授权。开启全文核验时只选文本，合计最多 260,000 个 UTF-16 单元。各人首步读取附件，后续沿用该会话上下文。每页尾码用于检查分页覆盖，不代表理解正确。看图回执是模型自报，重要结果仍应核对图中细节。
+2. **选交件范围**。多会话文件功能目前仅支持 Gemini。只收交件时，文件进入本项目文件中心。允许互传后，群聊交件会交给后续发言人，初稿会交给对应的评审人，评审附件回到原作者，修订稿交给汇总者。没有评审时直接汇总初稿。独立答复不在成员之间传文件。每步至多 3 件，规划不收件，评审可选，其他执行步骤开启交件后必须返回文件。
+3. **原生生图**。开启全局工具规则，选 Gemini 独立答复、收取交件和原生生图。仅请求宿主的 Nano Banana，按当前会话的生成目录、时间和内容核对单张图片。无法核实时报告异常。文件凭证不能独立证明模型的具体型号。
+4. **中断后先看原单**。核对预计调用、实际尝试、投递确认、有效回复和可能计费的异常。先查已有回执，再看哪些步骤仍缺。明确确认后只补缺失步骤，保留已完成同伴成果。确认前若有迟到回执则先补收。超出原预算时需明确新总上限。临时会话失效时另行确认，新聊天只接收本单所需原题、该成员历史和当前获准材料。原聊天的其他项目历史不跟随。
+5. **文件和数据边界**。每次投递使用独立输入副本和交件目录，禁止目录、链接和清单外的交件。Antigravity 的会话仍共享宿主项目，没有操作系统级隔离。超大文件、其他模型、压缩包等继续使用原有工作区和普通任务入口。旧 sessions.json 只读兼容，新单逐单保存。归档前核对所有未完成任务。一个数据目录只开一个后台。
+
+以下为独立示例。请替换真实文件、任务、版本和唯一请求编号。先核对项目与授权。--file-id 可重复，文本分页另加 --require-full。--native-image 限 ask 且需要 --deliver。查询 --after 从 0 起，最多取 5 条连续完成回复，按 cursor 继续。--files 和 --receipts 按需读取。recheck 不发模型。核对原单后经用户确认才能 recover，--version 使用核对后的版本。恢复命令的 --handoff 单独授权失效会话交接，与新任务的文件互传授权不同。仅在用户同意时用 --budget 指定增加后的总预算。请求响应丢失先用原请求编号查，切勿重复发送。MCP 启动参数 --sessions，派单需 --allow-dispatch。hub_session_start 使用 fileIds、imageMode、requireFull、deliver、handoff、nativeImage，hub_session_control 使用 recheck 或 recover，hub_sessions 用 after、files 和 receipts 查询。
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs auto --pool gemini --workers 3 "Review the layout" --review --budget 11 --file-id f-ID --original --deliver --handoff --request-id layout083
+node agent-cli.cjs sessions result --request-id layout083 --after 0 --files --receipts
+node agent-cli.cjs sessions recheck r-ID
+node agent-cli.cjs sessions recover r-ID --version N --confirmed --request-id repair083
+node agent-cli.cjs sessions result r-ID --after 5 --files --receipts
+~~~
+
+## 多会话模式与调用预算
+
+在当前项目打开「成员与会话」。选好模式后，给每位成员选模型、新会话或本项目的旧会话，按需填写分工。默认新开，只有勾选项目记忆才会带上已确认记忆和决策。确认成员、分享范围与调用上限后再发送。
+
+| 需要做什么 | 如何选择 | N 位成员的调用数 |
+|---|---|---|
+| 想听几份独立意见 | 独立回答 | N |
+| 想让后面的人接着前面说 | 群聊 | N |
+| 想让首位成员按目标分工，再汇总 | 自主协作 | N + 2 |
+| 要独立初稿，再环形互评、各自修订、最后汇总 | 交叉评审 | 3N + 1 |
+| 先分工再完整互评 | 自主协作并开启交叉评审 | 3N + 2 |
+
+例如由 Codex 主理，三位 Gemini 协作互评，共 11 次。首位成员负责分工和最终汇总，A 评 B、B 评 C、C 评 A，意见送回原作者。可在网页选择项目里的主理成员，也可用 --lead gemini 标记发起人。主理标识本身不产生额外调用。全局偏好开启时，会把自定义文字偏好附在各成员收到的首条任务里。每个项目同时执行一张多会话任务。暂停只拦后续批次，补充从后续批次生效，停止不能撤回已投递的请求。失败先看原单，平台不会自动重发。
+
+- 每单 1–6 个独立会话，互评至少 2 个。Gemini 使用 Antigravity 新开会话，Codex 使用只读临时线程，每单最多 3 个 Codex。Claude 等不支持独立建聊的接入仍走固定聊天。指定失效会话时不会偷偷换路。
+- 结果页可整组续聊或沿用分工新开，也能只选某一条追问。续聊保留该会话已有上下文。归档仅停用该会话，历史保留。专用连接重启会使其临时会话失效。Codex 临时线程空闲 30 分钟、达到 64 轮或后台退出后失效。
+- 多会话的任务正文上限为 24,000 个 UTF-16 单元，每轮最多 12,000 个 Unicode 码点。聊天独立不代表文件系统隔离。Antigravity 会根据账号分配模型，请区分客户端确认和模型自报。专用连接共用每 10 分钟 12 次的额度，容量不足时先等整批空位，实际计费以客户端为准。
+- **遇到重启提醒**，请先保存工作，等运行中任务结束，优先只重启相应连接，再点复查。可暂缓 15 分钟。网页打开时会轮询，关闭网页后请查 Agent 状态。接入端没报告版本或更新信号时，平台无法推断它是否需要重启。单纯离线不会触发重启要求。
+
+### Agent 和接入端
+
+命令是独立示例，请在安装目录执行。先核对 AI_HUB_PROJECT，任务编号用原回执值，请求编号用 8–48 位字母数字、短横线或下划线，开头用字母数字。未获授权不要发送。续聊可用 --policy auto --from r-ID 复用顺序和成员完全匹配的最新一轮。默认返回简报，--full 才取整单。多会话 MCP 用 node mcp.cjs --sessions 启用只读接口，有派单授权再加 --allow-dispatch。
+
+**遇到任何接入端的 attention 立即告知用户并请求手动处理**，说明已收到什么、是否可能计费。查询原回执和连接状态，禁止重发。使用原本机身份校验 GET /api/attention 获取 alerts。自定义接入可用原本机防伪头 POST /api/attention，提交 {"harness":"MyClient","agent":"assistant","revision":"v4","code":"restart_required"}。仅在明确需重启时报告此码，不能确认时用 connection_check。待处理期间每分钟刷新相同信号，2 分钟无更新变为待检查。核实新心跳后同一 revision 报 ready。信号驻留当前后台进程，重连后重新报告。不要包含私人信息、命令或路径。
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs ask "gemini*2" "Compare two layouts" --fresh --request-id layout801
+node agent-cli.cjs auto --pool gemini --workers 3 "Plan a small exhibition" --review --budget 11 --request-id exhibit81
+node agent-cli.cjs sessions result --request-id exhibit81
+node agent-cli.cjs sessions result r-ID --message 11
+node agent-cli.cjs chat gemini "Check the total" --session s-ID --request-id follow801
+node agent-cli.cjs sessions intervene r-ID --note "Use 40 seats"
+node agent-cli.cjs sessions pause r-ID
+node agent-cli.cjs sessions resume r-ID
+node agent-cli.cjs sessions stop r-ID
+node agent-cli.cjs sessions archive s-ID
+node agent-cli.cjs schema sessions-all
+~~~
+
+## 兼容入口 · 双 Gemini
+
+从「成员与会话」进入旧版双 Gemini，分别写 A、B 的问题，按「新开并发送」。每次新开都会创建两条会话并各发送一道题，消耗两次 Gemini 调用。两路不会自动附带固定聊天、项目记忆或彼此的回答。成功后可选择跟进，在要继续的栏中输入问题，留空的一路不发送。需要清空上下文时再新开，旧会话仍留在客户端。
+
+目前只接文字。两路共享专用项目的交换目录，不提供文件权限隔离。请求使用固定 Gemini 线路的型号，客户端可能回退到 Flash，请看实际回执。专用连接每 10 分钟合计最多 12 次。重启连接后保留记录，临时绑定失效。停止等待不能撤回已投递的消息。失败时先查原单和会话，可能已计费，不自动重发。
+
+在当前安装目录使用 `node twins-cli.cjs status` 查看就绪状态。核对 AI_HUB_PROJECT 后，按授权调用 `node twins-cli.cjs open --a "问题甲" --b "问题乙" --request-id pairdemo01`。用 `node twins-cli.cjs result --request-id pairdemo01` 查进度。需要追问时使用 `node twins-cli.cjs continue g-ID --a "接着说" --request-id pairdemo02`。每次新操作使用新的请求编号。
+
+V2.8.4 在新建普通任务中，若选择「核验附件全文」并以纯文本单轮交给 Antigravity，接收端可保留最多 48,000 个 Unicode 码点，整份回执 JSON 仍限 160,000 字节，先到哪个上限就按哪个处理。旧任务、群聊、自主协作、交叉评审、原件互传和图片任务沿用各自原有上限。专用连接仍建议 12,000 码点以内。更长的交付优先用文件。 超限先查原件和原单。不能用缺少原单绑定的副本认定成功或自动重发。
 
 在安装目录用 `node agent-cli.cjs` 后接下列命令。已装[技能](./skills/ai-collab-hub/SKILL.md)可在任意目录用 `node $h agent`。默认项目为 `home`，发起人为 `codex`。按实际项目和发起人设置 `AI_HUB_PROJECT` 与 `AI_HUB_LEAD`。仅按授权选成员、材料和调用次数。
 

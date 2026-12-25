@@ -140,7 +140,8 @@ function versionDialog(id,agent){
  const saved=id&&getVersion(id),j=agent&&task.jobs.find(j=>j.agent===agent);
  const title=j?groupJob().title.slice(0,74)+' · '+j.agent:saved?.title||'';
  showDialog(tStudio('保存成果版本'),fields(`${inputField(tStudio('成果名称'),'vTitle',title,100,tStudio('同名会保留旧版本并追加一份新稿'))}
- ${j?`<input type="hidden" id="fromAgent" value="${agent}"><input type="hidden" id="fromTask" value="${task.id}"><pre>${esc(j.text)}</pre>`:area(tStudio('正文'),'vText',saved?.text||'',65536,9)}`,'storeVersion',tStudio('保存版本')))
+ ${j?`<input type="hidden" id="fromAgent" value="${agent}"><input type="hidden" id="fromTask" value="${task.id}"><pre>${esc(j.text)}</pre>`:area(tStudio('正文'),'vText','',96000,9)}`,'storeVersion',tStudio('保存版本')))
+ if(!j&&saved)$('vText').value=saved.text;
 }
 async function exportReview(){
  const texts=[`# ${originTask.title}`,originTask.topic];
@@ -210,7 +211,11 @@ async function extraStudio(cmd,id){
  case 'version':return versionDialog('',id);
  case 'storeVersion':{
   const from=val('fromAgent');
-  await postSpace('saveVersion',{title:val('vTitle'),...(from?{taskId:val('fromTask'),agent:from}:{text:val('vText')})});
+  const field=$('vText'),text=field?.value||'';
+  if(!from&&text.length>65536&&(text.length>96000||[...text].length>48000||new TextEncoder().encode(text).length>160000)){
+   showDialogIssue(systemText('成果正文超过 65,536 个 UTF-16 码元时，最多可存 48,000 个码点和 160,000 个 UTF-8 字节。请缩短正文。'),field);return
+  }
+  await postSpace('saveVersion',{title:val('vTitle'),...(from?{taskId:val('fromTask'),agent:from}:{text})});
   toast(tStudio('已保存，可在「成果版本」查看与比较'));return
  }
  case 'readVersion':{

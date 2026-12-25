@@ -3,11 +3,12 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {createHash,randomBytes}=require('node:crypto');
 const {crc32,deflateRawSync}=require('node:zlib');
-const filename='AI-Collab-Hub-v2.7.3-Windows.zip';
+const filename='AI-Collab-Hub-v2.8.4-Windows.zip';
 const prefix='AI协作中心/';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Keep verified artwork byte-for-byte, including its embedded provenance credentials.
 const avatars=new Map([
+ ['harbor.jpg','a6f2258acb84dca4b54ef833581044000c99f4e560f0a85e656e07b0a5453b2f'],
  ['avatars/rice-a3.png','7f57b4ccd84df6ce8c92531a84acfa0d3f20031f87f641aa4e5a2e84f859c2f7'],
  ['avatars/rice-a3-base.png','8297256b33582d541964bf54eee0b85cab59de814283cebd01ecc42ac04fb35a'],
  ['avatars/rice-a3-trim.png','eaf1f8fd3f0835ddac206ba08ab70fb94152d64aeb943f7b86b25051cabcb6f6'],
@@ -31,7 +32,7 @@ const manifest=Object.freeze([
  'relay.cjs','relay-store.cjs','relay-ag.cjs','relay-cli.cjs','relay-codex.cjs',
  'relay-upload.js','relay-ui.js','relay-ui.css','png-upload.js',
  'harness.cjs','harness-ui.js','harness-ui.css','native-artifact.cjs',
- 'hub.cjs','queue.cjs','codex-peer.cjs','codex.cjs','ag.cjs','files.cjs','full-read.cjs','usage.cjs','image-stage.cjs',
+ 'hub.cjs','queue.cjs','codex-peer.cjs','codex.cjs','ag.cjs','files.cjs','full-read.cjs','usage.cjs','workbench.js','workbench.css','twins.cjs','twins-cli.cjs','twins-driver.cjs','twins-bridge.cjs','twins-ui.js','twins-ui.css','sessions.cjs','sessions-store.cjs','session-files.cjs','CHANGELOG.md','sessions-steps.cjs','sessions-codex.cjs','sessions-cli.cjs','mcp-sessions.cjs','sessions-ui.js','sessions-ui.css','attention.cjs','connection-alerts.js','connection-alerts.css','image-stage.cjs',
  'v2.cjs','launcher.cjs','vision-entry.cjs','index.html','panel.js','panel.css','brand.svg',
  '启动协作中心.cmd','停止协作中心.cmd','简明使用说明.md','AGENTS.md',
  'connector/installer.cjs','connector/hub-sidecar.cjs','connector/README.md',...avatars.keys()
@@ -60,7 +61,7 @@ function read(root,name){
 const users=[os.userInfo().username,process.env.USERNAME,path.basename(os.homedir()),
  path.basename(process.env.USERPROFILE||'')].filter(Boolean).map(s=>s.normalize('NFKC').toLowerCase());
 const rules=[
- ['旧项目标识',/(?<!l)ogo|latestworkspaceogo|private-hub-fixture|internal-project-name|\d{2}_AI协作中心|\d{2}_协作中心发布/i],
+ ['旧项目标识',/(?<!l)ogo|private-hub-fixture|internal-project-name|\d{2}_AI协作中心|\d{2}_协作中心发布/i],
  ['本机绝对路径',/(?<![a-z0-9])(?:[a-z]:[\\/]|file:\/{2,}|\/(?:Users|home|private|mnt|tmp|var|etc|usr|opt|Volumes)\/)|(?<![:\\/\w])(?:\\\\|\/\/)[a-z0-9_.-]+[\\/][.$\w-]/i],
  ['会话或资源编号',/[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}|\b[trfpw]-[a-f\d]{16}\b/i],
  ['密钥或令牌',/-----BEGIN (?:[\w ]+ )?PRIVATE KEY-----|\b(?:sk-(?:proj-|ant-)?|tvly-|github_pat_|gh[pousr]_|xox[baprs]-|AIza|AKIA)[\w-]{12,}|\beyJ[\w-]+\.[\w-]+\.[\w-]+|\bBearer\s+[a-z\d._~+/-]{8,}|\b[a-f\d]{32,}\b/i],

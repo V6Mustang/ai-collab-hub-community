@@ -4,6 +4,25 @@
 window.AutoUI=(()=>{
  const en=!!globalThis.HubLocale?.en;
  const t=(zh,english)=>en?english:zh;
+ // Native maxlength drops pasted suffixes before an input event is fired.
+ // Keep the entire value and enforce the server's UTF-16 limit at submission.
+ function setHint(el,value){if(el&&el.textContent!==value)el.textContent=value}
+ function dialogIssue(msg,field,fallback){
+  if(typeof showDialogIssue==='function')return showDialogIssue(msg,field);
+  if(fallback){fallback.hidden=false;setHint(fallback,msg)}
+  else if(typeof toast==='function')toast(msg);
+  field?.focus?.()
+ }
+ function textIssue(field,label,value,limit){
+  const size=(value??'').length;
+  const issue=size>limit?t(`${label}超长（上限 ${limit}）。已保留全文，请缩短后再发送。`,
+   `${label} is too long (limit ${limit}). All text is intact. Shorten it before sending.`):'';
+  field?.setAttribute?.('aria-invalid',String(!!issue));
+  field?.setCustomValidity?.(issue);
+  const hint=field?.id&&$(field.id+'Issue');
+  if(hint){hint.hidden=!issue;setHint(hint,issue)}
+  return issue
+ }
  const label=t('自主协作','Autonomous runs');
  const stages={
   research:t('读取资料','Read sources'),plan:t('拆解目标','Plan'),
@@ -89,6 +108,21 @@ window.AutoUI=(()=>{
  const staleSupply=t('单据或轮次已变更，请返回原记录核对。','The task or attempt changed. Check the original record.');
  const ordinaryText='.txt,.md,.json,.csv,.html,.htm,.css,.js,.svg,.gltf';
  let supplement;
+ // Never persist private text or local File objects. Keep a bounded set of failed
+ // drafts inside this tab only, scoped to the original project, task and run.
+ const failedSupplies=new Map();
+ function rememberFocus(root){
+  const target=document.activeElement;
+  if(!target||!root?.contains?.(target))return;
+  const key=el=>el.id?'id:'+el.id:el.tagName==='SUMMARY'?el.parentElement?.dataset?.autoExpand:
+   el.dataset?.do?JSON.stringify([el.dataset.do,el.dataset.id]):el.getAttribute?.('href');
+  const value=key(target);if(!value)return;
+  return ()=>{
+   if(target.isConnected||document.activeElement&&document.activeElement!==document.body)return;
+   const matches=Array.from(root.querySelectorAll('button,a,summary,textarea,input,select,[tabindex]')).filter(el=>key(el)===value&&!el.disabled);
+   if(matches.length===1)matches[0].focus({preventScroll:true})
+  }
+ }
  function canSupplement(record,j){
   if(!record||!j||state.project.archived||record.archived||j.status!=='error'||!j.runId||!incomplete(j)||
      !agents.includes(j.agent)||!state.project.members.includes(j.agent))return false;
@@ -128,19 +162,30 @@ window.AutoUI=(()=>{
   const locked=!!(j.requireFull||record.requireFull),filesOnly=flow&&record.requireFull&&!j.requireFull;
   const s=supplement={id:record.id,project:state.project.id,flow,index:Number(key),taskId:j.taskId||record.id,
    agent:j.agent,runId:j.runId,updatedAt:record.updatedAt,choices,locked,filesOnly};
+  s.key=JSON.stringify([s.project,s.id,s.taskId,s.agent,s.runId]);
+  const previous=failedSupplies.get(s.key);
   const who=member(s.agent);
   const cost=(j.blockedBeforeDispatch?t('上次在派发前中止。补料后调用 '+who+' 一次，使用原有名额，可能消耗额度。保留其他成员已完成的结果。','The last attempt stopped before dispatch. Call '+who+' once in the original slot. This may use credits. Other completed replies stay in place. '):t('仅重跑 '+who+' 一次，可能消耗额度。保留其他成员已完成的结果。','Retry only '+who+' for one additional call. This may use credits. Other completed replies stay in place. '))+
    (flow?t('失败步骤全部解决后原计划继续执行，剩余步骤计入原调用上限。成员的答复可能在组内共享。','The run continues within its original call limit once all failed steps are resolved. Replies may be shared with the group.'):'');
   showDialog(supplementLabel+' · '+who,'<section class="supply"><p class="expl">'+cost+'</p>'+
    '<div id="supForm"><div class="supReport">'+esc(report(j)||systemText(j.error))+'</div>'+
    (existing?'<b>'+t('已附材料','Current attachments')+'</b><small>'+t('取消勾选即可从该成员本轮输入移出，原件不会删除。','Uncheck a file to exclude it from this member’s next attempt. The original stays intact.')+'</small><div class="supPick">'+existing+'</div>':'')+
-   '<label for="supNote">'+t('补充文字（可选，最多 12,000 字符）','Additional text (optional, up to 12,000 characters)')+'</label><textarea id="supNote" rows="3"></textarea>'+
+   '<label for="supNote">'+t('补充文字（可选，最多 12,000 字符）','Additional text (optional, up to 12,000 characters)')+'</label><textarea id="supNote" rows="3" aria-describedby="supNoteIssue"></textarea><small id="supNoteIssue" class="autoWarning" role="status" hidden></small>'+
    (available?'<b>'+t('从本项目选择','Choose from this project')+'</b><div class="supPick">'+available+'</div>':'')+
    '<label for="supLocal">'+t('添加本机文本文件','Add local text files')+'</label><input type="file" multiple id="supLocal" accept="'+ordinaryText+'">'+
    '<small>'+t('确认后上传至本项目共享文件。保留和新增的附件合计最多 6 份。','After confirmation, uploads are saved to this project’s shared files. Keep or add up to six files in total.')+'</small>'+
    fullOption('supFull',locked,locked)+
    '<div class="row wrap end">'+btn('close',t('取消','Cancel'))+btn('auto-supply-review',t('核对材料','Review materials'),'','','primary')+'</div></div>'+
-   '<div id="supPreview" hidden></div><p id="supError" role="alert"></p></section>')
+   '<div id="supPreview" hidden></div><p id="supError" role="alert"></p></section>');
+  if(previous){
+   $('supNote').value=previous.note;
+   $('supFull').checked=locked||previous.strict;
+   s.choices.forEach((c,i)=>{$('supRow'+i).checked=previous.selected.includes(c.id)});
+   const unavailable=previous.selected.some(id=>!s.choices.some(c=>c.id===id));
+   $('supError').textContent=t('已恢复上次补料草稿，请核对原单和所选材料。','Draft restored. Check the original run and selected files.')+
+    (unavailable?t(' 部分附件已不可用，请重新选择。',' Some files are unavailable. Select them again.'):'')+
+    (previous.unconfirmed?t(' 未确认上传的本机文件需重新选择。',' Reselect local files whose upload was not confirmed.'):'')
+  }
  }
  function reviewSupply(){
   const s=supplement;
@@ -167,7 +212,7 @@ window.AutoUI=(()=>{
    for(const c of items)(payload[c.ws?wsKey:fileKey]??=[]).push(c.id)
   }
   const preview=(title,items)=>!items.length?'':'<p><b>'+title+'</b><br>'+items.map(c=>esc(c.name)+(c.id?' · '+esc(c.id):'')).join('<br>')+'</p>';
-  s.review={payload,local};
+  s.review={payload,local,note,strict,selected:all.map(c=>c.id)};
   $('supPreview').innerHTML='<b>'+t('收件人','Recipient')+' · '+member(s.agent)+'</b><small>'+esc(s.taskId)+'</small>'+
    preview(t('保留','Keep'),keep)+preview(t('新增','Add'),added)+preview(t('上传并发送','Upload and send'),local)+preview(t('本轮移出','Exclude this time'),removed)+
    (note.trim()?'<div class="supReport">'+esc(note)+'</div>':'')+
@@ -179,7 +224,8 @@ window.AutoUI=(()=>{
  async function sendSupply(){
   const s=supplement;
   if(!currentSupply(s)||!s.review)throw Error(staleSupply);
-  const {payload,local}=s.review;
+  const {payload,local,note,strict,selected}=s.review;
+  let uploaded=0;
   s.review=null;posting=working=true;
   let submitted=false;
   try{
@@ -187,17 +233,26 @@ window.AutoUI=(()=>{
    for(const file of local){
     if(!currentSupply(s))throw Error(staleSupply);
     const saved=await api('files',null,file);
-    (payload.fileIds??=[]).push(saved.id)
+    (payload.fileIds??=[]).push(saved.id);
+    selected.push(saved.id);uploaded++
    }
    if(!currentSupply(s))throw Error(staleSupply);
+   const previous=failedSupplies.get(s.key);
+   const signature=JSON.stringify({...payload,nonce:undefined});
+   if(previous?.signature===signature)payload.nonce=previous.nonce;
    submitted=true;
    await api('supplement',payload);
+   failedSupplies.delete(s.key);
    $('modal').close();
    toast(t('已提交补料，请在原记录查看进度。','Materials submitted. Follow progress on the original task.'))
   }catch(e){
+   failedSupplies.set(s.key,{note,strict,selected,unconfirmed:local.length-uploaded,
+    signature:submitted?JSON.stringify({...payload,nonce:undefined}):null,nonce:payload.nonce});
+   if(failedSupplies.size>16)failedSupplies.delete(failedSupplies.keys().next().value);
    showDialog(t('请核对原记录','Check the original record'),'<p class="autoWarning">'+esc(e.message)+'</p><p class="expl">'+
     (submitted?t('未能确认续跑状态。请核对原单，避免重复调用。','Retry status is unconfirmed. Check the original task before retrying.'):t('尚未请求续跑。','No retry was requested. '))+
-    (local.length?t('已上传的文件可从本项目共享文件中选择。','Uploaded files can be selected from this project’s shared files.'):'')+
+    t(' 可在原失败步骤重新打开补料草稿。',' Reopen the draft on the original failed step.')+
+    (local.length>uploaded?t(' 未确认上传的文件需重新选择。',' Reselect files whose upload was not confirmed.'):'')+
     '</p><div class="row end">'+btn('close',t('关闭','Close'))+'</div>')
   }finally{supplement=null;posting=working=false;await sync()}
  }
@@ -212,7 +267,7 @@ window.AutoUI=(()=>{
    if(cmd==='auto-supply-back'){
     supplement.review=null;$('supForm').hidden=false;$('supPreview').hidden=true
    }
-  }catch(e){$('supError').textContent=e.message}
+  }catch(e){dialogIssue(e.message,cmd==='auto-supply-review'&&$('supNote')?.value?.length>12000?$('supNote'):null,$('supError'))}
  }
 
  const restoreLabel=t('找回原回复','Recover reply');
@@ -238,6 +293,25 @@ window.AutoUI=(()=>{
   }
   return urls
  };
+ function urlIssue(){
+  if(!form.web)return '';
+  try{
+   const rows=publicUrls(form.urls),seen=new Set();
+   for(const value of rows){
+    const u=new URL(value);
+    if(!/^https:\/\/[a-z0-9.-]+(?::443)?(?:[/?#]|$)/i.test(value)||u.href.length>2048||
+     !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||
+     /\.(localhost|local|localdomain|internal|lan|intranet|home|corp|arpa|onion|test|invalid|example)$/.test(u.hostname))
+     return t('请使用公开域名的完整 HTTPS 地址。','Use an HTTPS URL with a public domain name.');
+    if(seen.has(u.href))return t('请移除重复网址。','Remove duplicate URLs.');
+    seen.add(u.href);
+    for(const [k,v] of u.searchParams)if(!/^(id|p|page|lang|locale|year|pid)$/i.test(k)||!/^[a-z0-9,_.-]{1,48}$/i.test(v))
+     return t('请删除不受支持的网址参数。','Remove unsupported URL parameters.')
+   }
+  }catch(e){return e.message}
+  return ''
+ }
+ let consentChanged=false;
  let form,posting=false,requestSignature='',nonce,signature='',lastRun='';
  function newForm(){
   const members=state.project.members.filter(a=>agents.includes(a));
@@ -267,7 +341,8 @@ window.AutoUI=(()=>{
   return head+`<div class="autoGrid"><div class="autoPanel surface">
    <div class="row wrap"><label for="autoTopic" class="strong grow">${t('协作目标','Goal')}</label>
    ${btn('auto-example',t('填入示例','Try an example'),'star','','quiet')}<span id="autoCount" class="count"></span></div>
-   <textarea id="autoTopic" rows="4" maxlength="1000" placeholder="${t('希望团队解决什么问题？写下限制条件和最终要拿到的成果。','What should the team achieve? Include any constraints and the result you want.')}">${esc(form.topic)}</textarea>
+   <textarea id="autoTopic" rows="4" aria-describedby="autoTopicIssue" placeholder="${t('希望团队解决什么问题？写下限制条件和最终要拿到的成果。','What should the team achieve? Include any constraints and the result you want.')}">${esc(form.topic)}</textarea>
+   <small id="autoTopicIssue" class="autoWarning" role="status" hidden></small>
    <div class="autoSection">
     <div class="autoSettings">
      <label>${t('负责人','Lead')}<select id="autoLead">${form.members.map(a=>`<option value="${a}" ${a===form.lead?'selected':''}>${member(a)}</option>`).join('')}</select></label>
@@ -288,10 +363,11 @@ window.AutoUI=(()=>{
     ${fullOption('autoFull',form.requireFull)}
     <label class="autoCheck autoPreset"><input id="autoWeb" type="checkbox" ${form.web?'checked':''}><span><b>${t('指定公开网页','Include specific public pages')}</b> <span class="muted">${t('可单独开启，也可与自主搜索一起用','Optional, independent of web search')}</span></span></label>
     <div id="autoSources" ${form.web?'':'hidden'}><label for="autoUrls">${t('每行一个 HTTPS 网址，最多 3 个。请勿提供含有密钥或私人信息的链接。','Enter up to three HTTPS URLs, one per line. Leave out tokens and personal information.')}</label>
-    <textarea id="autoUrls" rows="3" placeholder="https://…" spellcheck="false">${esc(form.urls)}</textarea>
+    <textarea id="autoUrls" aria-describedby="autoUrlIssue" rows="3" placeholder="https://…" spellcheck="false">${esc(form.urls)}</textarea>
+    <small class="autoWarning" id="autoUrlIssue" hidden></small>
     <label class="autoCheck"><input id="autoConsent" type="checkbox" ${form.consent?'checked':''}>${t('同意本机访问以上网址，并向所选成员分享网址和摘录。','I agree to fetch these pages and share their URLs and excerpts with the selected members.')}</label></div>
    </section>
-   <div class="autoBottom"><div class="grow"><b id="autoHint"></b>
+   <div class="autoBottom"><div class="grow"><b id="autoHint" role="status"></b>
     <small>${t('成员可以相互转交任务和相关答复全文。真实调用会使用模型额度。','Members may pass work and complete relevant replies to each other. Calls use your model quota.')}</small></div>
     ${btn('auto-start',t('开始协作','Start run'),'play','','primary')}</div>
    </div><div class="autoRail">${right}
@@ -308,6 +384,7 @@ window.AutoUI=(()=>{
   const who=missing.map(member).join(', ');
   return t(`${who} 的工作区连接尚未就绪。请先检查连接或关闭文件互传。`,`${who} cannot receive files yet. Check the connection or turn off handoffs.`)
  }
+ const goalIssue=()=>textIssue($('autoTopic'),t('协作目标','Goal'),form.topic,1000);
  function refresh(){
   if(!form||!$('autoTopic'))return;
   $('autoCount').textContent=form.topic.length+' / 1000';
@@ -323,14 +400,24 @@ window.AutoUI=(()=>{
    if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):t('离线','Offline')
   }
   const offline=form.agents.some(a=>!state.agents[a]?.online);
-  const problem=form.agents.length<2?t('至少选两位成员','Select at least two members'):
+  const address=urlIssue(),share=address||(form.web&&!form.consent?(consentChanged?t('成员或网址已变更，请重新同意分享。','Recipients or URLs changed. Confirm sharing again.'):t('请确认分享网址及摘录。','Confirm sharing of URLs and excerpts.')):'');
+  $('autoUrls')?.setAttribute?.('aria-invalid',String(!!address));
+  const urlNote=$('autoUrlIssue');if(urlNote){urlNote.hidden=!share;setHint(urlNote,share)}
+  const problem=goalIssue()||(form.agents.length<2?t('至少选两位成员','Select at least two members'):
    offline?t('请连接所选成员或更改选择','Connect selected members or change the team'):
-   form.web&&(!form.consent||!form.urls.trim())?t('请添加网址并确认分享','Add URLs and confirm sharing'):workspaceIssue();
-  $('autoHint').textContent=problem||t(`最多调用 ${form.budget} 次`,`Up to ${form.budget} calls`);
+   share||workspaceIssue());
+  const reason=problem||(!connected?t('正在重新连接，请稍候。','Reconnecting. Please wait.'):posting?t('正在提交…','Submitting…'):!form.topic.trim()?t('请填写协作目标。','Enter a goal to start.'):'');
+  setHint($('autoHint'),reason||t(`最多调用 ${form.budget} 次`,`Up to ${form.budget} calls`));
   const start=document.querySelector('[data-do="auto-start"]');
-  if(start)start.disabled=!!problem||!form.topic.trim()||!connected||posting;
+  if(start){start.disabled=!!reason;start.setAttribute?.('aria-describedby','autoHint')}
  }
  function edit(el){
+  if(el.id==='supNote'){
+   const error=textIssue(el,t('补充文字','Additional text'),el.value,12000);
+   const button=document.querySelector('[data-do="auto-supply-review"]');if(button)button.disabled=!!error;
+   return
+  }
+  if((el.id==='autoNote'||/^auto(?:Brief|Peer)-\d+$/.test(el.id))&&state.autoDetail)return resumeIssue(state.autoDetail);
   if(!form||!$('autoTopic'))return;
   if(el.id==='autoTopic')form.topic=el.value;
   else if(el.id==='autoBudget')form.budget=Number(el.value);
@@ -347,7 +434,11 @@ window.AutoUI=(()=>{
   else if(el.id==='autoUrls')form.urls=el.value;
   else if(el.id==='autoConsent')form.consent=el.checked;
   else return;
-  if(['autoUrls','autoWeb','autoLead'].includes(el.id)||el.dataset.autoAgent)$('autoConsent').checked=form.consent=false;
+  if(['autoUrls','autoWeb','autoLead'].includes(el.id)||el.dataset.autoAgent){
+   consentChanged=form.web&&(form.consent||consentChanged);
+   $('autoConsent').checked=form.consent=false
+  }
+  if(el.id==='autoConsent'&&form.consent)consentChanged=false;
   refresh()
  }
 
@@ -453,11 +544,11 @@ window.AutoUI=(()=>{
   const raw=field.value,query=raw.normalize('NFKC').trim().replace(/ +/g,' ');
   const invalid=raw.length>200||query.length<2||query.length>100||
    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw)||!(/^[\p{L}\p{N}][\p{L}\p{N}\p{M} .,'’#+()_?，。、？-]*$/u.test(query));
-  warning.hidden=!invalid;
+  warning.hidden=true;
   if(!invalid)return query;
-  warning.textContent=t('请填写一行 2–100 个字符的公开关键词，不要包含网址或特殊符号。内容未发送。',
+  const msg=t('请填写一行 2–100 个字符的公开关键词，不要包含网址或特殊符号。内容未发送。',
    'Use a single line of 2–100 characters. Remove URLs and special symbols. Nothing was sent.');
-  field.focus?.()
+  dialogIssue(msg,field,warning)
  }
  function spareCalls(f){
   const pending=f.steps.filter(s=>!s.taskId).length+Number(!f.steps.some(s=>s.kind==='final'))+(f.steps.length===1?f.agents.length-1:0);
@@ -551,11 +642,15 @@ window.AutoUI=(()=>{
   if(same&&lastRun===k&&signature===updated)return;
   const expanded=new Map();
   if(same)for(const el of q('[data-auto-expand]'))expanded.set(el.dataset.autoExpand,el.open);
+  const restore=same&&rememberFocus(page);
   page.innerHTML=detail(f);
   for(const el of q('[data-auto-expand]'))if(expanded.has(el.dataset.autoExpand))el.open=expanded.get(el.dataset.autoExpand);
+  if(restore)restore();
   signature=updated;lastRun=k
  }
  function makeRequest(){
+  const tooLong=goalIssue();if(tooLong)throw Error(tooLong);
+  const address=urlIssue();if(address)throw Error(address);
   const urls=form.web?publicUrls(form.urls):[];
   if(!form.topic.trim()||form.agents.length<2||form.web&&!form.consent)throw Error(t('请核对协作目标、参与成员和网页授权。','Check your goal, team and sharing consent.'));
   const issue=workspaceIssue();if(issue)throw Error(issue);
@@ -565,14 +660,19 @@ window.AutoUI=(()=>{
   if(requestSignature!==json){nonce=crypto.randomUUID();requestSignature=json}
   return {...data,nonce}
  }
- async function send(path,payload){
+ async function send(path,payload,confirmedDraft){
   if(posting||working)return;
+  if(payload.action==='start'&&confirmedDraft!==JSON.stringify(form))
+   return toast(t('草稿已修改，请重新确认。','Your draft changed. Check the updated version before starting.'));
   posting=true;working=true;refresh();
   try{
    const result=await api(path,path==='auto'?{lang:en?'en':'zh',...payload}:payload);
    if(payload.action==='start'&&isId(result.id)){
-    form=null;requestSignature='';
-    go(result.id)
+    requestSignature='';
+    if(confirmedDraft===JSON.stringify(form)){
+     form=null;
+     go(result.id)
+    }else toast(t('上一项协作已启动。后续编辑已留在草稿中。','The previous run started. Your later edits are still in the draft.'))
    }
    await sync();
    if(path==='restore-copy'){
@@ -597,15 +697,33 @@ window.AutoUI=(()=>{
    t('校验并恢复','Verify and restore'),()=>send('recover',{id,agent,runId}))
  }
  const manual=f=>!f.actionIssue&&f.status==='error'&&f.stage==='plan'&&f.steps.length===1&&f.steps[0].status==='done';
+ function resumeIssue(f){
+  const note=$('autoNote');if(!note)return '';
+  const issues=[textIssue(note,t('补充要求','Additional instructions'),note.value,300)];
+  if(note.value.trim()&&f.notes?.length>=5&&!issues[0]){
+   const message=t('已有 5 条补充要求。请清空本次补充后再继续。','All five notes are in use. Clear this note to continue.');
+   const hint=$('autoNoteIssue');hint.hidden=false;hint.textContent=message;
+   note.setAttribute?.('aria-invalid','true');note.setCustomValidity?.(message);issues.push(message)
+  }
+  if(manual(f))for(const [i,a] of f.agents.filter(a=>a!==f.lead).entries()){
+   const box=$('autoBrief-'+i);
+   issues.push(textIssue(box,t(member(a)+' 的分工',member(a)+' assignment'),box?.value,420))
+  }
+  const error=issues.find(Boolean)||'',button=document.querySelector('[data-do="auto-continue"]');
+  if(button)button.disabled=!!error;
+  return error
+ }
  function resume(f){
   const peers=f.agents.filter(a=>a!==f.lead);
   const reread=f.urls?.length&&!f.sources?.length?t('会再次读取已授权的网页。','The approved pages will be fetched again.'):
    f.searches?.some(item=>['error','pending'].includes(item.status))?t('将再次向搜索服务提交尚未完成的关键词。','Unfinished queries will be sent to the search service again.'):
    pendingAction(f)?t('会再次处理该成员已提交的请求。','The original request will be processed again.'):'';
   const fields=!manual(f)?'':`<p class="expl">${t('计划未通过校验。请替每位成员填写分工，沿用原计划回复，无需再次请求负责人拆解。','The plan did not validate. Assign work below to continue without another planning call.')}</p>${peers.map((a,i)=>
-   `<label>${member(a)}<textarea rows="2" maxlength="300" id="autoBrief-${i}"></textarea></label>
+   `<label>${member(a)}<textarea rows="2" aria-describedby="autoBrief-${i}Issue" id="autoBrief-${i}"></textarea></label>
+   <small id="autoBrief-${i}Issue" class="autoWarning" role="status" hidden></small>
    ${peers.length===2?`<label class="autoCheck"><input type="checkbox" id="autoPeer-${i}">${t('等待','Wait for')} ${member(peers[1-i])}</label>`:''}`).join('')}`;
-  showDialog(t('继续协作','Resume run'),`<div class="autoDialog">${fields}<label>${t('补充要求（可选）','Additional instructions (optional)')}<textarea id="autoNote" rows="3" maxlength="300"></textarea></label>
+  showDialog(t('继续协作','Resume run'),`<div class="autoDialog">${fields}<label>${t('补充要求（可选）','Additional instructions (optional)')}<textarea id="autoNote" rows="3" aria-describedby="autoNoteIssue"></textarea></label>
+  <small id="autoNoteIssue" class="autoWarning" role="status" hidden></small>
   <p class="expl">${reread} ${t('保留已完成的成果，后续步骤仍受原调用上限约束。','Completed work stays in place. The original call limit still applies.')}</p>
   <div class="row end">${btn('close',t('取消','Cancel'))}${btn('auto-continue',t('继续','Resume'),'play',f.id,'primary')}</div></div>`)
  }
@@ -620,14 +738,14 @@ window.AutoUI=(()=>{
    return form.topic?confirmBox(t('替换目标','Replace goal'),t('用示例替换当前目标？','Replace the current goal with the example?'),t('替换','Replace'),fill):fill()
   }
   if(cmd==='auto-start'){
-   const payload=makeRequest(),who=payload.agents.map(member).join(', ');
+   const payload=makeRequest(),who=payload.agents.map(member).join(', '),confirmedDraft=JSON.stringify(form);
    const web=(payload.web?t(`将读取 ${payload.urls.length} 个网址并分享来源摘录。`,`Fetch ${payload.urls.length} public page(s) and share excerpts. `):'')+
     (payload.search?t('中心可向外部服务提交成员选择的公开关键词。','Members can choose public queries to send to search services. '):'')+
     (payload.handoff?t('成员可以在组内自行转交本轮生成的文件。','Members can share files created in this run with one another. '):'')+(payload.requireFull?fullConsent:'');
    return confirmBox(t('确认自主协作','Confirm autonomous run'),
     t(`由 ${member(payload.lead)} 负责，授权 ${who} 分享本轮分工与相关答复全文。${web}最多调用模型 ${payload.budget} 次，可能消耗额度。`,
     `${member(payload.lead)} will lead. Allow ${who} to share assignments and complete relevant replies. ${web}Up to ${payload.budget} model calls may consume credits.`),
-    t('确认开始','Start run'),()=>send('auto',payload))
+    t('确认开始','Start run'),()=>send('auto',payload,confirmedDraft))
   }
   if(cmd==='auto-restore-copy'){
    const current=()=>task?.jobs.find(j=>j.agent===id),job=current();
@@ -690,11 +808,12 @@ window.AutoUI=(()=>{
     })
   }
   if(cmd==='auto-continue'&&id===f.id){
+   const issue=resumeIssue(f);if(issue)return dialogIssue(issue,document.querySelector('.autoDialog [aria-invalid="true"]'));
    const note=$('autoNote').value.trim(),data=note?{note}:{};
    if(manual(f)){
     const peers=f.agents.filter(a=>a!==f.lead);
     data.plan=peers.map((agent,i)=>({agent,brief:$('autoBrief-'+i).value.trim(),needs:$('autoPeer-'+i)?.checked?[peers[1-i]]:[]}));
-    if(data.plan.some(row=>!row.brief)||data.plan.every(row=>row.needs.length))return toast(t('请完整填写分工，并避免相互等待。','Enter every assignment and avoid circular dependencies.'))
+    if(data.plan.some(row=>!row.brief)||data.plan.every(row=>row.needs.length))return dialogIssue(t('请完整填写分工，并避免相互等待。','Enter every assignment and avoid circular dependencies.'),$('autoBrief-'+Math.max(0,data.plan.findIndex(row=>!row.brief))))
    }
    $('modal').close();return post('resume',data)
   }
@@ -706,6 +825,6 @@ window.AutoUI=(()=>{
  }
  document.addEventListener('close',e=>{if(e.target.id==='modal'&&!e.target.open&&!posting)supplement=null},true);
  document.addEventListener('input',e=>edit(e.target));
- return {title:label,isId,render,backLink,act,restoreButton,syncLead,sources,searches,transfers,pendingAction,searchRecovery,incomplete,recoverable,report,pickerHint,previewHint,fullFailure,fullOption,fullConsent,syncFull,supplementButton,readDetails};
+ return {title:label,isId,render,rememberFocus,backLink,act,restoreButton,syncLead,sources,searches,transfers,pendingAction,searchRecovery,incomplete,recoverable,report,pickerHint,previewHint,fullFailure,fullOption,fullConsent,syncFull,supplementButton,readDetails,textIssue,hasDraft:()=>!!(form?.topic?.trim()||form?.urls?.trim())};
 })();
 

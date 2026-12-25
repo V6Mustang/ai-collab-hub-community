@@ -34,6 +34,26 @@ function fixture(t){
   restart(){workspace.close();workspace=init();workspace.pump()}};
 }
 const rejected=fn=>assert.throws(fn,e=>e.public===true);
+test('a verified extended answer survives saving the real task as a version, restart, comparison and restore',async t=>{
+ const f=fixture(t),rt=f.home,doc=rt.files.add('sample.md',Buffer.from('原文'));
+ const task=rt.create({topic:'sample',agents:['gemini'],fileIds:[doc.id],requireFull:true});
+ const text='🐳'.repeat(20000)+'x'.repeat(27998)+'\n尾';
+ assert.equal(f.calls[0].allowLongText,true);
+ f.calls[0].finish(text,{readEvidence:[{index:1,source:'file',bytes:6,mode:'full-v1'}]});
+ await flush();
+ const saved=rt.changed({action:'saveVersion',agent:'gemini',taskId:task.id,text:'ignored'});
+ assert.equal(saved.text,text);assert.equal(saved.runId,task.jobs[0].runId);
+ f.restart();
+ assert.deepEqual(f.w.spaces.get('home').versions,[saved]);
+ assert.equal(f.home.queue.get(task.id).jobs[0].text,text);
+ const restored=f.home.changed({action:'restoreVersion',versionId:saved.id}).versions[0];
+ f.restart();
+ assert.deepEqual(f.w.spaces.get('home').versions,[restored,saved]);
+ assert.equal(restored.text,text);assert.equal(restored.restoredFrom,saved.id);
+ assert.equal(restored.sha256,saved.sha256);assert.equal(restored.agent,'gemini');
+ const diff=f.home.changed({action:'compare',leftId:saved.id,rightId:restored.id});
+ assert.equal(diff.lines.map(l=>l.text).join('\n'),text);assert.equal(f.calls.length,1)
+});
 test('one full round carries approved memory, user image marks and per-agent excerpts through the actual driver boundary',async t=>{
  const f=fixture(t),rt=f.home;
  assert.deepEqual(rt.summary().members,agents);

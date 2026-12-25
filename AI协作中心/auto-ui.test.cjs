@@ -442,3 +442,55 @@ test('full text receipts need matching evidence, distinguish measured vs estimat
  j.agent='gemini';j.readEvidence.forEach(r=>r.mode='full-v1');assert.match(ui.readDetails(j),/Verified text bundle/);
  j.status='error';assert.doesNotMatch(ui.readDetails(j),/Full text verified/)
 });
+
+test('failed supplement restores the original note and checked upload with the same request ID after review',async()=>{
+ const {ctx,ui,el,state,display}=fixture(true),posted=[],file={id:'f-aaaaaaaaaaaaaaaa',name:'a.txt',size:4,owner:'user',kind:'text'};
+ const issue=run({status:'error',steps:[missing()]});
+ display(issue);state.files=[];
+ ctx.api=async(path,payload)=>{
+  if(path==='files'){state.files.push(file);return file}
+  posted.push(payload);throw Error('unknown')
+ };
+ ui.act('auto-supplement','0');el('supLocal').files=[file];el('supNote').value='test';el('supFull').checked=true;
+ ui.act('auto-supply-review');await ui.act('auto-supply-send');
+ el('supNote').value='';el('supLocal').files=[];el('supFull').checked=false;
+ ui.act('auto-supplement','0');assert.equal(el('supNote').value,'test');assert(el('supRow0').checked&&el('supFull').checked);
+ ui.act('auto-supply-review');await ui.act('auto-supply-send');
+ assert.equal(posted.length,2);assert.equal(posted[1].nonce,posted[0].nonce);assert.deepEqual(posted[1].fileIds,posted[0].fileIds);
+ issue.steps[0].runId='r-'+'c'.repeat(16);el('supNote').value='';ui.act('auto-supplement','0');assert.equal(el('supNote').value,'')
+});
+test('refresh targets a unique keyboard control only when focus was lost during replacement',()=>{
+ const {ctx,ui}=fixture(),d=ctx.document;
+ const item=()=>({dataset:{do:'auto-retry',id:'2'},isConnected:false,focus(){this.focused=true}});
+ const old=d.activeElement=item(),row=item(),other=item();
+ const root={contains:el=>el===old,querySelectorAll:()=>[row]};
+ const restore=ui.rememberFocus(root);
+ d.activeElement=other;restore();assert(!row.focused);
+ d.activeElement=d.body={};restore();assert(row.focused)
+});
+test('empty run and offline states explain why submission is disabled',()=>{
+ const {ctx,display,input,start,el}=fixture(true);display();
+ assert(start.disabled);assert.match(el('autoHint').textContent,/Enter a goal/);
+ ctx.connected=false;input('autoTopic','Example');assert(start.disabled);assert.match(el('autoHint').textContent,/Reconnecting/)
+});
+
+test('URL changes provide inline feedback and recipients must be approved again',()=>{
+ const {display,start,el,input}=fixture(true);
+ display();input('autoTopic','Example');input('autoWeb',true);
+ for(const bad of ['http://example.org/','https://localhost/','https://example.org/?key=test','https://example.org\nhttps://example.org/']){
+  input('autoUrls',bad);input('autoConsent',true);
+  assert(start.disabled);assert.equal(el('autoUrlIssue').hidden,false)
+ }
+ input('autoUrls','https://example.org/?lang=en');input('autoConsent',true);assert(!start.disabled);
+ input('gem',false,'gemini');assert(start.disabled);assert.match(el('autoUrlIssue').textContent,/Recipients.*again/);
+ input('autoConsent',true);assert(!start.disabled);assert(el('autoUrlIssue').hidden)
+});
+test('long supplement is preserved with inline limits and a persistent modal message on submit',()=>{
+ const {ctx,ui,display,input,el,start,requests}=fixture(true),errors=[];
+ ctx.showDialogIssue=(msg,field)=>errors.push({msg,field});
+ display(run({status:'error',steps:[missing()]}));ui.act('auto-supplement','0');
+ const long='Z'.repeat(12000)+'尾';input('supNote',long);
+ assert.equal(start.disabled,true);assert.equal(el('supNote').value,long);assert.match(el('supNoteIssue').textContent,/intact/);
+ ui.act('auto-supply-review');assert.equal(errors[0].field,el('supNote'));assert.equal(requests.length,0);
+ input('supNote','valid');assert.equal(start.disabled,false);assert(el('supNoteIssue').hidden)
+});

@@ -54,7 +54,7 @@ test('stdio subprocess handshake, newline framing and default tool discovery do 
  const r=spawnSync(process.execPath,['mcp.cjs'],{cwd:__dirname,input,encoding:'utf8',timeout:5000,windowsHide:true});
  assert.equal(r.status,0,r.stderr);assert.equal(r.stderr,'');
  const [init,list,...other]=r.stdout.trim().split('\n').map(line=>JSON.parse(line));
- assert.equal(other.length,0);assert.equal(init.result.serverInfo.version,'2.7.3');
+ assert.equal(other.length,0);assert.equal(init.result.serverInfo.version,'2.8.4');
  assert.equal(list.id,'b');assert.deepEqual(list.result.tools,available());
  assert.equal(list.result.tools.length,5);
  const refused=spawnSync(process.execPath,['mcp.cjs','--allow-all'],{cwd:__dirname,input,encoding:'utf8',windowsHide:true});

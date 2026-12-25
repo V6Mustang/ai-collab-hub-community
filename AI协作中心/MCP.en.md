@@ -1,6 +1,42 @@
-# Connect AI Collab Hub V2.7.3 through MCP
+# Connect AI Collab Hub V2.8.4 through MCP
 
 [简体中文](./MCP.md) · [Agent quick start](./AGENTS.en.md)
+
+## File exchange and recovery
+
+[Change history](./CHANGELOG.md) · Recheck the original run before authorizing recovery.
+
+These are separate examples. Substitute real file, task, version and unique request IDs. Confirm the project and permissions first. Repeat --file-id as needed. Use --require-full for text pages. Use --native-image with ask and --deliver only. Read at most five consecutive completed replies with --after 0, then continue with cursor. Request --files and --receipts as needed. recheck makes no model calls. Use recover only with approval and the version from recheck. On recover, --handoff separately authorizes replacement of an expired session. On start it authorizes file transfers. Increase the total with --budget only if approved. Resolve lost receipts by the original request ID. Never blindly resend. For MCP use --sessions and enable --allow-dispatch for approved actions. hub_session_start supports fileIds, imageMode, requireFull, deliver, handoff and nativeImage. Use hub_session_control for recheck or recover and hub_sessions for after, files and receipts.
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs auto --pool gemini --workers 3 "Review the layout" --review --budget 11 --file-id f-ID --original --deliver --handoff --request-id layout083
+node agent-cli.cjs sessions result --request-id layout083 --after 0 --files --receipts
+node agent-cli.cjs sessions recheck r-ID
+node agent-cli.cjs sessions recover r-ID --version N --confirmed --request-id repair083
+node agent-cli.cjs sessions result r-ID --after 5 --files --receipts
+~~~
+
+### Agent and adapter reference
+
+Use these examples separately from the installation folder. Verify AI_HUB_PROJECT and permissions before sending. Use actual run and session IDs. Request IDs are 8–48 alphanumeric characters, underscores or hyphens, starting with a letter or digit. Use --policy auto --from r-ID to reuse the latest matching lineup. Output is compact unless you request --full. For read-only MCP, use node mcp.cjs --sessions. Add --allow-dispatch only with dispatch permission.
+
+**Surface attention from any harness immediately**. Tell the user what was received, what might have been billed and what needs manual intervention. Recheck the original receipt and the connection without resending. Read alerts via authenticated local GET /api/attention. Custom clients can POST /api/attention with the usual local anti-forgery headers and {"harness":"MyClient","agent":"assistant","revision":"v4","code":"restart_required"}. Use connection_check when uncertain. Refresh outstanding notices every minute. After two minutes without a refresh the status becomes unverified. Report ready for the same revision only after checking the new heartbeat. Reports live in the running server process. Report again on reconnect. Never include private information, commands or paths.
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs ask "gemini*2" "Compare two layouts" --fresh --request-id layout801
+node agent-cli.cjs auto --pool gemini --workers 3 "Plan a small exhibition" --review --budget 11 --request-id exhibit81
+node agent-cli.cjs sessions result --request-id exhibit81
+node agent-cli.cjs sessions result r-ID --message 11
+node agent-cli.cjs chat gemini "Check the total" --session s-ID --request-id follow801
+node agent-cli.cjs sessions intervene r-ID --note "Use 40 seats"
+node agent-cli.cjs sessions pause r-ID
+node agent-cli.cjs sessions resume r-ID
+node agent-cli.cjs sessions stop r-ID
+node agent-cli.cjs sessions archive s-ID
+node agent-cli.cjs schema sessions-all
+~~~
 
 A compatible AI client can query your local hub over MCP. For occasional use, the [CLI](./AGENTS.en.md) reaches the same backend.
 

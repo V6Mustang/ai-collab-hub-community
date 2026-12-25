@@ -11,8 +11,8 @@ const {crc32,deflateRawSync} = require('node:zlib');
 const {run,parse} = require('./install.cjs');
 const onWindows = process.platform === 'win32' ? test : test.skip;
 const api = 'https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/';
-const version = 'v2.7.3';
-const name = 'AI-Collab-Hub-v2.7.3-Windows.zip';
+const version = 'v2.8.4';
+const name = 'AI-Collab-Hub-v2.8.4-Windows.zip';
 const url = 'https://github.com/V6Mustang/ai-collab-hub-community/releases/download/' + version + '/' + name;
 const cdn = 'https://release-assets.githubusercontent.com/github-production-release-asset/test';
 const hash = b => createHash('sha256').update(b).digest('hex');
@@ -27,7 +27,7 @@ function sample(extra=[]) {
     const key = Buffer.from('AI协作中心/' + entry);
     const stored = entry === 'avatars/sample.png';
     const content = stored ? Buffer.alloc(200_000,0x81) :
-      Buffer.from(entry === 'index.html' ? '<title>AI 协作中心 V2.7.3</title>' : 'inert sample');
+      Buffer.from(entry === 'index.html' ? '<title>AI 协作中心 V2.8.4</title>' : 'inert sample');
     const value = stored ? content : deflateRawSync(content);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50);
@@ -91,7 +91,7 @@ function fixture(t) {
 
 test('requires a single mode and strict optional values',()=>{
   for (const args of [[],['--install','--check'],['--check','--force'],['--check','--version','latest'],
-    ['--install','--version','v2.7.3/../'],['--check','--sha256','invalid'],
+    ['--install','--version','v2.8.4/../'],['--check','--sha256','invalid'],
     ['--check','--version',version,'--version',version]]) assert.throws(()=>parse(args));
 });
 onWindows('latest preflight never writes files or downloads the asset',async t=>{

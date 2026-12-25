@@ -20,3 +20,8 @@ To the extent V6Mustang can license them, this project’s contributions to the 
 These terms cover only the rights this project can grant. The whale’s creator has published a separate statement. No uniform upstream license has been verified for the other three characters. Public display alone does not grant rights to designs, videos, names or trademarks. Replace the bundled character art in commercial builds and check any remaining third-party rights.
 
 The visual assets include the `avatars` directory, website character images and artwork, parts and previews derived from them. Animation, interface and installer code use MIT. For corrections, missing credits or removal requests, [open a project issue](https://github.com/V6Mustang/ai-collab-hub-community/issues) with a public source link and the affected location. No personal details are needed.
+
+
+## Workspace illustration
+
+The seaside studio in harbor.jpg was generated for this workspace with Antigravity’s built-in image tool, reported as Nano Banana. The host did not supply a specific model version. The code license does not grant separate rights to this image.

@@ -15,7 +15,7 @@ const previous=hasClassic?p.resolve(__dirname,'..',local.classicFolder):p.join(_
 const hash=s=>crypto.createHash('sha256').update(s.toLowerCase()).digest('hex');
 const names=['codex','claude','gemini'];
 const rules={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; connect-src 'self'; img-src 'self' blob:; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin','Cross-Origin-Opener-Policy':'same-origin','Referrer-Policy':'no-referrer'};
-const assets={'/':['index.html','text/html'],'/panel.css':['panel.css','text/css'],'/panel.js':['panel.js','text/javascript'],'/brand.svg':['brand.svg','image/svg+xml']};
+const assets={'/harbor.jpg':['harbor.jpg','image/jpeg'],'/':['index.html','text/html'],'/panel.css':['panel.css','text/css'],'/panel.js':['panel.js','text/javascript'],'/brand.svg':['brand.svg','image/svg+xml']};
 for(const name of ['canvas','studio','pets']){
  assets['/'+name+'.js']=[name+'.js','text/javascript'];assets['/'+name+'.css']=[name+'.css','text/css']
 }
@@ -24,7 +24,7 @@ assets['/pet-motion.css']=['pet-motion.css','text/css'];
 for(const [i,file]of ['white-dragon','claude-amber','gemini'].entries())assets['/'+names[i]+'.png']=['avatars/'+file+'.png','image/png'];
 assets['/costume.png']=['avatars/costume.png','image/png'];
 assets['/sleeves.png']=['avatars/sleeves.png','image/png'];
-for(const name of ['crown','relay-ui','harness-ui','rice']){
+for(const name of ['crown','relay-ui','harness-ui','rice','workbench','twins-ui','sessions-ui','connection-alerts']){
  assets['/'+name+'.js']=[name+'.js','text/javascript'];assets['/'+name+'.css']=[name+'.css','text/css']
 }
 assets['/gemini-base.png']=['avatars/gemini-base.png','image/png'];
@@ -137,7 +137,8 @@ function adapters(){
   try{const [one,two]=await Promise.all([classic(),classic(true)]);prior=two==='active'?'active':one}
   finally{pending=false}
  };
- return {check,get classic(){return prior},agents(){
+ const twins=require('./twins-driver.cjs').createDriver({root:previous,ready:()=>['checking','conflict','active'].includes(prior)?{online:false}:ag.status()});
+ return {check,twins,sessionCodex:codex.status,get classic(){return prior},agents(){
   let remote;try{remote=ag.status()}catch{remote={online:false,reason:'未找到专用连接，请检查原版安装。'}}
   const agents={codex:{...codex.status(),vision:true,relay:true,fullContext:true,optionalTools:['hub_calculate','hub_find','hub_read_page']}};
   for(const id of names.slice(1)){
@@ -156,7 +157,13 @@ async function body(req,limit){
 }
 function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
  const clients=new Set(),key=crypto.randomBytes(32).toString('hex'),seen=new Map();
- let authority,origin,workspace,rev=0,closed=false,timer,flush,agents={},signature='',t=0;
+ // HTTP/1.1 tabs share a small per-origin socket pool. Even pre-upgrade
+ // dashboards reconnect here, so limiting only the new JS is insufficient.
+ const legacyStreams=new Set(),boot=crypto.randomBytes(8).toString('hex');
+ let rawAgents={},authority,origin,workspace,rev=0,closed=false,timer,flush,agents={},signature='',t=0;
+ const health=require('./attention.cjs').createAttention({changed});
+ const alerts=()=>health.list(rawAgents,[drivers.twins?.attention?.(),...(drivers.attention?.()||[])]);
+ const warnings=()=>{const a=alerts();return a.length?{attention:a}:{}};
  const stop=p.join(root,'hub-stop-'+process.pid);
  const busy=()=>workspace.busy();
  function changed(){
@@ -169,7 +176,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   for(const r of clients)r.end();clients.clear();workspace?.close();server.close();server.closeAllConnections()
  }
  function scan(){
-  agents=capabilities(drivers.agents());
+  rawAgents=drivers.agents();agents=capabilities(rawAgents);
   const sig=JSON.stringify([agents,drivers.classic]);
   if(sig!==signature){signature=sig;changed()}
  }
@@ -192,9 +199,16 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return reply(200,fs.readFileSync(p.join(__dirname,name)),mime+(img?'':'; charset=utf-8'),img?{'Cache-Control':'private, max-age=900'}:{})
    }
    if(h['sec-fetch-site']&&h['sec-fetch-site']!=='same-origin')return deny();
-   if(url==='/api/events'){
-    res.writeHead(200,{...rules,'Content-Type':'text/event-stream','Connection':'keep-alive'});clients.add(res);
-    res.on('close',()=>clients.delete(res));res.write('retry: 1800\ndata: '+rev+'\n\n');return
+   if(url==='/api/events'||url==='/api/events?panel=2'){
+    const legacy=url==='/api/events',busy=clients.size>=3||(legacy&&legacyStreams.size>=2);
+    res.writeHead(200,{...rules,'Content-Type':'text/event-stream','Connection':'keep-alive'});
+    const hello='retry: '+crypto.randomInt(2400,4800)+'\n'+(legacy?'':'id: '+boot+'\n');
+    // Old EventSource clients get one ordinary revision and a staggered
+    // retry. New panels switch to short reads without claiming a socket.
+    if(busy)return res.end(hello+(legacy?'':'event: standby\n')+'data: '+rev+'\n\n');
+    clients.add(res);if(legacy)legacyStreams.add(res);
+    res.on('close',()=>{clients.delete(res);legacyStreams.delete(res)});
+    res.write(hello+'data: '+rev+'\n\n');return
    }
    const file=/^\/api\/files\/(f-[0-9a-f]{16})(\/view)?$/.exec(url);
    if(file){
@@ -208,7 +222,15 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return rt.relay.download(download[1],download[2],req,res,rules)
    }
    if(h['x-ai-hub-panel']!=='2')return deny();
-   if(url==='/api/agent')return reply(200,{key,agents,classic:drivers.classic,rulesEnabled:workspace.rules.enabled,rev});
+   if(url==='/api/revision')return reply(200,{rev,boot});
+   if(url==='/api/attention')return reply(200,{alerts:alerts()});
+   if(url==='/api/sessions')return reply(200,rt.sessions().list());
+   const multi=/^\/api\/sessions\/(r-[0-9a-f]{16}|request\/[0-9a-f-]{36})$/.exec(url);
+   if(multi)return reply(200,rt.sessions().get(multi[1]));
+   if(url==='/api/twins')return reply(200,rt.twins().list());
+   const twinReceipt=/^\/api\/twins\/([a-f0-9-]{36})$/.exec(url);
+   if(twinReceipt)return reply(200,rt.twins().find(twinReceipt[1])||{found:false});
+   if(url==='/api/agent')return reply(200,{key,agents,...warnings(),classic:drivers.classic,rulesEnabled:workspace.rules.enabled,rev});
    const progress=/^\/api\/progress\/(t-[0-9a-f]{16})$/.exec(url);
    if(progress){
     const id=progress[1],s=reviews.get(id),[row]=queue.summaries(s?.currentId||id);
@@ -230,10 +252,10 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return reply(200,reviews.get(id)??(reviews.isPending(id)?{id,status:'running',stage:'proposal',round:0,currentId:null}:null))
    }
    if(url==='/api/rules')return reply(200,workspace.rules.view(agents));
-   if(url==='/api/onboarding')return reply(200,Object.fromEntries(names.map(id=>{
+   if(url==='/api/onboarding')return reply(200,{...warnings(),...Object.fromEntries(names.map(id=>{
     const a=agents[id];
     return [id,{online:a?.online===true,vision:a?.vision===true,relay:a?.relay===true,nativeImage:a?.nativeImage===true}];
-   })));
+   }))});
    const flow=/^\/api\/auto\/(a-[a-f0-9]{16})(\/status)?$/.exec(url);
    if(flow)return reply(200,usage.flow(rt.flows.view(rt.flows.get(flow[1]),!flow[2]),queue));
    const autoReq=/^\/api\/auto-request\/([a-f0-9-]{24,64})$/.exec(url);
@@ -241,7 +263,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    if(url==='/api/state'){
     const tasks=queue.summaries();
     for(const t of tasks){const fid=rt.flows.owner(t.id);if(fid)t.flowId=fid}
-    return reply(200,{rev,key,agents,rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,flows:rt.flows.list(),relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
+    return reply(200,{rev,key,agents,...warnings(),rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,flows:rt.flows.list(),relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
    }
    if(url==='/api/project')return reply(200,workspace.spaces.get(projectId));
    const task=/^\/api\/tasks\/(t-[a-f0-9]{16})$/.exec(url);
@@ -264,9 +286,16 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    const raw=await body(req,MAX_FILE);const file=files.add(name,raw);changed();return reply(201,file)
   }
   ok(/^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*$/i.test(h['content-type']||''),'请求格式无效。');
-  const raw=await body(req,url==='/api/project'?320000:['/api/auto','/api/supplement'].includes(url)?98304:48000);let data;
+  const raw=await body(req,url==='/api/project'?320000:url==='/api/sessions'?180000:['/api/auto','/api/supplement'].includes(url)?98304:48000);let data;
   try{data=JSON.parse(raw)}catch{throw user('需要 JSON 参数。')}
   ok(data&&typeof data==='object'&&!Array.isArray(data),'参数无效。');
+  if(url==='/api/attention')return reply(200,health.report(data));
+  if(url==='/api/sessions')return reply(200,rt.sessions().submit(data));
+  if(url==='/api/twins'){
+   const current=rt.summary();
+   ok(!current.archived&&current.members.includes('gemini'),'当前项目没有启用 Gemini，或项目已归档。');
+   return reply(200,rt.twins().submit(data))
+  }
   if(url==='/api/project'){
    ok(!archived||['restore','create','compare'].includes(data.action),'归档项目为只读。');
    const result=rt.changed(data);if(data.action==='create')workspace.get(result.id);
@@ -413,7 +442,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
       }
       if(t++%3===0)void drivers.check().then(()=>{if(!closed)scan()}).catch(()=>{});
       scan();workspace.pump();
-      if(t%15===0)for(const r of clients)if(!r.destroyed&&r.writableLength<8000)r.write(': live\n\n')
+      if(t%15===0)for(const r of clients)if(!r.destroyed&&r.writableLength<8000)r.write(legacyStreams.has(r)?': live\n\n':'data: '+rev+'\n\n')
      }catch(e){console.warn('Scheduler check failed',e.code||e.name)}
     }
     timer=setInterval(tick,1000);tick();resolve({close,origin})
@@ -421,7 +450,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   })
  })
 }
-module.exports={start};
+module.exports={start,adapters};
 if(require.main===module)start().then(app=>{
  for(const event of ['SIGINT','SIGTERM'])process.once(event,app.close);
  console.log('AI 协作中心 V2 · '+app.origin)

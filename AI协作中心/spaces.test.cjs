@@ -117,6 +117,46 @@ test('save, line comparison, recovery and independent series retain provenance a
   reject(()=>again.restoreVersion('home',a.id));
   reject(()=>again.compare('home',a.id,b.id));
 });
+test('extended version saves keep both historical UTF-16 maxima and bounded Unicode outputs after reopening',t=>{
+  const {s,root}=fixture(t),id='home',title='成果';
+  const prior=s.saveVersion(id,{title,text:'甲'.repeat(65536)});
+  assert.equal(Buffer.byteLength(prior.text),196608);
+  const text='🐳'.repeat(37333)+'x'.repeat(10666)+'é';
+  assert.equal([...text].length,48000);assert.equal(Buffer.byteLength(text),160000);
+  const extra=s.act({action:'saveVersion',id,title,text}).versions[0];
+  for(const bad of ['x'.repeat(65537),'🐳'.repeat(20000)+'x'.repeat(28001),
+    text.replace('x','é'),text.replace('x','\u0001'),text.slice(0,-1)+'\ud800']){
+    reject(()=>s.saveVersion(id,{title,text:bad}))
+  }
+  const opened=new Spaces({root});
+  assert.deepEqual(opened.get(id).versions,[extra,prior]);
+  const restored=opened.restoreVersion(id,extra.id);
+  assert.equal(restored.number,3);assert.equal(restored.sha256,extra.sha256);
+  const again=new Spaces({root});
+  assert.deepEqual(again.get(id).versions,[restored,extra,prior]);
+  assert.deepEqual(again.compare(id,extra.id,restored.id).lines,[{type:'same',text}]);
+  assert.equal(again.restoreVersion(id,prior.id).text,prior.text);
+  assert.equal(fs.readdirSync(path.join(again.directory(id),'versions')).length,2)
+});
+test('editing an extended version preserves whitespace and blocks oversized text before save',async()=>{
+  const vm=require('node:vm'),requests=[],errors=[],fields={vText:{},vTitle:{value:'Version'},modal:{close(){}}};
+  let markup;
+  const context=vm.createContext({URLSearchParams,location:{search:''},TextEncoder,
+    btn:()=>'',esc:s=>s,$:k=>fields[k],toast(){},sync(){},api:async(route,data)=>requests.push(data),
+    showDialog:(title,html)=>{markup=html},showDialogIssue:(message,field)=>errors.push({message,field}),systemText:s=>s});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'studio.js'),'utf8'),context);
+  const text='\n'+'🐳'.repeat(20000)+'x'.repeat(27998)+' ';
+  context.saved={id:'v',title:'Version',text};
+  vm.runInContext("records={versions:[saved]};versionDialog('v')",context);
+  assert.match(markup,/id="vText"[^>]*maxlength="96000"/);assert.equal(fields.vText.value,text);
+  const save=()=>vm.runInContext("extraStudio('storeVersion')",context);
+  for(const bad of [text+'x','🐳'.repeat(40001)]){
+    fields.vText.value=bad;await save();
+    assert.equal(errors.at(-1)?.field,fields.vText);assert.equal(fields.vText.value,bad);assert.equal(requests.length,0)
+  }
+  fields.vText.value=text;await save();
+  assert.equal(requests.length,1);assert.equal(requests[0].text,text)
+});
 test('large completely different texts use bounded comparison and remain reconstructable',t=>{
   const {s}=fixture(t),id='home',title='长文';
   const a=s.saveVersion(id,{title,text:'\uFEFF'+('甲\n'.repeat(32000))});

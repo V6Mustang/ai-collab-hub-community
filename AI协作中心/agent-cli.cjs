@@ -4,6 +4,7 @@ const path=require('node:path'),{createHash,randomBytes}=require('node:crypto');
 const {Readable}=require('node:stream'),{setTimeout:delay}=require('node:timers/promises');
 const legacy=require('./v2.cjs');
 const locale=require('./cli-en.cjs');
+const sessions=require('./sessions-cli.cjs');
 const names=['codex','claude','gemini'];
 const origin='http://127.0.0.1:48733';
 const digest=x=>createHash('sha256').update(x).digest('hex');
@@ -32,7 +33,23 @@ function error(code,message,next='help',fields={}){
 }
 function need(ok,message='命令或参数无效。',next='help'){if(!ok)throw error('INVALID_ARGUMENT',message,next)}
 function valid(ok){if(!ok)throw error('INVALID_RECEIPT','回执不完整，请核对原任务，勿重发。','list')}
+function attention(alerts){
+ if(alerts===undefined||Array.isArray(alerts)&&!alerts.length)return {};
+ valid(Array.isArray(alerts));
+ const attention=alerts.map(a=>{
+  valid(['restart_required','connection_check'].includes(a?.code));
+  const out={code:a.code};
+  for(const key of ['id','agent','harness','reason','action']){
+   const text=locale.english()&&['reason','action'].includes(key)?a[key+'En']||a[key]:a[key];
+   valid(typeof text==='string');
+   out[key]=legacy.safeNote(text);
+  }
+  return out;
+ });
+ return {attention,attentionAction:locale.ui('请立即告知用户，询问是否方便按提示处理，再核对连接。不要自动重启或重发。','Notify the user now. Ask when they can take the indicated action, then check the connection. Do not restart or resend automatically.')};
+}
 function parse(argv){
+ if(sessions.handles(argv))return sessions.parse(argv,need);
  const [cmd,...args]=argv;
  const pos=[],opt={},files=[];
  const bool=['full','no-wait','wait','progress','normalize-png','receive','persona','pause','resume','stop','search','handoff','finish','require-full'];
@@ -141,19 +158,24 @@ function query(cmd,opt){
 async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000}={}){
  if(!argv.length||argv[0]==='help'){
   const key=argv[1]==='files'?'list':argv[1]||'main';
+  if(key==='sessions'&&argv.length===2)return {help:sessions.help()};
   need(argv.length<=2&&Object.hasOwn(help,key));
-  return {help:locale.ui(help[key],locale.help[key])};
+  const more=['main','ask','chat','review','auto','schema'].includes(key)?
+   locale.ui(' 多会话用 help sessions，扩展工具用 schema sessions-all。',' See help sessions for multiple sessions and schema sessions-all for the extra tools.'):'';
+  return {help:locale.ui(help[key],locale.help[key])+more};
  }
  if(argv[0]==='schema'){
   const {tools}=require('./schema.cjs');need(argv.length<=2);
   if(!argv[1])return tools.map(t=>t.name);
   if(argv[1]==='all')return tools.map(locale.describe);
-  const t=tools.find(t=>t.name===argv[1]||t.name==='hub_'+argv[1]);need(t);return locale.describe(t);
+  const extra=require('./mcp-sessions.cjs').available(true);
+  if(argv[1]==='sessions-all')return extra;
+  const t=[...tools,...extra].find(t=>t.name===argv[1]||t.name==='hub_'+argv[1]);need(t);return locale.describe(t);
  }
- const {cmd,opt,pos,files,requestId,dispatch}=parse(argv);
+ const {cmd,opt,pos,files,requestId,dispatch,sessionPlan}=parse(argv);
  const project=process.env.AI_HUB_PROJECT||'home';
  need(/^(home|p-[a-f0-9]{16})$/.test(project),'项目编号无效。');
- const lookup=cmd==='supplement'?(opt.flow?'flow '+opt.flow:'result '+pos[0]):cmd==='flow'&&pos[0]?'flow '+pos[0]:['auto','chat','flow'].includes(cmd)?(requestId?'flow --request-id '+requestId:'flow '+pos[0]):requestId?'result --request-id '+requestId:'result '+pos[0];
+ let lookup=sessionPlan?.lookup||(cmd==='supplement'?(opt.flow?'flow '+opt.flow:'result '+pos[0]):cmd==='flow'&&pos[0]?'flow '+pos[0]:['auto','chat','flow'].includes(cmd)?(requestId?'flow --request-id '+requestId:'flow '+pos[0]):requestId?'result --request-id '+requestId:'result '+pos[0]);
  const nonce=requestId&&requestKey(requestId);
  let key,attempted=false,accepted=false;
  async function api(endpoint,body,filename){
@@ -165,7 +187,7 @@ async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000
    headers['X-AI-Hub-Token']=key;headers['Content-Type']=filename?'application/octet-stream':'application/json';
    if(filename)headers['X-AI-Hub-Name']=encodeURIComponent(filename);
    opts.method='POST';opts.body=filename?body:JSON.stringify(body);
-   need(filename||Buffer.byteLength(opts.body)<=(['/api/auto','/api/supplement'].includes(endpoint)?98304:48000),'请求过大。');
+   need(filename||Buffer.byteLength(opts.body)<=(endpoint==='/api/sessions'?180000:['/api/auto','/api/supplement'].includes(endpoint)?98304:48000),'请求过大。');
   }
   signal?.throwIfAborted();
   if(body&&!filename)attempted=true;
@@ -173,6 +195,11 @@ async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000
    const res=await request(url,opts);
    valid(!res.redirected&&(!res.url||res.url===url));
    if(!res.ok){
+    if(sessionPlan){
+     if(res.status===404)throw error('NOT_FOUND',locale.ui('未查到多会话记录，请核对项目、编号及后台版本，勿重发。','Session record not found. Check the project, ID and hub version. Do not resend.'),'sessions');
+     if(res.status===409)throw error('REQUEST_CONFLICT',locale.ui('请求编号或会话状态冲突，请核对原记录。','Request ID or session conflict. Check the original record.'),lookup);
+     if(res.status===408)throw Error('timeout');
+    }
     if(res.status===404)throw error('NOT_FOUND','没有对应记录，先核对项目和编号。','list');
     if(res.status===409)throw error('REQUEST_CONFLICT','请求编号已用于不同操作或内容。',lookup);
     if(res.status===403)throw error('FORBIDDEN','本机身份校验未通过。','status');
@@ -207,7 +234,20 @@ async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000
    });
    return {items,total:data.total,next:data.next};
   }
-  const state=cmd==='result'?null:await api('/api/agent');
+  const state=cmd==='result'||sessionPlan&&!dispatch?null:await api('/api/agent');
+  if(sessionPlan){
+   key=state?.key;
+   const output=await sessions.run(sessionPlan,{api,valid,need,error,wait,timeout,progress,signal,accept:id=>{
+    accepted=true;
+    if(id)lookup='sessions result '+id;
+   }});
+   if(output.adapters){
+    const info=await api('/api/attention');
+    valid(Array.isArray(info?.alerts));
+    Object.assign(output,attention(info.alerts));
+   }
+   return output;
+  }
   if(cmd==='status'){
    const agents={};
    for(const name of names){
@@ -217,7 +257,7 @@ async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000
      reason:locale.note(legacy.safeNote(a.reason)),model:a.model?legacy.safeNote(a.model):null}:
      a.online?['text',a.vision&&'vision',a.relay&&'relay',a.nativeImage&&'image'].filter(Boolean):[];
    }
-   return {version:'2.7.3',online:true,active:health.active,agents,...(opt.full?{rulesEnabled:state.rulesEnabled,classic:state.classic}:{})};
+   return {version:'2.8.4',online:true,active:health.active,agents,...attention(state.attention),...(opt.full?{rulesEnabled:state.rulesEnabled,classic:state.classic}:{})};
   }
   key=state?.key;
   if(['auto','chat','flow','recover','restore-copy'].includes(cmd))return await require('./auto-cli.cjs').run({cmd,pos,opt,files,requestId,nonce,project,api,valid,need,wait,timeout,progress,signal});
@@ -375,7 +415,9 @@ async function run(argv,{request=fetch,wait=delay,signal,progress,timeout=900000
   const out=e instanceof legacy.ClientError?error('INVALID_ARGUMENT',e.message,'help '+cmd):e.public?e:
     error('INTERNAL_ERROR','操作未完成，请先核对任务。',attempted?lookup:'status');
   if(requestId)out.requestId=requestId;
-  if(dispatch)out.dispatchKnown=accepted||!attempted||['REQUEST_CONFLICT','REJECTED','FORBIDDEN'].includes(out.code);
+  if(dispatch)out.dispatchKnown=accepted||!attempted||sessionPlan?.body?.action==='recheck'||['REQUEST_CONFLICT','REJECTED','FORBIDDEN'].includes(out.code);
+  if(out.code==='REJECTED'&&['recover','recheck'].includes(sessionPlan?.body?.action))out.next='sessions result '+sessionPlan.id;
+  if(sessionPlan&&out.code==='INVALID_RECEIPT')out.next=lookup;
   if(attempted&&out.code!=='REJECTED')out.next=lookup;
   throw out;
  }

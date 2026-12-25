@@ -306,3 +306,27 @@ test('chat handoff verification is opt-in and the original failed turn links to 
   f.status='done';const html=display(f);assert.doesNotMatch(html,/auto-supplement/);assert.match(html,en?/Full text verified/:/已核验附件全文/)
  }
 });
+
+test('editing a pending group reply cannot erase new input, restoring an earlier failed reply reuses its nonce',async()=>{
+ const {ctx,el,display,act,input}=fixture(true),attempts=[];
+ display(room());
+ ctx.api=async(path,payload)=>{attempts.push(payload);throw Error('unconfirmed')};
+ for(const text of ['A','B','A']){input('chatText',text);await act('chat-send')}
+ assert.equal(attempts.length,3);assert.notEqual(attempts[0].nonce,attempts[1].nonce);assert.equal(attempts[0].nonce,attempts[2].nonce);
+ let resolve;ctx.api=()=>new Promise(done=>{resolve=done});
+ const pending=act('chat-send');input('chatText','Later edit');resolve({id});await pending;
+ assert.equal(el('chatText').value,'Later edit')
+});
+test('a changed setup is retained after accepting a previous group chat request',async()=>{
+ const {ctx,display,input,confirms,act,notices}=fixture(true);display();
+ input('chatTopic','Original');act('chat-start');
+ let resolve;ctx.api=()=>new Promise(done=>{resolve=done});
+ const pending=confirms.pop().fn();input('chatBudget','11');resolve({id});await pending;
+ assert.equal(ctx.current,'chat');assert(ctx.ChatUI.hasDraft());assert.match(notices.at(-1),/edits/)
+});
+test('empty and disconnected messages have an accessible reason',()=>{
+ const {ctx,el,display,input}=fixture(true);display();assert.match(el('chatHint').textContent,/Enter a topic/);
+ display(room());assert.equal(el('chatSend')['aria-describedby'],'chatPostHint');
+ assert.match(el('chatPostHint').textContent,/Enter a message/);
+ ctx.connected=false;input('chatText','Ready');assert.match(el('chatPostHint').textContent,/Reconnecting/)
+});

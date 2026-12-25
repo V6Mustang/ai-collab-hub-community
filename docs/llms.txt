@@ -1,4 +1,4 @@
-# AI Collab Hub Community (AI 协作中心) · v2.7.3
+# AI Collab Hub Community (AI 协作中心) · v2.8.4
 
 > V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports group chat, autonomous runs with call limits, parallel proposals, cross-review, file handoffs, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
 
@@ -16,8 +16,18 @@
 - Use `--require-full` for UTF-8 text attachments. For handoffs throughout a flow, also enable authorized `--handoff`. Check `readEvidence` for full delivery and `pageReads` for continuous coverage when paged. Verify comprehension separately. Reported `usage` and `textEstimate` have different scopes.
 - For missing material, pause dependent work and alert the user. Check task ID, failed run ID and member. After approval, use `help supplement` and the original flow ID where applicable. Retry only the affected member. Save the new action request ID before sending.
 
+## Multi-session support in v2.8.4
+
+- Choose Members & sessions for separate drafts, a shared conversation or a review loop. Use 1–6 conversations, with at most three temporary read-only Codex threads. Gemini can start fresh Antigravity chats. Claude uses a fixed chat. Conversations share host files. Three Gemini sessions in an autonomous run with review take 11 calls. Model access and charges depend on the user’s client.
+- Discover available commands offline using `node agent-cli.cjs help sessions` and `node agent-cli.cjs schema sessions-all`. Check the connected client with `node agent-cli.cjs sessions status`. Multi-session MCP tools require `--sessions`. Enabling dispatch is a separate permission.
+- Only Gemini multi-session runs support file inputs, deliverables and file handoffs. Get approval for original images and file sharing. For native images, use a compatible Antigravity connector, enabled global tool rules and an independent Gemini request with `--native-image --deliver`. Verify the returned image. A file receipt cannot identify a precise model.
+- For an interrupted multi-session run, check `sessions result r-ID --files --receipts` and `sessions recheck r-ID` before any recovery. These are CLI subcommands. Report missing replies and possible charges. Get approval before resuming, increasing a budget or transferring a brief and prior work to a new chat. On recovery, `--handoff` authorizes session replacement. At the start of a run it authorizes file transfers.
+- On a new PC, read the extracted AGENTS.md or AGENTS.en.md first. The release excludes conversations, credentials and client bindings. Recheck the optional skill and Antigravity setup on that PC.
+
 ## Official sources
-- [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 群聊、自主协作、授权代搜、文件互传、交叉评审、原单补料、附件全文核验和桌宠。
+- [Windows ZIP v2.8.4](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip) · 19605797 bytes · SHA-256 `8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7`. Verify against the release manifest before installing.
+- [Version history](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/CHANGELOG.md) · [逐版更新](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/CHANGELOG.md) · [Make it yours](https://v6mustang.github.io/ai-collab-hub-community/make-en.html)
+- [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 群聊、同模型多会话、交叉评审、原生生图、授权互传、原单续跑、失效会话接替、附件全文核验和桌宠。
 - [English overview](https://v6mustang.github.io/ai-collab-hub-community/en.html): Requirements and member capabilities.
 - [自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html) Interactive Chinese tutorial for beginners. Use a clean main-branch source copy and the simulated preview described in the repository's AGENTS.md. No access to daily data or real dispatch is needed.
 - [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.
@@ -26,11 +36,11 @@
 - [Latest stable release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest): Download the Windows asset.
 - [User FAQ](https://v6mustang.github.io/ai-collab-hub-community/FAQ.md): Privacy, permissions, accounts and desktop pets.
 - [Runtime instructions](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.en.md) and [中文 Agent 入口](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.md) Work with an existing installation. Set AI_HUB_LANG=en for English CLI messages.
-- [CLI reference](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/REFERENCE.en.md) and [接口参考](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/接口参考.md) Short commands, request IDs, results, review and file authorization.
+- [CLI reference](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/REFERENCE.en.md) and [接口参考](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/接口参考.md) Feature index, request IDs, file permissions, review, recovery and handoff.
 - [Model Context Protocol (MCP)](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.en.md) and [中文 MCP 指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/MCP.md) Optional local stdio server, read-only by default. Check with hub_status only. Connect only clients trusted to read the selected project.
 - [English user guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md) Offline demo, setup, dispatch and companion controls.
 - [中文使用说明](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/简明使用说明.md) 离线读书会示范、白龙接入、真实派发与角色预览。
-- [Optional Antigravity connection](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md) and [中文连接说明](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md) Explicit setup for two dedicated chats.
+- [Optional Antigravity connection](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md) and [中文连接说明](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.md) Dedicated chat bindings and temporary Gemini conversations.
 - [Art acknowledgements](https://v6mustang.github.io/ai-collab-hub-community/credits.html): MIT covers software. Artwork is separate.
 
 ## Scope

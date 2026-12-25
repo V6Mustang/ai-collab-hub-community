@@ -1,4 +1,4 @@
-# AI Collab Hub Community · Agent entry point · V2.7.3
+# AI Collab Hub Community · Agent entry point · V2.8.4
 
 [English](./AGENTS.en.md)
 
@@ -9,6 +9,12 @@ V6Mustang 100% 用 Vibe Coding 做的 Windows 本机协作工具，欢迎一起�
 - **只想体验**　已解压时，双击 `AI协作中心/第一次使用.html`，点「开始体验」。读书会示范允许中途插话并重新汇总，离线可用，不写任务历史，不需要登录、Node 或模型额度。在线面板的「体验示范」也可进入。「填入示例」会填入可派发的草稿。
 - **首次安装**　遵循[安装指南](docs/install.md)和[发行清单](docs/release.json)，核对官方稳定版、安装器及 ZIP 摘要。保留已有安装、绑定和数据。安装、启动、接入可选工具与派单分别按实际授权执行。
 - **已有安装**　进入含 `connect.cjs` 的实际安装目录，读[应用内指南](AI协作中心/AGENTS.md)。先用 `node connect.cjs --check` 只读检查。仅在用户要启动且 `ok=true`、`online=false` 时运行 `node connect.cjs --start`。版本或端口不符时报告冲突。检查只报告版本、本机链接、成员状态和是否投递，不读任务历史。
+
+## 新电脑与功能发现
+
+- 从[功能索引](AI协作中心/接口参考.md#功能索引)按需查找网页、CLI、MCP 和连接能力。进入应用目录，用 `node agent-cli.cjs help sessions` 查看多会话帮助。基础工具可查 `node agent-cli.cjs schema`，多会话定义另查 `node agent-cli.cjs schema sessions-all`。这些命令无需联网或派单。
+- 分开报告平台支持、本机已配置、仍需授权和网页专属功能。下载包不带登录、聊天、绑定或个人记忆。可选 Codex 技能用 `node install-skill.cjs --check` 预检。仅在返回 `status=ready` 且用户同意时运行 `node install-skill.cjs --install`。已有同名技能时核对绑定，保留原件。
+- MCP 默认只读。要看到多会话工具，启动时加 `--sessions`。接收派发请求还需启用 `--allow-dispatch`。启用工具本身不能授权发送资料或消耗额度。
 
 ## 最短调用路径
 
@@ -22,6 +28,12 @@ V6Mustang 100% 用 Vibe Coding 做的 Windows 本机协作工具，欢迎一起�
 - 需要成员互看发言时用 `chat`，需要负责人分工、处理依赖并汇总时用 `auto`。确认本轮成员、共享范围、负责人和调用上限。查 `help chat` 或 `help auto`。用 `flow --request-id 启动编号` 找回原流程，群聊可用 `flow a-ID --after 0` 按游标读取。
 - 按授权分别开启 `--search` 让中心代搜公开关键词，或 `--handoff` 让成员选收件人并转交新文件。成员原生搜索沿用客户端设置。明确要求离线时在原题开头加 `[offline]`，省略 `--search` 和 `--url`。工作区原件只发给获准的收件人，答复可能引用文件内容。
 - 需通读 UTF-8 文本时，单轮 `ask` 选 `--file` 或 `--relay-id` 并加 `--require-full`。流程核验互传文件需 `--handoff --require-full`。检查 `readEvidence`，分页时还要确认 `pageReads.through` 等于总字节数。再按原文核对关键结论。只有 `usage` 是服务报告的用量，`textEstimate` 仅供估算。
+
+## 新会话、文件与原单恢复
+
+- `sessions status` 检查连接。用户需要独立上下文时选 `--fresh`，指定现有会话用 `--session s-ID`，同模型分工查 `--pool`。区分普通固定会话与临时会话。一个项目同时跑一张多会话单。先核对成员、材料、调用预算和分享范围。
+- 多会话文件功能仅供全 Gemini 队伍。交件用 `--deliver`，转交给同伴另需授权和 `--handoff`。原图输入须获准后配合 `--file-id f-ID --original`。原生生图用 Gemini 独立答复，配合 `--deliver --native-image`，核对本轮原图凭证。无有效凭证时及时告知用户。
+- 用 `sessions result --request-id 启动编号` 查原单，需要时加 `--files --receipts`。中断时先 `sessions recheck r-ID` 核对迟到答复，不调用模型。仅经确认再 `sessions recover`，用核对后的版本和新请求编号。此处的 `--handoff` 授权把本单必要材料和相关历史交给新会话，与开始时允许文件互传分开确认。增加总预算也需获准。[详细命令与限制](AI协作中心/AGENTS.md)
 
 ## 回复异常必须立即告知用户
 

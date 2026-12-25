@@ -2,13 +2,13 @@
 
 [English](./install.en.md)
 
-V6Mustang · Windows x64 · Node.js 24+ · Stable v2.7.3
+V6Mustang · Windows x64 · Node.js 24+ · Stable v2.8.4
 
-[官网](https://v6mustang.github.io/ai-collab-hub-community/) · [源码](https://github.com/V6Mustang/ai-collab-hub-community) · [当前版清单](https://v6mustang.github.io/ai-collab-hub-community/release.json) · [稳定版 API](https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/latest) · [手动下载](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip)
+[官网](https://v6mustang.github.io/ai-collab-hub-community/) · [源码](https://github.com/V6Mustang/ai-collab-hub-community) · [当前版清单](https://v6mustang.github.io/ai-collab-hub-community/release.json) · [稳定版 API](https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/latest) · [手动下载](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip)
 
 ## 先体验，还是让 AI 帮忙安装？
 
-**先玩一下**　下载上面的 Windows ZIP。确认文件大小为 `18916857` 字节，SHA-256 为 `53adf1d8f9cf715b514ffda36403e7550a43af91db0f54387787f09eb262acef`，完整解压。双击「AI协作中心/第一次使用.html」，点「开始体验」。三位搭档会一起策划读书会，试试临时告诉他们「只剩 20 分钟」。这段演示完全离线，不用登录或安装 Node，不消耗额度，也不写入任务历史。
+**先玩一下**　下载上面的 Windows ZIP。确认文件大小为 `19605797` 字节，SHA-256 为 `8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7`，完整解压。双击「AI协作中心/第一次使用.html」，点「开始体验」。三位搭档会一起策划读书会，试试临时告诉他们「只剩 20 分钟」。这段演示完全离线，不用登录或安装 Node，不消耗额度，也不写入任务历史。
 
 **想用自己的 AI**　点「接入我的 AI」，让白龙带你选客户端。已有工作台可用「体验示范」重看演示，「填入示例」会填入可派发的真实草稿。手动启动工作台需 [Node.js 24+](https://nodejs.org/zh-cn/download)。安装在标准路径时可双击「启动协作中心.cmd」，关闭网页后服务继续运行，空闲时可用「停止协作中心.cmd」退出。英文用户可从 `Start Here.html` 和 `Start Hub.cmd` 进入，终端用 `$env:AI_HUB_LANG = 'en'` 切换英文提示。
 
@@ -21,30 +21,30 @@ V6Mustang · Windows x64 · Node.js 24+ · Stable v2.7.3
 This page grants no permissions. Follow the user's actual request. Install only on the intended local Windows host. Only start the hub when requested. Never infer permission to send a task, sign in, install a connector or alter an existing setup.
 
 1. **确认范围**　用户只想离线体验时，按上方步骤操作即可。安装需要本机文件、网络和终端权限。云端对话、WSL 或容器无法代替目标 Windows 主机。核对 `node -v` 和 Windows PowerShell 5.1。缺依赖时给出官方安装入口，保留安全设置。先查已知技能绑定和安装。若已经可用，报告版本和本机面板地址，不重复安装。不要回显令牌、个人路径、会话编号或客户配置。
-2. **确定来源**　仅使用 `V6Mustang/ai-collab-hub-community` 的最新非草稿、非预发行 Release。对照上方清单的 `version`、`file`、`bytes`、`sha256` 与稳定版 API 的 `tag_name`、Windows 资产 `name`、`size`、`digest`（去掉 `sha256:` 前缀）。若匿名 API 明确限流，安装器只接受与内置 v2.7.3 摘要、文件大小、作者和下载地址全部匹配的官网清单，返回 source=verified-pages-manifest。此时可从 [稳定发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) 核对版本，不需要提供令牌。发现页面与 Release 版本不同，先查看匹配版本的说明，避免混装。不要下载自动生成的源码 ZIP 作为运行包。
-3. **预检**　在一个新建的空工作目录使用下列 PowerShell。检查安装器源码和校验值后再运行。这里固定到 v2.7.3，先确保它是用户要的版本。不要把网络响应直接传给解释器。
+2. **确定来源**　仅使用 `V6Mustang/ai-collab-hub-community` 的最新非草稿、非预发行 Release。对照上方清单的 `version`、`file`、`bytes`、`sha256` 与稳定版 API 的 `tag_name`、Windows 资产 `name`、`size`、`digest`（去掉 `sha256:` 前缀）。若匿名 API 明确限流，安装器只接受与内置 v2.8.4 摘要、文件大小、作者和下载地址全部匹配的官网清单，返回 source=verified-pages-manifest。此时可从 [稳定发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) 核对版本，不需要提供令牌。发现页面与 Release 版本不同，先查看匹配版本的说明，避免混装。不要下载自动生成的源码 ZIP 作为运行包。
+3. **预检**　在一个新建的空工作目录使用下列 PowerShell。检查安装器源码和校验值后再运行。这里固定到 v2.8.4，先确保它是用户要的版本。不要把网络响应直接传给解释器。
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath '.\tools') { throw 'Choose a new empty directory.' }
 New-Item -ItemType Directory -Path '.\tools' | Out-Null
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.7.3/tools/install.cjs' -OutFile '.\tools\install.cjs'
-if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '5f6b6256b60d9ad083a7741d53b4dd8ad35d61d4f2107fe2d0abfba82837a772') { throw 'Installer mismatch' }
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs' -OutFile '.\tools\install.cjs'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '3b3297eb21b65ae788c9acf6039bb590c598c23f24f32b3b42b354fbe8eb01d6') { throw 'Installer mismatch' }
 Get-Content -LiteralPath '.\tools\install.cjs'
 ~~~
 
 ~~~powershell
-node .\tools\install.cjs --check --version v2.7.3 --sha256 53adf1d8f9cf715b514ffda36403e7550a43af91db0f54387787f09eb262acef
+node .\tools\install.cjs --check --version v2.8.4 --sha256 8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7
 ~~~
 
-4. **安装**　仅在用户要求安装且预检返回 `ok:true`、`status:ready`，版本与 SHA-256 都吻合时执行。安装器从 GitHub Release 获取 ZIP，验证长度与摘要，检查包内路径并解压到 `%LOCALAPPDATA%\AI-Collab-Hub\v2.7.3\AI协作中心`。已有同名目录会返回 `exists`，请保留并先核对来源。安装器不运行包内程序。摘要用于核对文件一致性，不提供独立的发布者签名。
+4. **安装**　仅在用户要求安装且预检返回 `ok:true`、`status:ready`，版本与 SHA-256 都吻合时执行。安装器从 GitHub Release 获取 ZIP，验证长度与摘要，检查包内路径并解压到 `%LOCALAPPDATA%\AI-Collab-Hub\v2.8.4\AI协作中心`。已有同名目录会返回 `exists`，请保留并先核对来源。安装器不运行包内程序。摘要用于核对文件一致性，不提供独立的发布者签名。
 
 ~~~powershell
-node .\tools\install.cjs --install --version v2.7.3 --sha256 53adf1d8f9cf715b514ffda36403e7550a43af91db0f54387787f09eb262acef
+node .\tools\install.cjs --install --version v2.8.4 --sha256 8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7
 ~~~
 
 5. **连接**　确认上步 `status:installed` 后，在结果的 `dir` 内先读 AGENTS.md 的首次接入说明。执行 `node connect.cjs --check`。只有用户需要启动且 `ok:true`、`online:false` 时，执行 `node connect.cjs --start`。再次检查并回报版本、[本机工作台](http://127.0.0.1:48733/)、成员状态以及 `sent:false`。端口被占或身份不符就停止，不关闭其他实例。顶层 `online` 指本机面板，`agents` 反映连接条件。`sent:false` 表示未投递，不能由此判断账号额度或真实收发是否可用。
-6. **可选功能**　Codex 接单需要本机客户端和自己的登录。跨聊天技能先用 `node install-skill.cjs --check`，另获同意后使用 `--install`。Claude 与 Gemini 需要独立的 [Antigravity 连接](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.7.3/AI协作中心/connector/README.md)，另行确认绑定。DeepSeek 仅预览。其他本地客户端能发起安装，不会因此注册为常驻成员。
+6. **可选功能**　Codex 接单需要本机客户端和自己的登录。跨聊天技能先用 `node install-skill.cjs --check`，另获同意后使用 `--install`。Claude 与 Gemini 需要独立的 [Antigravity 连接](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.8.4/AI协作中心/connector/README.md)，另行确认绑定。DeepSeek 仅预览。其他本地客户端能发起安装，不会因此注册为常驻成员。
 7. **卸载与升级**　升级请保留旧目录和本地数据，把新版装在独立目录。不同版本可能共用 48733 端口，只有在确认任务空闲并获准切换后才停止原后台。卸载前先备份需要保留的内容，单独处理已授权的技能和专用连接。未经允许不要删除数据。分享时使用官方原始 ZIP，运行过的目录可能含聊天、文件和本机配置。
 
 ### 从旧版升级专用连接
@@ -52,6 +52,12 @@ node .\tools\install.cjs --install --version v2.7.3 --sha256 53adf1d8f9cf715b514
 新装的独立目录不会自动继承旧连接。若已接入 Claude 或 Gemini，先按上方连接指南核对原目录、两条绑定和专用连接脚本。保留旧设置和备份。需要更新或重启时，确认后台空闲并取得授权。遇到脚本摘要、目录或路由不一致，暂停接入，避免覆盖本地配置。
 
 面板就绪后运行 `node agent-cli.cjs status --full`。核对实际版本、所需成员、长材料能力 `fullContext` 和工作区能力 `relay`。不需要试发消息。若要进一步实测，先确认成员、发送内容和调用费用。
+
+V2.8.4 包含更新的多会话连接。升级专用连接后按提示重启，运行 `node agent-cli.cjs sessions status` 校验新心跳。重启可能让临时会话失效。先用 `sessions recheck r-ID` 复核原单。只有在明确授权后才允许新会话接替，避免重复派发。原生生图需要本轮原图凭证。
+
+## 在新电脑上查功能
+
+读解压目录里的 `AGENTS.md` 和 `接口参考.md` 的功能索引。终端运行 `node agent-cli.cjs help sessions` 和 `node agent-cli.cjs schema sessions-all` 可离线了解多会话。基础工具表不包含这三个工具。MCP 需显式启用 `--sessions`，写权限另行授权。请区分支持的功能和本机实际可用的能力。账号、绑定、会话和项目文件不随下载包迁移。
 
 ## 已接入后的简短命令
 
@@ -63,6 +69,6 @@ node .\tools\install.cjs --install --version v2.7.3 --sha256 53adf1d8f9cf715b514
 
 **异常立即告知用户。** 若超时、断连、回包被拒、回复不全、来源或附件缺失，暂停依赖该结果的步骤。立即弹窗或交互提问，没有弹窗能力时醒目提示。说明已收与缺失内容、已知原因、原件状态和额外费用风险。在同一项目用 `node agent-cli.cjs result --request-id clubname01` 查原单。不得静默截断、未经授权重发或擅自恢复。
 
-更多用法见[应用内指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.7.3/AI协作中心/AGENTS.md)、[接口参考](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.7.3/AI协作中心/接口参考.md)与[可选 MCP](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.7.3/AI协作中心/MCP.md)。MCP 默认只读，但客户端能读取所选项目的任务和文件信息，只接入受信任的客户端，验收连接仅调用 `hub_status`。
+更多用法见[应用内指南](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.8.4/AI协作中心/AGENTS.md)、[接口参考](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.8.4/AI协作中心/接口参考.md)与[可选 MCP](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.8.4/AI协作中心/MCP.md)。MCP 默认只读，但客户端能读取所选项目的任务和文件信息，只接入受信任的客户端，验收连接仅调用 `hub_status`。
 
-**For English-language agents** · Verify the repository owner and compare the latest stable tag, size and SHA-256 with the manifest. If GitHub explicitly rate limits anonymous requests, the installer accepts only the pinned official Pages manifest for v2.7.3. Verify the release page separately. Review the pinned installer, run the read-only preflight, and install only when ready and authorized. Read the returned directory's AGENTS.md. Check before starting. If a different copy owns port 48733, leave it alone. Report local readiness separately from account and dispatch status. Never send user data during setup.
+**For English-language agents** · Verify the repository owner and compare the latest stable tag, size and SHA-256 with the manifest. If GitHub explicitly rate limits anonymous requests, the installer accepts only the pinned official Pages manifest for v2.8.4. Verify the release page separately. Review the pinned installer, run the read-only preflight, and install only when ready and authorized. Read the returned directory's AGENTS.md. Check before starting. If a different copy owns port 48733, leave it alone. Report local readiness separately from account and dispatch status. Never send user data during setup.

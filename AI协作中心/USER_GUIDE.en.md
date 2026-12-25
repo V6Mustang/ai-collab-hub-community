@@ -1,8 +1,71 @@
-# AI Collab Hub V2.7.3 · User guide
+# AI Collab Hub V2.8.4 · User guide
 
 [简体中文](./简明使用说明.md) · [Agent quick start](./AGENTS.en.md) · [Command reference](./REFERENCE.en.md) · [MCP](./MCP.en.md)
 
-**V2.7.3 stable.** Keep this and earlier versions in separate folders and back up your data. Both use port 48733, so only one can run at a time. Check all projects for unfinished work before stopping the previous version. Start the new copy from its own folder and verify the version.
+## Moving to another computer
+
+Extract the entire ZIP on Windows, then open 第一次使用.html. Choose the demo to explore without contacting a model. If your agent can read local files and run commands, give it the extracted folder and this request.
+
+> Read AGENTS.en.md and the feature index in REFERENCE.en.md. Check for Node.js 24 or later, run node connect.cjs --check and node install-skill.cjs --check, and check help sessions and schema sessions-all. List what works here, what requires setup or permission and what only the web UI offers. Include file delivery, multi-session work and handoff. Do not read conversations or dispatch tasks. Ask before installing anything or signing in.
+
+The [agent guide](./AGENTS.en.md) explains where to look. Each client determines whether it can use skills, a terminal or MCP. The optional Codex skill needs a separate install. Check its binding again if you move the folder.
+
+Sign in and choose a project on each computer. To use Gemini or Claude, [set up the Antigravity connector](./connector/README.md) on that computer. Downloads exclude your personal memory, chat history, working files, credentials and conversation bindings. A ready connection does not verify quota or delivery.
+
+## Draft a task and check the result
+
+Write your brief. Compare, Find gaps and Plan steps add one instruction at a time. Undo removes the last addition until you edit it. Click a member card to select a recipient. Lead only and Select all are available for regular tasks. Open Settings to choose the lead or collect files.
+
+Preview shows recipients, assignments, the brief and filenames without calling any model. Check project memory and tool permissions separately. Go back to edit before sending. Delivery may be irreversible. Recheck materials and permissions when switching to multiple sessions.
+
+For a finished multi-session run, start with the result or files at the top. Select a stage to find its reply. If interrupted, inspect delivery details before resuming. Background tabs release their live connection and catch up when you return. Save any drafts before refreshing older tabs after an update.
+
+## File exchange and recovery
+
+[Change history](./CHANGELOG.md) · Recheck the original run before authorizing recovery.
+
+1. **Select materials.** Upload to Shared files, then select up to six images or text files in Members & sessions. Each file can be up to 20 MiB. Sharing original images requires explicit permission. Full-text verification accepts text only, up to 260,000 UTF-16 units in total. Each participant receives the material on its first step. Later turns retain context. Page markers check coverage, not comprehension. Image acknowledgements are self-reported. Verify details that matter.
+2. **Choose who gets files.** Multi-session files currently require Gemini. Collecting files saves them to the project. When you also enable handoff, later speakers receive group chat files. Reviewers receive assigned drafts, authors receive any review attachments and the coordinator gets revisions or unrevised drafts when review is off. Independent answers do not exchange files. Up to three deliverables per step. Planning has none. Reviewer files are optional. Other execution steps require files when collection is on.
+3. **Native images.** Enable global tool preferences. Choose independent Gemini answers, collect files and request native image generation. The hub requests Nano Banana and checks the conversation folder, timestamps and content of one image. It reports unverifiable output. File evidence alone cannot prove the specific model.
+4. **Check before continuing.** Review the plan, attempts, confirmed sends, valid replies and uncertain charges. Check the original receipt first. Confirm only the missing steps. Completed work stays in place. Late replies are checked again before dispatch. Approve any higher total budget. If a session expired, separately authorize handoff of its relevant history, original brief and approved material to a fresh conversation. Unrelated conversation history stays behind.
+5. **Understand the boundary.** Each step gets separate input copies and a delivery folder. The hub rejects links, nested folders and unlisted files. Antigravity conversations still share the host project. There is no OS-level isolation. Use the existing workspace and standard tasks for large files, other models and archives. Legacy sessions.json remains readable. New runs use per-run checkpoints. Use only one server per data directory.
+
+## Session modes and call budgets
+
+Open **Members & sessions** in your project. Pick a mode, then choose a model and a fresh or existing conversation for each member. Roles are optional. New requests start fresh. Include approved project memory and decisions only when needed. Check the audience and call limit before sending.
+
+| Goal | Mode | Calls for N members |
+|---|---|---|
+| Independent answers | Ask | N |
+| Each person hears earlier speakers | Chat | N |
+| The first member assigns work and combines results | Autonomous | N + 2 |
+| Independent drafts, peer review, revision and a final answer | Cross-review | 3N + 1 |
+| Plan first, then run the full review | Autonomous with review | 3N + 2 |
+
+For example, Codex can chair a team of three Gemini sessions in 11 calls. A plans, A reviews B, B reviews C and C reviews A. The authors revise their own drafts and A combines them. Select a project member as chair in the dashboard or specify --lead gemini. The badge costs no extra call. When enabled, custom global preferences accompany the first turn for each participant. One multi-session run can be active per project. Pauses and notes affect upcoming batches. Stopping cannot recall messages already sent. Check the original receipt after a failure. The hub never resends it automatically.
+
+- Choose 1–6 conversations, including at most three read-only temporary Codex threads. Reviews need at least two participants. Gemini starts separate Antigravity conversations. Use fixed chats for integrations without session creation, including Claude.
+- Continue a single session or the whole group, or reuse roles with clean context. Archiving preserves history. Continued threads retain earlier context. The hub never silently replaces an expired session. Connector restarts invalidate temporary Gemini bindings. Codex threads expire after 30 idle minutes, 64 turns or a server restart.
+- Up to 24,000 UTF-16 units per task and 12,000 Unicode code points per reply. Separate chats share a filesystem. Antigravity may choose a different model. Distinguish client metadata from self-reports. The connector shares a rolling 12-call allowance over ten minutes. Batches wait for capacity. Check the client for actual charges.
+- **If prompted to restart**, save your work, finish active jobs and reload the affected connector first. Recheck or snooze for 15 minutes. The dashboard polls while open. Check agent status when it is closed. Clients that expose no version or upgrade signal cannot reliably trigger a notice. Simply going offline does not require a restart.
+
+## Legacy pairs
+
+Open the legacy Dual Gemini view from Members & sessions and write a question in each column. Starting a pair creates two separate Gemini conversations and sends one turn to each. The Hub does not attach project memory, the pinned chat or the other reply. After both succeed, follow up in one or both columns. Leave a column blank to skip it. Start another pair for fresh context.
+
+Text only. Both chats share a project directory. Separate conversations do not isolate file access. Antigravity may fall back to Flash if the requested Gemini model is unavailable. The connector allows 12 calls in total per 10 minutes. Restarting the connector ends temporary bindings but keeps local history. Stopping a wait cannot recall messages. Check the original receipt before considering another billable call.
+
+In the installation directory, run `node twins-cli.cjs status`. Check AI_HUB_PROJECT before sending. With approval, use `node twins-cli.cjs open --a "First question" --b "Second question" --request-id pairdemo01`. Read the result with `node twins-cli.cjs result --request-id pairdemo01`. Follow up using `node twins-cli.cjs continue g-ID --a "More detail" --request-id pairdemo02`. Use a new request ID for each new action.
+
+**V2.8.4 local interface preview.** Keep this and earlier versions in separate folders and back up your data. Both use port 48733, so only one can run at a time. Check all projects for unfinished work before stopping the previous version. Start the new copy from its own folder and verify the version.
+
+## Using the workbench
+
+- Press **Ctrl + K** (⌘ K on Mac) or select **Quick find** to search loaded pages, tasks, group chats and runs in this project. Use ↑ ↓ to select, Enter to open and Esc to return. Searches stay local and never start a run.
+- Expand **Permissions** before a chat or run to review Hub search, file handoffs and any approved web pages. Turning off Hub search leaves native tools at their client defaults. Check members and the call budget before confirming.
+- If a draft is too long, the editor keeps the text and tells you how much to trim. Check errors in the dialog and verify the original request before retrying. Drafts are in this tab’s memory only. Save them before reloading. Reselect files if their upload was never confirmed.
+
+For new, standalone Antigravity tasks with strict full-text verification and text-only input, V2.8.4 can retain up to 48,000 Unicode code points per reply. The complete JSON receipt still has a 160,000-byte ceiling. The first limit reached applies. Existing tasks, group chats, autonomous runs, reviews, original-file transfers and images keep their previous limits. The link still recommends at most 12,000 code points. Use a file for longer deliverables.
 
 ## V2.7.3 stable
 
@@ -196,4 +259,4 @@ Software and documentation use [MIT](./LICENSE). The [character art](./ARTWORK.e
 
 ## Long replies and recovery
 
-The updated Antigravity link accepts up to 12,000 Unicode code points per reply, including spaces and line breaks. The complete JSON receipt can be up to 160,000 bytes. The same limits apply to captions for images and files. File size limits are separate. The dashboard reports the size of an oversized reply and leaves the original receipt on the local machine. Check the task and original before considering a retry. Never resend without permission or publish receipts, tokens or chat bindings.
+The default Antigravity limit is 12,000 Unicode code points per reply, including spaces and line breaks. The complete JSON receipt can be up to 160,000 bytes. The same limits apply to captions for images and files. File size limits are separate. The dashboard reports the size of an oversized reply and leaves the original receipt on the local machine. Check the task and original before considering a retry. Never resend without permission or publish receipts, tokens or chat bindings.

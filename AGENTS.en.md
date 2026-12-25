@@ -1,4 +1,4 @@
-# AI Collab Hub Community · Agent entry point · V2.7.3
+# AI Collab Hub Community · Agent entry point · V2.8.4
 
 [简体中文](./AGENTS.md)
 
@@ -10,6 +10,12 @@ V6Mustang built this Windows hobby project entirely through Vibe Coding. Everyon
 - **Installation** · Follow the [installation guide](docs/install.en.md) and [release manifest](docs/release.json). Check the [latest stable release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) and both SHA-256 digests. Preserve existing installations, bindings and data. Install, start, enable optional tools and dispatch only within the user's request. Never pipe remote code into an interpreter.
 - **Existing installation** · From the directory containing `connect.cjs`, read the [runtime guide](AI协作中心/AGENTS.en.md). Check with `node connect.cjs --check`. Only run `node connect.cjs --start` when requested and `ok=true` and `online=false`. Report version or port conflicts. For a readiness check report the version, loopback link, member status and whether a message was sent. Leave history alone.
 
+## Discover capabilities on a new PC
+
+- Use the [feature index](AI协作中心/REFERENCE.en.md#feature-index) to find dashboard, CLI, MCP and connector capabilities. In the app directory, use `node agent-cli.cjs help sessions` for session help. Check `node agent-cli.cjs schema` for basic tools and `node agent-cli.cjs schema sessions-all` for session definitions. These lookups work offline and send no tasks.
+- Report what the platform supports, what works on this machine, what needs permission and what requires the dashboard. The ZIP excludes logins, history, personal memory and bindings. For the optional Codex skill, run `node install-skill.cjs --check` first. Only run `node install-skill.cjs --install` with approval and `status=ready`. Preserve any existing skill and check its binding.
+- MCP defaults to read-only access. Add `--sessions` to expose session tools. Sending tasks also requires `--allow-dispatch`. Enabling a tool does not authorize sharing materials or spending credits.
+
 ## Use the shortest suitable command
 
 For English CLI help and setup messages, set `$env:AI_HUB_LANG = 'en'` in the current PowerShell session. Agent replies keep their original wording.
@@ -17,6 +23,12 @@ For English CLI help and setup messages, set `$env:AI_HUB_LANG = 'en'` in the cu
 In the installation directory, append the arguments below to `node agent-cli.cjs`. Set `AI_HUB_PROJECT` and `AI_HUB_LEAD` to match the project and initiator. They default to `home` and `codex`. The browser's selected project does not carry over. Use `status` for readiness and `help ask` or `schema ask` for offline help.
 
 Only after an authorized task for Gemini, use a command such as `ask gemini "Suggest three book club names" --request-id clubname01`. Save a unique ID for every new request. The default waits for a reply. Add `--no-wait` for a receipt. On disconnection use `result --request-id clubname01` in the original project. Original images, workspace files, forwarding, review rounds and retries need matching authorization. See the [reference](AI协作中心/REFERENCE.en.md) or [optional read-only by default MCP server](AI协作中心/MCP.en.md).
+
+## Fresh sessions, files and interrupted work
+
+- Check `sessions status`. Choose `--fresh` for a clean conversation or `--session s-ID` to continue an existing one. See `--pool` for several workers using one model. Check members, materials, sharing scope and budget. One multi-session run can be active per project.
+- Multi-session files require an all-Gemini team. Collect files with `--deliver`. Forwarding files requires authorization and `--handoff`. For approved image inputs, use `--file-id f-ID --original`. For native image generation use an independent Gemini request with `--deliver --native-image`. Verify the image evidence for this run and report any missing proof.
+- Look up `sessions result --request-id START_ID`, adding `--files --receipts` as needed. If interrupted, run `sessions recheck r-ID` to collect late replies without calling a model. Only after approval use `sessions recover` with the checked version and a fresh request ID. On recovery, `--handoff` shares relevant history and approved materials with a replacement conversation. Get separate consent for this, even when file sharing was allowed at launch. Confirm any budget increase too. [Commands and limits](AI协作中心/AGENTS.en.md)
 
 ## Choose how to work and verify delivery
 

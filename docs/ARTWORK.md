@@ -20,3 +20,8 @@ AI Collab Hub Community 由 V6Mustang 制作。这是一个非官方、免费的
 涉及的画面包括 avatars 目录、官网角色资源、由这些素材导出的原画、拆件和预览。动画、界面与安装工具的程序代码采用 MIT。来源有误、需要补充署名或处理作品时，请在[项目 Issues](https://github.com/V6Mustang/ai-collab-hub-community/issues) 提供公开原帖和对应位置，无需提交个人资料。
 
 **English** · Code and accompanying software documentation are MIT licensed. Character visuals are separate non-commercial fan art. The project's own contributions to the character illustrations are shared under CC BY-NC-SA 4.0 to the extent licensable. The whale design credits 上善无形 and ZipZipPipe. Preserve this notice, link the license, indicate changes and share adaptations alike. No third-party endorsement or rights in brands or upstream works are implied. Replace the character visuals for commercial builds.
+
+
+## 工作台插画
+
+harbor.jpg 是为本项目生成的海边工作室插画，由 Antigravity 内置生图工具生成。工具回报 Nano Banana，未提供具体子型号。代码许可不单独授予该插画的使用权。

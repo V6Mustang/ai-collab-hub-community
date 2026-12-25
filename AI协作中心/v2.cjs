@@ -236,7 +236,7 @@ async function run(args,{request=fetch,input=process.stdin,log=console.log,wait=
       const a=flags?.[name];check(typeof a?.online==='boolean');
       agents[name]={online:a.online,vision:a.vision===true,relay:a.relay===true,nativeImage:a.nativeImage===true};
     }
-    return output({online:true,active:health.active,agents});
+    return output({online:true,active:health.active,agents,...(flags.attention?.length?{attention:flags.attention}:{})});
   }
   const state=await api('/api/state');
   check(object(state));
@@ -257,7 +257,7 @@ async function run(args,{request=fetch,input=process.stdin,log=console.log,wait=
       const a=state.agents?.[name];check(typeof a?.online==='boolean');
       agents[name]={online:a.online,vision:a.vision===true,relay:a.relay===true,...(typeof a.nativeImage==='boolean'?{nativeImage:a.nativeImage}:{}),reason:safeNote(a.reason),model:a.model?safeNote(a.model):null};
     }
-    return output({online:true,...(typeof state.rulesEnabled==='boolean'?{rulesEnabled:state.rulesEnabled}:{}),active:!!health.active,classic:state.classic,agents});
+    return output({online:true,...(state.attention?.length?{attention:state.attention}:{}),...(typeof state.rulesEnabled==='boolean'?{rulesEnabled:state.rulesEnabled}:{}),active:!!health.active,classic:state.classic,agents});
   }
   if(command==='list'){check(Array.isArray(state.tasks));return output(state.tasks.map(t=>summary(t)))}
   if(command==='files'){check(Array.isArray(state.files));return output(state.files.map(metadata))}

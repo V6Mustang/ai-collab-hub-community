@@ -144,8 +144,22 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   const facade={create,checkMembers,list:()=>queue.list(),get:id=>queue.get(id),act,get unreadable(){return queue.unreadable}};
   const reviews=new Reviews({root:dir,queue:facade,files,onChange});
   const flows=new Flows({root:dir,relay,relayReady:a=>drivers.agents?drivers.agents()[a]?.relay===true:online(a),queue:{...facade,request:(...args)=>queue.request(...args)},onChange});
-  const busy=()=>flows.busy()||queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
-  const api={id,flows,files,relay,queue,marks,reviews,models,create,busy,
+  let twins,pool;
+  function sessionService(){
+   if(!pool){
+    const adapters=drivers.sessionAdapters||{
+     ...(drivers.twins?{gemini:{...drivers.twins,name:'Gemini',max:6}}:{}),
+     ...(drivers.sessionCodex?{codex:require('./sessions-codex.cjs').adapter(drivers.sessionCodex,models.get)}:{})
+    };
+    pool=require('./sessions.cjs').createSessions({dir,project:id,adapters,changed:onChange,
+     transfers:require('./session-files.cjs').createTransfers({files,rules}),beforeDispatch:drivers.beforeDispatch,
+     summary:()=>spaces.get(id,{summary:true}),memory:()=>spaces.context(id),preference:()=>rules.prompt('standard')})
+   }
+   return pool
+  }
+  const pairService=()=>twins??=require('./twins.cjs').createTwins({dir,project:id,changed:onChange,driver:drivers.twins||{status:()=>({online:false}),run:async()=>{throw Error('No twin adapter')}}});
+  const busy=()=>!!pool?.busy()||!!twins?.busy()||flows.busy()||queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
+  const api={id,sessions:sessionService,twins:pairService,closeTwins(){pool?.close();twins?.close()},flows,files,relay,queue,marks,reviews,models,create,busy,
    summary:()=>spaces.get(id,{summary:true}),
    changed(data){
     const {action}=data;
@@ -193,13 +207,13 @@ function createWorkspace({root,onChange,drivers,online,bases}){
     fail(!pending(reviews.get(t.id)),'请先完成或停止交叉评审。');
     return act(data)
    },
-   canRemove(fid){return !flows.usingFile(fid)&&!queue.list().some(t=>(t.fileIds.includes(fid)||t.jobs.some(j=>j.effectiveFileIds?.includes(fid)))&&(active(t.status)||pending(reviews.get(t.id))))}
+   canRemove(fid){return !pool?.usingFile(fid)&&!flows.usingFile(fid)&&!queue.list().some(t=>(t.fileIds.includes(fid)||t.jobs.some(j=>j.effectiveFileIds?.includes(fid)))&&(active(t.status)||pending(reviews.get(t.id))))}
   };
   runtimes.set(id,api);return api
  }
  for(const project of spaces.list())get(project.id);
  return {spaces,rules,get,busy:()=>[...runtimes.values()].some(rt=>rt.busy()),
-  close(){for(const rt of runtimes.values()){rt.flows.close();rt.queue.shutdown()}},
+  close(){for(const rt of runtimes.values()){rt.closeTwins();rt.flows.close();rt.queue.shutdown()}},
   pump(){for(const rt of runtimes.values()){rt.queue.pump();rt.reviews.tick();rt.flows.tick()}}}
 }
 module.exports={createWorkspace};

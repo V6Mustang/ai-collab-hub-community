@@ -72,7 +72,7 @@ function invoke(dir,entry,args,capture=false){
 async function run(args,settings,call=invoke,request=fetch){
   const hub=locate(settings), [cmd='locate',...rest]=args;
   if(['locate','status','start'].includes(cmd)&&rest.length)throw Error('此命令不接受额外参数。');
-  const shortcut=cmd==='agent'?rest:['help','schema','ask','send','result'].includes(cmd)||
+  const shortcut=cmd==='agent'?rest:['help','schema','ask','send','result','sessions','chat','auto'].includes(cmd)||
     cmd==='review'&&rest.length>=2||['files','list'].includes(cmd)&&rest.length?args:null;
   if(shortcut){
     if(compare(hub.version,'2.4.0')<0)throw Error('此命令需要 V2.4.0。');

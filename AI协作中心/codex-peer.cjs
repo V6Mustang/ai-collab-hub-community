@@ -120,8 +120,9 @@ class Peer {
   }catch{}
   throw Object.assign(Error('Codex 图片缺失或无法读取，请重新加入文件中心。'),{code:'AI_HUB_IMAGE_UNAVAILABLE',public:true});
  }
- constructor(log=()=>{}, {mode='duplex',onDelta,withImages=false,modelChoice,offline=false,clientTools={}}={}){
+ constructor(log=()=>{}, {mode='duplex',onDelta,withImages=false,modelChoice,offline=false,clientTools={},multiSession=false}={}){
   this.modelChoice=modelChoice;
+  this.sessionTurns=mode==='hub'&&multiSession===true?64:4;
   assert(['duplex','hub'].includes(mode),'Unknown peer mode');
   assert(typeof offline==='boolean','Expected a boolean offline option');
   assert(!onDelta||typeof onDelta==='function','Invalid stream callback');
@@ -320,7 +321,7 @@ class Peer {
  }
  async turn(round,prompt,imagePaths=[]){
   assert(!this.active&&this.thread&&!this.stopped,'Codex peer busy or closed');
-  assert(this.turns<4,'Limit of four turns reached');
+  assert(this.turns<this.sessionTurns,'Limit of four turns reached');
   assert(typeof prompt==='string'&&prompt.trim(),'Missing prompt');
   assert(Array.isArray(imagePaths)&&imagePaths.length<=6&&(!imagePaths.length||this.hub),'Invalid image list');
   const input=[{type:'text',text:prompt,text_elements:[]}];

@@ -1,15 +1,20 @@
 ---
 name: ai-collab-hub
-description: "用户要求用协作中心群聊、派单、看图、生图、互传、评审或查进度时使用。普通提及成员不触发。 Use AI Collab Hub for explicit group chats, dispatch, reviews, file transfers or status requests."
+description: "用户明确要求了解、接入或使用协作中心，群聊、派单、看图、生图、互传、评审、查进度或恢复原单时使用。普通提及成员不触发。 Use AI Collab Hub for explicit setup, feature discovery, collaboration, status and recovery requests."
 ---
 
 [English instructions](./SKILL.en.md)
+
+只有解压包时，在含 `connect.cjs` 的目录先读 `AGENTS.md`，运行 `node connect.cjs --check`。可选技能默认只绑定安装时的目录。换电脑后重新核对绑定。
 
 PowerShell 7，保留调用目录。自动定位已绑定版本，不猜目录或降级。
 ```powershell
 $h=Join-Path ($env:CODEX_HOME ?? "$HOME/.codex") 'skills/ai-collab-hub/scripts/hub.cjs'
 node $h agent status
 ```
+
+装好后用 `node $h locate` 核实 `dir` 与 `version`，按需查该目录《接口参考.md》的「功能索引」。「本机网页操作」涵盖快速填入、撤销、派发预览与会话筛选，均不派单。离线用 `node $h agent help` 或 `node $h agent help sessions`。普通任务查 `result t-ID`，群聊或自主协作查 `flow a-ID`，多会话查 `sessions result r-ID --files --receipts`。下文按需选用。
+
 默认 home 项目，Codex 发起。按实际情况设置 AI_HUB_PROJECT 和 AI_HUB_LEAD。未指定成员的普通协作默认只请 Gemini 提意见，主聊天核验。只查状态不启动。需协作且确认离线才用 `node $h start`。仅发送获授权的成员、内容及附件，固定聊天可能留痕。按需调用 `node $h agent` 后接
 
 - `ask gemini "任务" --request-id 唯一编号`，编号 8–48 位，可用字母、数字、下划线和短横线，首位为字母或数字。可多选如 claude,gemini。原图需明确许可才加 --image 路径。
@@ -28,3 +33,13 @@ node $h agent status
 - V2.7.1 必需材料读不全时以【材料不全】开头报告并暂停依赖。代搜失败用 flow 查 actionIssue.runId。获准后用 flow a-ID --replace-query r-ID --query "公开关键词" --request-id 新编号 或 --skip-search r-ID --request-id 新编号，原单继续。补存普通回复的共享副本用 restore-copy t-ID 成员 r-ID。用 result 中 pageReads 核对 Codex 原件分页。
 - V2.7.2 通读文本附件用 --require-full。缺料先提示费用并核对原单。获准后用 supplement t-ID MEMBER r-ID [--flow a-ID] --file appendix.txt --require-full --request-id fixpaper01，仅重跑缺料成员。回原单 flow 或 result --full 查 supplements 与 readEvidence，核对正文要点，不能把投递完整等同于理解。
 - V2.7.3 回执不明时只读查询原单，勿换编号重发。补料与重试操作各用独立编号。连接绑定变更先检查再派发。缺少共享副本时先核对保存的正文。出现异常立即告知已收、缺失和可能费用。
+
+- V2.7.4 获准的文本用 --require-full。新建普通单轮纯文本任务的 Antigravity 全文回复可接收至 48,000 码点，整份 JSON 最多 160,000 字节。超限先核对 result --full，说明实收、缺失和费用风险。不自动重发，不把未绑定的副本导回原单。
+
+- V2.7.5 双 Gemini 试用。用户要求两条独立 Gemini 会话才新开。先用 node $h locate 定位，在返回目录运行 node twins-cli.cjs status，再用 open --a "甲题" --b "乙题" --request-id 本次唯一编号（8–48 位字母数字）。result g-ID 查进度，continue g-ID --a "追问" --request-id 新编号 可只跟进一路。每路一次调用。重启连接后新开，回执不明只查原单。
+
+- V2.8.1 多会话优先于双 Gemini 旧入口。先 node $h agent sessions status，确认 AI_HUB_PROJECT 和接收人。用户授权后用 node $h agent auto --pool gemini --workers 3 "目标" --review --budget 11 --request-id 唯一编号，或 ask "gemini*2" "问题" --fresh。只查 sessions result --request-id 原编号，按需 --message 1 或 --full。续聊显式 --session s-ID，按需 --with-memory。任何 harness 的 attention 都须立即向用户说明原因、可能计费和操作，等用户处理后复查，勿盲目重启、改线或重发。
+
+- V2.8.3 多会话现支持 Gemini 文件协作。按授权选 --file-id（可重复），原图加 --original，纯文本分页加 --require-full。--deliver 收件，发起时 --handoff 允许互传。用 sessions result r-ID --after 0 --files --receipts 查询。异常先 sessions recheck r-ID，告知用户未完成步骤及可能计费，经确认才用 sessions recover r-ID --version N --confirmed --request-id 唯一编号。恢复时的 --handoff 另指授权新会话接替失效会话，提高 --budget 也要确认。逐版变更见 CHANGELOG.md。
+
+- V2.8.4 Gemini 多会话原生生图先核对能力，再按授权用独立 `ask` 加 `--fresh --deliver --native-image`。先到文字时继续核对原单、原图及工具凭证，禁止直接重发。重启连接会使临时会话失效。原单停止或出错后先 `sessions recheck r-ID`，经授权才用 `sessions recover` 加 `--handoff` 交接必要历史和获准材料，不重跑已完成步骤。增加总预算另需授权。

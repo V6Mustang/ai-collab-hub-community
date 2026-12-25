@@ -15,6 +15,7 @@ function english(source){
 }
 
 test('connector drift and duplicate workspace fields identify the right recovery step',()=>{
+ assert.match(english('成果正文超过 65,536 个 UTF-16 码元时，最多可存 48,000 个码点和 160,000 个 UTF-8 字节。请缩短正文。'),/65,536.*48,000.*160,000/);
  assert.match(english('专用连接的会话绑定已变化或不可读，请核对绑定并重启连接和协作中心。'),/bindings.*restart/);
  assert.match(english('准备任务期间专用连接能力已变化，未投递。请核对连接后再试。'),/capabilities.*Nothing was sent/);
  assert.match(english('Codex 工作区回执包含重复字段或结构异常，已拒收。请核对原回复，未重发。'),/duplicate.*original.*resent/);
@@ -54,6 +55,7 @@ test('missing-material and denied search alerts preserve the member and length w
 test('Length errors retain the observed size, limits, original and retry status',()=>{
  for(const [line,expected] of [
   ['回复有 12001 个字符，超过 12000 个字符上限。原件已保留，未自动重发。',/12001 characters.*12000/],
+  ['回复有 48001 个字符，超过 48000 个字符上限。原件已保留，未自动重发。',/48001 characters.*48000/],
   ['回复文件有 171232 字节，超过 160000 字节上限。原件已保留，未自动重发。',/171232 bytes.*160000 bytes/]
  ]){
   const text=english(line);

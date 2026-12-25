@@ -40,6 +40,15 @@ function text(s,max,kind,empty=false) {
   check(validText(s,max) && (empty||s.trim()),kind+'格式不正确或超过 '+max+' 字。');
   return s;
 }
+// Keep every legacy version, including 65,536 BMP characters (196,608 bytes
+// for Chinese text). A long verified reply can use two UTF-16 units per
+// code point. That additional branch still fits the original file byte cap.
+function versionBody(s) {
+  if(typeof s!=='string'||s.length<=65536)return text(s,65536,'成果正文');
+  check(s.length<=96000&&[...s].length<=48000&&Buffer.byteLength(s)<=160000,
+    '成果正文超过 65,536 个 UTF-16 码元时，最多可存 48,000 个码点和 160,000 个 UTF-8 字节。请缩短正文。');
+  return text(s,96000,'成果正文');
+}
 function label(s,max,kind) {
   const value = text(s,max,kind).trim().normalize('NFC');
   check(validLabel(value,max),kind+'需要填写单行文字。');
@@ -195,7 +204,7 @@ class Spaces {
     const raw=bytes(file,65536*3);
     check(digest(raw)===v.sha256,'成果内容校验失败，已停止读取。');
     const s=new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(raw);
-    return text(s,65536,'成果正文');
+    return versionBody(s);
   }
   #version(s,versionId) {
     const v=s.versions.find(v=>v.id===versionId);
@@ -299,7 +308,7 @@ class Spaces {
           const old=action==='restoreVersion'?this.#version(s,input.versionId):null;
           const v=old||input;
           const title=label(v.title,100,'成果标题');
-          body=text(v.text,65536,'成果正文');
+          body=versionBody(v.text);
           const source={taskId:v.taskId??null,agent:v.agent??null,runId:v.runId??null};
           check(validSource(source),'成果来源或成员无效。');
           const number=(s.versions.find(r=>r.title===title)?.number||0)+1;

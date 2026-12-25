@@ -1,6 +1,42 @@
-# 在 Agent 客户端中使用协作中心 V2.7.3
+# 在 Agent 客户端中使用协作中心 V2.8.4
 
 [English](./MCP.en.md) · 简体中文
+
+## 多会话交件和中断续跑
+
+[逐版更新记录](./CHANGELOG.md) · 中断后先核对原单，再确认是否继续。
+
+以下为独立示例。请替换真实文件、任务、版本和唯一请求编号。先核对项目与授权。--file-id 可重复，文本分页另加 --require-full。--native-image 限 ask 且需要 --deliver。查询 --after 从 0 起，最多取 5 条连续完成回复，按 cursor 继续。--files 和 --receipts 按需读取。recheck 不发模型。核对原单后经用户确认才能 recover，--version 使用核对后的版本。恢复命令的 --handoff 单独授权失效会话交接，与新任务的文件互传授权不同。仅在用户同意时用 --budget 指定增加后的总预算。请求响应丢失先用原请求编号查，切勿重复发送。MCP 启动参数 --sessions，派单需 --allow-dispatch。hub_session_start 使用 fileIds、imageMode、requireFull、deliver、handoff、nativeImage，hub_session_control 使用 recheck 或 recover，hub_sessions 用 after、files 和 receipts 查询。
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs auto --pool gemini --workers 3 "Review the layout" --review --budget 11 --file-id f-ID --original --deliver --handoff --request-id layout083
+node agent-cli.cjs sessions result --request-id layout083 --after 0 --files --receipts
+node agent-cli.cjs sessions recheck r-ID
+node agent-cli.cjs sessions recover r-ID --version N --confirmed --request-id repair083
+node agent-cli.cjs sessions result r-ID --after 5 --files --receipts
+~~~
+
+### Agent 和接入端
+
+命令是独立示例，请在安装目录执行。先核对 AI_HUB_PROJECT，任务编号用原回执值，请求编号用 8–48 位字母数字、短横线或下划线，开头用字母数字。未获授权不要发送。续聊可用 --policy auto --from r-ID 复用顺序和成员完全匹配的最新一轮。默认返回简报，--full 才取整单。多会话 MCP 用 node mcp.cjs --sessions 启用只读接口，有派单授权再加 --allow-dispatch。
+
+**遇到任何接入端的 attention 立即告知用户并请求手动处理**，说明已收到什么、是否可能计费。查询原回执和连接状态，禁止重发。使用原本机身份校验 GET /api/attention 获取 alerts。自定义接入可用原本机防伪头 POST /api/attention，提交 {"harness":"MyClient","agent":"assistant","revision":"v4","code":"restart_required"}。仅在明确需重启时报告此码，不能确认时用 connection_check。待处理期间每分钟刷新相同信号，2 分钟无更新变为待检查。核实新心跳后同一 revision 报 ready。信号驻留当前后台进程，重连后重新报告。不要包含私人信息、命令或路径。
+
+~~~powershell
+node agent-cli.cjs sessions status
+node agent-cli.cjs ask "gemini*2" "Compare two layouts" --fresh --request-id layout801
+node agent-cli.cjs auto --pool gemini --workers 3 "Plan a small exhibition" --review --budget 11 --request-id exhibit81
+node agent-cli.cjs sessions result --request-id exhibit81
+node agent-cli.cjs sessions result r-ID --message 11
+node agent-cli.cjs chat gemini "Check the total" --session s-ID --request-id follow801
+node agent-cli.cjs sessions intervene r-ID --note "Use 40 seats"
+node agent-cli.cjs sessions pause r-ID
+node agent-cli.cjs sessions resume r-ID
+node agent-cli.cjs sessions stop r-ID
+node agent-cli.cjs sessions archive s-ID
+node agent-cli.cjs schema sessions-all
+~~~
 
 想在自己常用的聊天里查看任务，可以把本机协作中心接为 MCP 工具。只想偶尔发一条任务，走 [命令行](./AGENTS.md) 即可。两种入口通往同一个后台。
 

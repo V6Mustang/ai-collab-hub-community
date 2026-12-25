@@ -213,6 +213,78 @@ function longLink(t,extra={}){
 }
 const longTask={topic:'private-brief',agent:'claude',instruction:'Read the discussion',
  taskId:'t-1010101010101010',runId:'r-1010101010101010'};
+test('standalone verified full-v1 accepts 16,655 and 48,000 code points, keeping byte, scope and missing-material limits',async t=>{
+ const args={...longTask,agent:'gemini',requireFull:true,allowLongText:true,
+  files:[{name:'brief.md',text:'原文',kind:'text',truncated:false}]};
+ for(const [text,more,error] of [
+  ['中'.repeat(16655),{}],['🐳'.repeat(20000)+'x'.repeat(28000),{agent:'claude'}],
+  ['中'.repeat(48001),{},/48001.*48000/],['🐳'.repeat(40000),{},/160000/],
+  ['【材料不全】'+'x'.repeat(16655),{},/材料不全/],
+  ...[{allowLongText:false},{requireFull:false},{review:{}},{reviewPlan:{}},{flowStep:true}]
+   .map(extra=>['x'.repeat(12001),extra,/12001.*12000/])
+ ]){
+  const f=longLink(t),run=f.ag.run({...args,...more});
+  const {answer}=f.job();assert.ok(f.poll());await Promise.resolve();answer(text);
+  if(error)await assert.rejects(run,error);
+  else{const result=await run;assert.equal(result.text,text);assert.equal(result.readEvidence[0].mode,'full-v1')}
+  assert.equal(f.calls.length,1)
+ }
+});
+test('strict queue, adapter and file center keep a 48k-code-point result across restart, excluding autonomous steps',async t=>{
+ const {Queue}=require('./queue.cjs'),Files=require('./files.cjs');
+ const text='🐳'.repeat(20000)+'x'.repeat(27999)+'尾';
+ for(const flowStep of [false,true]){
+  const f=longLink(t),files=new Files(f.root),doc=files.add('brief.md',Buffer.from('原文'));
+  let args;
+  const open=()=>new Queue({root:f.root,files,online:()=>true,
+   validate:(t,j,m)=>require('./full-read.cjs').preflight({...m,agent:j.agent,verify:true}).evidence,
+   run:a=>{args=a;return f.ag.run(a)}});
+  const queue=open();t.after(()=>queue.shutdown());
+  const task=queue.create({topic:'test',agents:['gemini'],requireFull:true,fileIds:[doc.id],flowStep});
+  assert.equal('extendedText' in task,false);
+  assert.ok(args,JSON.stringify(task));
+  assert.equal(args.allowLongText,flowStep?undefined:true);
+  const {answer}=f.job();assert.ok(f.poll());await Promise.resolve();answer(text);
+  for(let n=0;queue.active()&&n<200;n++)await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(queue.active(),false);queue.shutdown();
+  const reopened=open();t.after(()=>reopened.shutdown());
+  const result=reopened.get(task.id).jobs[0];assert.equal(f.calls.length,1);
+  if(flowStep){
+   assert.equal(result.status,'error');assert.match(result.error,/48000.*12000/);assert.equal(result.outputId,null)
+  }else{
+   assert.equal(result.status,'done');assert.equal(result.text,text);assert.equal(result.readEvidence[0].mode,'full-v1');
+   assert.deepEqual(files.read(result.outputId),Buffer.from(text));assert.equal(files.describeFull([result.outputId])[0].text,text)
+  }
+ }
+});
+test('standalone diagnostic verifies only an exact operator-selected original, without importing or resending',async t=>{
+ const {verifyStandaloneReceipt}=require('./ag.cjs'),f=longLink(t);
+ const request={...longTask,agent:'gemini',context:'context',policy:'policy',voice:'voice',requireFull:true,
+  files:[{name:'brief.md',text:'原文',kind:'text',truncated:false}]};
+ const run=f.ag.run(request),{q,id,d,answer,c,body}=f.job(),text='中'.repeat(16655);
+ assert.ok(f.poll());await Promise.resolve();answer(text);
+ await assert.rejects(run,/16655.*12000/);
+ const file=p.join(q,'a1.json'),answerSha256=sha(fs.readFileSync(file)),options={...request,id,root:f.root,answerSha256};
+ const result=verifyStandaloneReceipt(options);
+ assert.equal(result.taskBound,false);assert.equal(result.text,text);
+ assert.equal(result.readEvidence[0].mode,'full-v1');
+ const adapter=require(p.join(f.root,'hub-sidecar.cjs'));
+ assert.equal(verifyStandaloneReceipt({...options,adapter}).text,text);
+ for(const change of [{agent:'claude'},{id:'../'+id},{topic:'wrong'},{instruction:''},{context:'other'},
+  {files:[{...request.files[0],text:'modified'}]},{answerSha256:'0'.repeat(64)}])
+  assert.throws(()=>verifyStandaloneReceipt({...options,...change}));
+ for(const name of ['relay1.json','images1.json','bound2.json']){
+  const marker=p.join(d,name);put(marker,{});assert.throws(()=>verifyStandaloneReceipt(options));fs.unlinkSync(marker)
+ }
+ assert.equal(sha(fs.readFileSync(file)),answerSha256);
+ for(const [target,value] of [[p.join(d,'sent1.json'),{}],[p.join(d,'preference-receipt1.json'),{}],
+  [body,{}],[file,{token:c.token,text:'【材料不全】'+text}],[file,{token:'0'.repeat(32),text}]]){
+  const original=fs.readFileSync(target);put(target,value);
+  assert.throws(()=>verifyStandaloneReceipt({...options,answerSha256:sha(fs.readFileSync(file))}));
+  fs.writeFileSync(target,original)
+ }
+ assert.equal(f.calls.length,1)
+});
 test('strict dense multi-file text preserves original order labels after full-v1 repacking',async t=>{
  const row=(n,tag)=>({name:'table.txt',kind:'text',truncated:false,
   text:Array.from({length:n},(_,i)=>tag+' #'+i+' 金额='+i*3+' 🐟\r\n').join('')});

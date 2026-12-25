@@ -3,6 +3,7 @@
 // this over chat text, prompts, filenames, task titles, comments or the DOM.
 (() => {
  const messages=new Map([
+  ["成果正文超过 65,536 个 UTF-16 码元时，最多可存 48,000 个码点和 160,000 个 UTF-8 字节。请缩短正文。","For outputs over 65,536 UTF-16 units, keep the text within both limits of 48,000 Unicode code points and 160,000 UTF-8 bytes. Shorten the text before saving."],
   ["专用连接的会话绑定已变化或不可读，请核对绑定并重启连接和协作中心。","The connector’s chat bindings changed or could not be read. Check them, then restart the connector and the hub."],
   ["准备任务期间专用连接能力已变化，未投递。请核对连接后再试。","The connector’s capabilities changed during setup. Nothing was sent. Check the connection before trying again."],
   ["Codex 工作区回执包含重复字段或结构异常，已拒收。请核对原回复，未重发。","The Codex workspace reply had duplicate fields or an invalid structure. The hub rejected it. Check the original reply. Nothing was resent."],
@@ -505,8 +506,8 @@
   const status=dispatch(s)||checkedText(s);
   if(status)return status;
   let m;
-  if((m=/^回复有 (\d+) 个字符，超过 12000 个字符上限。原件已保留，未自动重发。$/.exec(s)))
-   return 'The reply has '+m[1]+' characters, exceeding the limit of 12000. The original was kept. No automatic retry was sent.';
+  if((m=/^回复有 (\d+) 个字符，超过 (12000|48000) 个字符上限。原件已保留，未自动重发。$/.exec(s)))
+   return 'The reply has '+m[1]+' characters, exceeding the limit of '+m[2]+'. The original was kept. No automatic retry was sent.';
   if((m=/^回复文件有 (\d+) 字节，超过 160000 字节上限。原件已保留，未自动重发。$/.exec(s)))
    return 'The reply file contains '+m[1]+' bytes, exceeding the limit of 160000 bytes. The original was kept. No automatic retry was sent.';
   if((m=/^(.{1,4})格式不正确或超过 (\d+) 字。$/u.exec(s))&&fields.has(m[1]))

@@ -1,4 +1,4 @@
-# AI Collab Hub Community · AI 协作中心 V2.7.3
+# AI Collab Hub Community · AI 协作中心 V2.8.4
 
 [English](README.en.md) · **简体中文**
 
@@ -12,11 +12,21 @@
 
 ## 先试一场读书会，连账号都不用
 
-[下载 V2.7.3 Windows 运行包](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip)，完整解压，双击 **AI协作中心 → 第一次使用.html**（英文入口为 **Start Here.html**），点「开始体验」。
+[下载 V2.8.4 Windows 运行包](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip)，完整解压，双击 **AI协作中心 → 第一次使用.html**（英文入口为 **Start Here.html**），点「开始体验」。
 
 8 位陌生人，45 分钟，预算 100 元。Codex 排流程，Claude 算账，Gemini 想个让大家开口的点子。你可以突然说「只剩 20 分钟」，看看他们留下了哪几项。重玩一次，换成「免自我介绍」试试。
 
 这是内置的离线示范。无需安装 Node.js 或登录模型，不用额度，也不写入任务历史。工作台里点「体验示范」可以重看。「填入示例」则会填入一份可以派发的任务草稿。
+
+## 想听三个角度，只有一个 Gemini 账号怎么办？
+
+在「成员与会话」里选三位 Gemini，各开一条新会话。还是同一场读书会，让一位想破冰游戏，一位专挑时间安排的漏洞，另一位替初来乍到的人提问。
+
+- 只想对比三份答案，选「独立答复」，共 3 次调用。想先分工、再互评、修订和汇总，选「自主协作」并开启交叉评审，完整跑完是 11 次调用。新会话共用宿主账号的额度。
+- 需要一张邀请图？另开一份 Gemini 独立答复，确认已开启全局工具规则，再选「收取交件到共享文件」和「原生生图」。结果页可以预览和下载原图。还可以直接跳回某一步看答复。
+- 中途断开时先核对原单。已收到的答复会保留，确认后才补缺失的步骤。临时会话失效时，可另行同意让新会话接手。
+
+[查看逐版更新](AI协作中心/CHANGELOG.md) · [多会话与调用预算](AI协作中心/简明使用说明.md)
 
 ## 我有自己的点子，但不会写代码
 
@@ -32,13 +42,13 @@
 
 1. 在 Windows x64 电脑上安装 [Node.js 24+](https://nodejs.org/zh-cn/download)。在刚才的体验页点「接入我的 AI」，选择客户端，将白龙写好的接入指令发给能在本机执行命令的 AI。也可双击「启动协作中心.cmd」。
 2. 打开工作台，先确认想找的成员已连接。可以只用 Codex。想玩桌宠，在「角色与人设」里还能请大肥鱼加入。窗口变小时，桌宠会移到顶栏，放大后回到原位。
-3. 点「新建任务」，选好成员，写明共同目标和分工。点「派发任务」会使用所选模型的账号与额度。想逐步把关，可在初稿完成后开启交叉评审，选择逐步确认。
+3. 点「新建任务」，选好成员，写明共同目标和分工。点「查漏补缺」可追加一句要求，填错了可以撤销。「派发预览」能核对分工、附件名和收件人，不会调用模型。点「派发任务」会使用所选模型的账号与额度。想逐步把关，可在初稿完成后开启交叉评审，选择逐步确认。
 
 | 你想做什么 | 用哪个入口 |
 | --- | --- |
 | 让本机客户端安装、检查、启动面板 | Codex、Antigravity、Claude Code、VS Code Copilot、Cursor、Gemini CLI、OpenCode 等，需对应客户端仍可用且能在本机执行命令 |
 | 让面板给 Codex 派单 | 使用已登录的本机 Codex 客户端与可信的 codex.exe |
-| 让 Claude 和 Gemini 参与讨论、收发文件 | [另配 Antigravity 专用连接](AI协作中心/connector/README.md)，两条独立会话 |
+| 让 Claude 和 Gemini 参与讨论、收发文件 | [另配 Antigravity 专用连接](AI协作中心/connector/README.md)，普通任务用各自的固定会话，Gemini 还可新开会话 |
 | 让其他 Codex 聊天找到协作中心 | 选择安装[本地技能](AI协作中心/skills/ai-collab-hub/SKILL.md)，保留自己的安装绑定 |
 | 预览四位桌宠、点击看台词 | 无须登录模型。DeepSeek 目前仅供预览 |
 
@@ -56,6 +66,14 @@
 - [命令行简明指南](AI协作中心/AGENTS.md) 和 [接口参考](AI协作中心/接口参考.md) 介绍如何分工、按请求编号查回原单。断线后先查原单，避免重复扣费。
 - 支持本机 stdio 的客户端可以选用 [MCP](AI协作中心/MCP.md)。默认只读，可见所选项目的已有内容。只接入信任的客户端，派发需另行启用和授权。
 
+## 换电脑后，怎么让新 Agent 认识协作中心？
+
+把完整解压后的文件夹交给能读本地文件和运行命令的 Agent，再发这段话。
+
+> 请打开 AI协作中心 目录，读 AGENTS.md 和接口参考的功能索引。运行 `node connect.cjs --check`，再查 `node agent-cli.cjs help sessions` 和 `node agent-cli.cjs schema sessions-all`。告诉我哪些功能能直接用、哪些需要配置、哪些只能在网页上做。先别读聊天或发任务。
+
+新电脑要重新登录和配置连接。安装可选技能后，若移动了解压目录，请检查技能绑定。显示在线仍需核实账号和额度。
+
 ## 在本机运行
 
 - 这是自托管的本地多智能体工作台。支持并行任务、图片和文件传递、结果汇总、交叉评审、中途暂停和人工介入。
@@ -66,10 +84,10 @@
 
 欢迎提 [Issue](https://github.com/V6Mustang/ai-collab-hub-community/issues)、改文档、试新客户端或者来一份 [Pull Request](CONTRIBUTING.md)。告诉我哪一步卡住就很有用，记得把截图里的账号和对话打码。
 
-代码和软件说明使用 [MIT](LICENSE)，署名 V6Mustang。角色美术单独列在[来源和许可](AI协作中心/ARTWORK.md)。本项目是个人制作的非官方工具，与所提厂商没有隶属关系。
+代码和软件说明使用 [MIT](LICENSE)，署名 V6Mustang。角色美术和工作台插画单独列在[来源和许可](AI协作中心/ARTWORK.md)。本项目是个人制作的非官方工具，与所提厂商没有隶属关系。
 
 ## English
 
 **I built this project entirely through vibe coding.** — V6Mustang. I made it for fun. Come try it and make it your own! Run a local multi-agent collaboration dashboard on Windows. Compare independent proposals from Codex, Claude and Gemini, share selected images and files, pause for human input, then run cross-review. Claude and Gemini require a separately configured Antigravity bridge. DeepSeek is a visual preview only.
 
-Start with the [English quick start](https://v6mustang.github.io/ai-collab-hub-community/en.html), [full English README](README.en.md), [agent installation guide](docs/install.en.md) or [latest release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest). Open **Start Here.html** in the extracted ZIP for a scripted offline book club demo. The dashboard requires Windows x64 and Node.js 24+. No model subscriptions included. MIT covers software and documentation. [Fan artwork](AI协作中心/ARTWORK.en.md) is separate and non-commercial.
+Start with the [English quick start](https://v6mustang.github.io/ai-collab-hub-community/en.html), [full English README](README.en.md), [agent installation guide](docs/install.en.md) or [latest release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest). Open **Start Here.html** in the extracted ZIP for a scripted offline book club demo. The dashboard requires Windows x64 and Node.js 24+. No model subscriptions included. MIT covers software and documentation. [Artwork credits](AI协作中心/ARTWORK.en.md) list noncommercial character terms and the separate workspace illustration.

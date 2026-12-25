@@ -137,7 +137,8 @@ window.ChatUI=(()=>{
    const el=$('chatReady-'+a);
    if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):t('离线','Offline')
   }
-  const why=issue();
+  const why=issue()||(!connected?t('正在重新连接，请稍候。','Reconnecting. Please wait.'):posting?t('正在提交…','Submitting…'):!form.topic.trim()?t('请填写群聊话题。','Enter a topic to start.'):'');
+  $('chatStart').setAttribute('aria-describedby','chatHint');
   $('chatHint').textContent=why||t(`最多调用 ${form.budget} 次`,`Up to ${form.budget} calls`);
   $('chatStart').disabled=!!why||!form.topic.trim()||!connected||posting
  }
@@ -146,16 +147,22 @@ window.ChatUI=(()=>{
   if(why||!connected||!form.topic.trim())return toast(why||t('请检查连接和话题。','Check your connection and opening message.'));
   const {lead,budget,search,handoff,material}=form;
   const data={action:'start',mode:'chat',agents:form.agents.slice(),lead,budget,search,handoff,...(handoff&&form.requireFull?{requireFull:true}:{}),topic:form.topic.trim(),...(material?{material}:{})};
-  const signature=JSON.stringify(data);
-  if(signature!==pendingStart?.signature)pendingStart={signature,nonce:crypto.randomUUID()};
-  const payload={...data,nonce:pendingStart.nonce},who=data.agents.map(member).join(', ');
+  const signature=JSON.stringify(data),snapshot=JSON.stringify(form);
+  const payload={...data,nonce:requestNonce(pendingStart??=new Map(),signature)},who=data.agents.map(member).join(', ');
   const extra=(material?t(`同时向所有成员分享 ${material.length} 字符的参考原文。每轮输入用量都会增加，可能产生额外费用。`,`All members will receive the full ${material.length}-character reference. It adds input to each turn and can increase costs. `):'')+
    (search?t('允许向外部服务提交公开检索词。','Allow public searches through external services. '):'')+
    (handoff?t('成员可以向选中的同伴交接本轮创作的文件。','Members can send new work to selected teammates. '):'')+(data.requireFull?AutoUI.fullConsent:'');
   return confirmBox(t('确认发起群聊','Start a group chat?'),t(
    `本次由 ${member(lead)} 负责，${who} 共享讨论内容。下一位会收到本群此前的完整发言，不附项目记忆。${extra}最多调用模型 ${budget} 次，可能消耗额度。`,
    `${who} will share messages, with ${member(lead)} as lead. Speakers receive all previous messages in this room, without project memory. ${extra}Up to ${budget} calls may use credits.`),
-   t('确认开始','Start chat'),()=>send(payload,()=>{form=null;pendingStart=null}))
+   t('确认开始','Start chat'),()=>{
+    if(snapshot!==JSON.stringify(form))return toast(t('草稿已修改，请重新确认。','Your draft changed. Review it again.'));
+    return send(payload,()=>{
+     pendingStart?.delete(signature);
+     if(snapshot!==JSON.stringify(form)){toast(t('群聊已发起，后续编辑已保留。','The chat started. Your later edits are still in the draft.'));return false}
+     form=null;pendingStart=null
+    })
+   })
  }
  function messages(f){return (f.messages||[]).filter(m=>number(m.id)&&(m.author==='user'||f.agents.includes(m.author)&&ids.includes(m.author)))}
  const done=f=>['done','stopped'].includes(f.status);
@@ -311,13 +318,15 @@ window.ChatUI=(()=>{
   const over=d.text.length>postLimit;
   area.setAttribute('aria-invalid',String(over));
   $('chatLimit').textContent=d.text.length+' / '+postLimit;
-  $('chatPostHint').textContent=over?postOverflow:d.text.length>openingLimit?longNotice:'';
+  $('chatPostHint').textContent=over?postOverflow:!connected?t('正在重新连接，请稍候。','Reconnecting. Please wait.'):posting?t('正在提交…','Submitting…'):!d.text.trim()?t('请输入消息。','Enter a message.'):d.text.length>openingLimit?longNotice:'';
+  $('chatSend').setAttribute('aria-describedby','chatPostHint');
   $('chatSend').disabled=!canSay(f)||!d.text.trim()||over||!connected||posting;
   area.readOnly=posting
  }
  function detail(f,same){
   const changed=!same||roomId!==f.id||!$('chatRoom');
   const view=$('page'),d=roomDraft(),now=canSay(f);
+  const restore=!changed&&AutoUI.rememberFocus(view);
   if(changed){
    roomId=f.id;latest=sidebar=lastState='';
    view.innerHTML=`<div class="chatRoom" id="chatRoom" data-lead="${esc(f.lead)}">
@@ -376,6 +385,7 @@ window.ChatUI=(()=>{
    for(const panel of q('#chatRail [data-auto-expand]'))if(expanded.has(panel.dataset.autoExpand))panel.open=expanded.get(panel.dataset.autoExpand);
    rail.scrollTop=offset;sidebar=htmlRail
   }
+  if(restore)restore();
  }
  function render(k,same){
   const view=$('page');
@@ -432,8 +442,8 @@ window.ChatUI=(()=>{
   try{
    const result=await api('auto',{...data,lang:en?'en':'zh'});
    if(!AutoUI.isId(result?.id)||data.id&&data.id!==result.id)throw Error(t('无法核对群聊编号。','Chat ID could not be verified.'));
-   ok?.(result);
-   if(data.action==='start'&&page()==='chat')go(result.id);
+   const follow=ok?.(result)!==false;
+   if(follow&&data.action==='start'&&page()==='chat')go(result.id);
    await sync()
   }catch(e){
    await sync();
@@ -444,15 +454,24 @@ window.ChatUI=(()=>{
  function post(f,action){
   return send({id:f.id,action,nonce:crypto.randomUUID()})
  }
+ // Reverting to an earlier draft after an ambiguous send reuses that exact
+ // operation. Different text and reply targets always have different keys.
+ function requestNonce(cache,key){
+  if(!cache.has(key))cache.set(key,crypto.randomUUID());
+  if(cache.size>12)cache.delete(cache.keys().next().value);
+  return cache.get(key)
+ }
  function say(f){
   const d=roomDraft(),text=d.text;
   if(d.text.length>postLimit)return toast(postOverflow);
   if(!canSay(f)||!text.trim())return;
   const data={id:f.id,action:'say',text,...(number(d.replyTo)?{replyTo:d.replyTo}:{})};
   const signature=JSON.stringify(data);
-  if(d.pending?.signature!==signature)d.pending={signature,nonce:crypto.randomUUID()};
-  return send({...data,nonce:d.pending.nonce},()=>{
-   d.text='';d.replyTo=null;d.pending=null;
+  const replyTo=d.replyTo;
+  return send({...data,nonce:requestNonce(d.pending??=new Map(),signature)},()=>{
+   d.pending.delete(signature);
+   if(d.text!==text||d.replyTo!==replyTo)return;
+   d.text='';d.replyTo=null;
    if(page()===f.id&&$('chatText'))$('chatText').value=''
   })
  }
@@ -521,6 +540,6 @@ window.ChatUI=(()=>{
   if(e.target.id!=='chatText'||e.key!=='Enter'||e.isComposing||!(e.ctrlKey||e.metaKey)||e.repeat)return;
   e.preventDefault();Promise.resolve(act('chat-send')).catch(alertError)
  });
- return {title:label,render,act,syncLead,taskRows,boardRow}
+ return {title:label,render,act,syncLead,taskRows,boardRow,hasDraft:()=>!!(form?.topic?.trim()||form?.material?.trim()||[...drafts.values()].some(d=>d.text.trim()))}
 })();
 

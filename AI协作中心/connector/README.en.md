@@ -1,6 +1,18 @@
-# Connect two dedicated Antigravity chats
+# Connect Antigravity
 
 [简体中文](./README.md) · [Agent quick start](../AGENTS.en.md)
+
+## V2.8.3 · Members and sessions
+
+Back up the current connector and confirm the hub is idle before upgrading. If asked, restart only the connector or reopen Antigravity. Check the heartbeat and script version with node agent-cli.cjs sessions status from the hub folder. Review any attention notice before sending. Restarting can invalidate temporary session bindings. Check your original receipt before approving a replacement. See [file transfer and recovery](../USER_GUIDE.en.md).
+
+## Legacy dual Gemini
+
+Open **Dual Gemini** and write a question in each column. Starting a pair creates two separate Gemini conversations and sends one turn to each. The Hub does not attach project memory, the pinned chat or the other reply. After both succeed, follow up in one or both columns. Leave a column blank to skip it. Start another pair for fresh context.
+
+Text only. Both chats share a project directory. Separate conversations do not isolate file access. Antigravity may fall back to Flash if the requested Gemini model is unavailable. The connector allows 12 calls in total per 10 minutes. Restarting the connector ends temporary bindings but keeps local history. Stopping a wait cannot recall messages. Check the original receipt before considering another billable call.
+
+In the installation directory, run `node twins-cli.cjs status`. Check AI_HUB_PROJECT before sending. With approval, use `node twins-cli.cjs open --a "First question" --b "Second question" --request-id pairdemo01`. Read the result with `node twins-cli.cjs result --request-id pairdemo01`. Follow up using `node twins-cli.cjs continue g-ID --a "More detail" --request-id pairdemo02`. Use a new request ID for each new action.
 
 These instructions cover a first installation on Windows. Use the standard Node.js installation in Program Files and the current user's Antigravity desktop client. The client must support local projects, background connections and `agentapi send-message --as-user`. Run commands from the extracted hub application directory.
 

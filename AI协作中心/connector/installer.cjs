@@ -102,7 +102,9 @@ function run(args,env=process.env){
  check(exists(app)&&plain(app).isFile(),'未找到当前用户的 Antigravity 桌面客户端。');
  check(exists(entry),'缺少上级目录中的 vision-entry.cjs。');
  check(exists(relay),'缺少上级目录中的 relay-ag.cjs。');
+ const twin=p.join(root,'..','twins-bridge.cjs');
  const files=new Map([[source,bytes(source)],[entry,bytes(entry)],[relay,bytes(relay)],[local,bytes(local,8192)]]);
+ if(exists(twin))files.set(twin,bytes(twin));
  let binding;
  try{binding=require('./hub-sidecar.cjs')}catch{check(false,'请检查 routes.local.json 中的项目和会话 UUID、模型标识以及连接文件。')}
  const {projectId,routesHash}=binding;
@@ -112,7 +114,7 @@ function run(args,env=process.env){
  const raw=bytes(config,16777216),updated=addEntry(raw,projectId);
  if(mode!=='install')return '预检通过，无写入。请在客户端人工核对两条会话归属和可用模型。';
  const descriptor={command:runtime,args:['relay-ag.cjs'],restart_policy:'never',display_name:'AI Hub Link',
-  description:'仅向当前专用项目绑定的两条会话投递，每 10 分钟最多 12 次。'};
+  description:'固定会话与按需新建的多条 Gemini 会话，每 10 分钟合计最多 12 次。'};
  const nonce=randomBytes(8).toString('hex'),backup=config+'.'+key+'.'+nonce+'.bak',tmp=backup+'.tmp';
  const installed=new Map([...files].map(([f,b])=>[p.join(folder,p.basename(f)),b]));
  installed.set(p.join(folder,'binding.json'),Buffer.from(encode({owner,root,project:projectId})));

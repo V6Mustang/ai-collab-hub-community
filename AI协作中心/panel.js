@@ -41,8 +41,89 @@ function fileTitle(f){
  const t=f.taskId&&state.allTasks.find(x=>x.id===f.taskId);
  return t?names[f.owner]+' · '+t.title+'.md':f.name
 }
-function toast(msg){($('modal').open?$('modal'):document.body).append($('toast'));$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)}
-function showDialog(title,html){$('dtitle').textContent=title;$('dcontent').innerHTML=html;$('modal').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
+let dialogOpener=null,dialogIssueField=null,dialogStatusTimer;
+function clearDialogIssue(){
+ const error=$('dError');
+ if(error)error.textContent='';
+ if(dialogIssueField){
+  dialogIssueField.removeAttribute('aria-errormessage');
+  dialogIssueField.removeAttribute('aria-invalid');
+  dialogIssueField=null
+ }
+}
+function showDialogIssue(msg,field){
+ clearDialogIssue();
+ $('dError').textContent=msg;
+ $('dError').scrollTop=0;
+ if(field){
+  dialogIssueField=field;
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-errormessage','dError');
+  field.focus()
+ }else $('dError').focus({preventScroll:true})
+}
+function resetDialogStatus(){
+ if(dialogStatusTimer)clearTimeout(dialogStatusTimer);
+ dialogStatusTimer=null;
+ if($('dStatus'))$('dStatus').textContent=''
+}
+function toast(msg){
+ // A dialog lives in the top layer. Keep feedback in its own header so
+ // viewport toasts never cover the form or disappear behind its backdrop.
+ if($('modal').open){
+  resetDialogStatus();$('dStatus').textContent=msg;
+  dialogStatusTimer=setTimeout(resetDialogStatus,4200);return
+ }
+ $('toast').textContent=msg;$('toast').hidden=false;
+ clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)
+}
+function showDialog(title,html){
+ const modal=$('modal'),body=$('dcontent');
+ if(!modal.open)dialogOpener=document.activeElement;
+ clearDialogIssue();resetDialogStatus();
+ $('dtitle').textContent=title;body.innerHTML=html;modal.scrollTop=0;
+ // Keep the entire pasted value. Native maxlength cuts it off before input.
+ for(const field of body.querySelectorAll?.('input[maxlength],textarea[maxlength]')||[]){
+  field.dataset.dialogLimit=String(field.maxLength);field.removeAttribute('maxlength')
+ }
+ if(!modal.open)modal.showModal();
+ const edit=body.querySelector?.('.formStack input[type=text]:enabled,.formStack textarea:enabled');
+ (edit||$('dtitle')).focus?.({preventScroll:true})
+}
+function dialogInput(field){
+ if(!field||!$('modal').open||!$('dcontent').contains(field))return;
+ if(dialogIssueField===field||!dialogIssueField)clearDialogIssue();
+ const limit=Number(field.dataset.dialogLimit);
+ if(limit>0&&field.value.length>limit){
+  const n=field.value.length-limit;
+  showDialogIssue(langUI?.en?'Your draft is intact. Shorten this field by '+n+' characters (limit '+limit+').':
+   '已保留完整草稿。此栏最多 '+limit+' 字符，请缩短 '+n+' 个字符。',field);
+  return true
+ }
+ return false
+}
+function dialogBlocked(button){
+ if(!$('modal').open||!$('dcontent').contains(button)||button.dataset.do==='close')return false;
+ if(!button.classList.contains('primary'))return false;
+ const name=$('spaceName');
+ if(name&&['createSpace','renameSpace'].includes(button.dataset.do)&&!name.value.trim()){
+  showDialogIssue(langUI?.en?'Enter a project name.':'请填写项目名称。',name);return true
+ }
+ for(const field of $('dcontent').querySelectorAll('[data-dialog-limit]:enabled')){
+  if(field.value.length>Number(field.dataset.dialogLimit)&&dialogInput(field))return true
+ }
+ return false
+}
+function dialogClosed(){
+ // A rapid close/reopen can deliver the previous close event late.
+ if($('modal').open)return;
+ clearDialogIssue();resetDialogStatus();pendingConfirm=null;
+ const opener=dialogOpener;dialogOpener=null;
+ if(document.activeElement===document.body||!document.activeElement?.isConnected){
+  const target=opener&&opener!==document.body&&opener.isConnected&&!opener.disabled?opener:$('page');
+  target?.focus?.({preventScroll:true})
+ }
+}
 function confirmBox(title,msg,label,fn){
  pendingConfirm=fn;showDialog(title,`<p class="expl">${esc(msg)}</p><div class="row end">${btn('close',tPanel('取消'))}${btn('confirm',label,'','','primary')}</div>`)
 }
@@ -80,7 +161,7 @@ async function api(path,payload,upload){
  if(!r.ok)throw Error((globalThis.HubLocale?.status(data.error)??data.error)||tPanel('操作失败。'));return data
 }
 function setLive(value){
- window.DeskPets?.sync(state,value);
+ window.DeskPets?.sync(globalThis.SessionsUI?.petState(state)||state,value);
  connected=value;HarnessUI.header();$('connection').innerHTML=`<i class="dot ${value?'green':''}"></i>${value?tPanel('已连接'):tPanel('正在重连')}`;
  $('warn').hidden=value;$('warn').textContent=value?'':tPanel('无法连接 V2 后台，正在重连。请勿重复提交。')
 }
@@ -91,8 +172,8 @@ function failureReason(message,status,sessionOnly=false){
  if(status==='interrupted')return tPanel('后台中断，投递可能已经生效。');
  if(text.includes('派发前检查未通过，按成员报告【材料不全】处理。'))return globalThis.HubLocale?.en?'The attachment check failed before dispatch. No model call was made. Check the original task.':'派发前材料检查未通过，本次没有调用模型。请在原任务核对材料。';
  if(text.includes('成员报告【材料不全】'))return tPanel('成员报告材料不全，未计为成功。依赖这份回复的步骤已暂停，请核对原件。');
- const chars=/^回复有 (\d{1,6}) 个字符，超过 12000 个字符上限。/.exec(text);
- if(chars)return tPanel('回复有 ')+chars[1]+tPanel(' 个字符，上限为 12000。原件已保留，未自动重发。');
+ const chars=/^回复有 (\d{1,6}) 个字符，超过 (12000|48000) 个字符上限。/.exec(text);
+ if(chars)return tPanel('回复有 ')+chars[1]+tPanel(chars[2]==='48000'?' 个字符，上限为 48000。原件已保留，未自动重发。':' 个字符，上限为 12000。原件已保留，未自动重发。');
  const bytes=/^回复文件有 (\d{1,18}) 字节，超过 160000 字节上限。/.exec(text);
  if(bytes)return tPanel('回复文件有 ')+bytes[1]+tPanel(' 字节，上限为 160000。原件已保留，未自动重发。');
  if(/回复为空或过长/.test(text))return tPanel('没有收到可用正文。回复可能为空或超过长度限制。');
@@ -227,47 +308,144 @@ async function sync(){
   if(k!==page()){again=true;return}
   state=s;draft??=makeDraft();task=detail;setLive(true);render();if(window.CanvasBoard?.isOpen())void CanvasBoard.refresh()
   void failureInbox.observe(s)
+  void globalThis.SessionsUI?.sync(k)
  }catch(e){console.error(tPanel('刷新工作台失败'),e.message);setLive(false)}
  finally{syncing=false;if(again){again=false;void sync()}}
 }
 function nav(){
  studioNav();
  document.querySelector('[data-do=classic]').hidden=!state.hasClassic;
- const cur=page()==='deepseek'?'personas':AutoUI.isId(page())?(state.autoDetail?.mode==='chat'?'chat':'auto'):page(),arch=cur==='archive'||task?.archived;
+ const multi=globalThis.SessionsUI;
+ const cur=page()==='twins'||multi?.isId(page())?'sessions':page()==='deepseek'?'personas':AutoUI.isId(page())?(state.autoDetail?.mode==='chat'?'chat':'auto'):page(),arch=cur==='archive'||task?.archived;
+ if(multi){
+  $('sessionsLink').textContent=multi.title;
+  $('nSessions').textContent=multi.rows().filter(r=>live(r.status)||r.status==='error').length||''
+ }
  $('autoLink').textContent=AutoUI.title;
  $('chatLink').textContent=ChatUI.title;
  $('nChat').textContent=state.flows?.filter(f=>f.mode==='chat'&&['running','paused','error'].includes(f.status)).length||'';
  $('nAuto').textContent=state.flows?.filter(f=>f.mode!=='chat'&&['running','paused','error'].includes(f.status)).length||'';
- const rows=ChatUI.taskRows(state.tasks,state.flows),activeId=task?.flowId||session?.id||page();
+ const normal=ChatUI.taskRows(state.tasks,state.flows);
+ const rows=multi?.merge(normal)||normal,activeId=task?.flowId||session?.id||page();
  $('nBoard').textContent=rows.filter(t=>!t.archived&&live(t.status)).length||'';
  $('nRelay').textContent=state.relay.items.length||'';
  $('nFiles').textContent=state.files.length||'';
  q('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(arch?'archive':task?.flowId?(state.flows?.some(f=>f.id===task.flowId&&f.mode==='chat')?'chat':'auto'):task?'board':cur)));
- $('recent').innerHTML=rows.filter(t=>!t.archived).slice(0,15).map(t=>`<a class="${(t.id===activeId||t.id===task?.id)?'on':''}" href="#${t.id}"><i class="dot ${t.status}"></i><span>${esc(t.title)}</span></a>`).join('')||tPanel('<p>还没有任务</p>');
- $('people').innerHTML=state.project.members.map(a=>{const who=state.agents[a],active=state.allTasks.some(t=>t.jobs.some(j=>j.agent===a&&j.status==='running'));
- return `<div class="member" title="${esc(who.reason)}">${person(a)}<b>${names[a]}</b><span class="grow"></span><span class="tiny"><i class="dot ${active?'running':who.online?'green':''}"></i>${active?tPanel('执行中'):who.online?tPanel('就绪'):tPanel('等待连接')}</span></div>`}).join('')
+ const recents=globalThis.Workbench?.recent?.(rows,state.flows)||rows.filter(t=>!t.archived);
+ $('recent').innerHTML=recents.slice(0,15).map(t=>`<a class="${(t.id===activeId||t.id===task?.id)?'on':''}" href="#${t.id}" title="${esc((phase[t.status]||t.status)+' · '+t.title)}"><i class="dot ${t.status}"></i><span>${esc(t.title)}</span>${['error','partial','interrupted'].includes(t.status)?'<small>'+(langUI?.en?'Check':'需处理')+'</small>':''}</a>`).join('')||tPanel('<p>还没有任务</p>');
+ $('people').innerHTML=state.project.members.map(a=>{const who=state.agents[a],count=multi?.count(a)||0,active=count||state.allTasks.some(t=>t.jobs.some(j=>j.agent===a&&j.status==='running'));
+ return `<div class="member" title="${esc(who.reason)}">${person(a)}<b>${names[a]}${count?'<span class="sxCount">×'+count+'</span>':''}</b><span class="grow"></span><span class="tiny"><i class="dot ${active?'running':who.online?'green':''}"></i>${active?tPanel('执行中'):who.online?tPanel('就绪'):tPanel('等待连接')}</span></div>`}).join('')
 }
 const go=k=>{if(page()===k){tab='';render()}else location.hash=k};
 const title=(name,subtitle,ops='')=>`<div class="intro"><div><h1>${name}</h1><p>${subtitle}</p></div><div class="row">${ops}</div></div>`;
 const hint={codex:tPanel('例如，设计整体方案并给出实施步骤'),claude:tPanel('例如，检查可行性，列出潜在风险'),gemini:tPanel('例如，从使用者角度提出另一种思路')};
+const deskText=(zh,en)=>langUI?.en?en:zh;
+const briefIdeas=[
+ ['branch','比较方案','Compare','比较两种可行方案，列出各自的优势、代价和适用条件，说明你会选哪个。','Compare two workable options. Explain the advantages, trade-offs and when to choose each. Recommend one.'],
+ ['search','查漏补缺','Find gaps','找出容易忽略的风险和缺失的信息，按影响大小排序，给出具体修正建议。','Identify risks and missing information, rank them by impact and suggest specific fixes.'],
+ ['doc','拆成步骤','Plan steps','把目标拆成可执行的步骤，说明每一步需要什么、由谁完成、怎样验收。','Break the goal into steps. Specify the inputs, owner and acceptance check for each step.']
+];
+let deskUndo=null;
+function ideaBar(){
+ return '<div class="ideaBar" role="group" aria-label="'+deskText('补充任务要求','Add to the brief')+'">'+briefIdeas.map(([glyph,zh,en],i)=>btn('desk-idea',deskText(zh,en),glyph,''+i,'idea')).join('')+'<button type="button" class="idea revert" data-do="desk-revert" hidden>'+icon('retry')+deskText('撤销填入','Undo')+'</button></div>'
+}
+function addIdea(i){
+ const box=$('topic'),item=briefIdeas[i];if(!box||!item||working)return;
+ const before=box.value,after=before+(before.trim()?'\n':'')+item[langUI?.en?4:3];
+ if(after.length>1200)return toast(deskText('加上这段会超过 1200 字，草稿保持不变。','This would exceed 1,200 characters. Your draft is unchanged.'));
+ deskUndo={draft,before,after};box.value=after;draft.topic=after;syncDraft();box.focus();box.setSelectionRange(after.length,after.length)
+}
+function revertIdea(){
+ const box=$('topic');
+ if(!box||working||!deskUndo||deskUndo.draft!==draft||deskUndo.after!==box.value)return;
+ draft.topic=box.value=deskUndo.before;deskUndo=null;syncDraft();box.focus()
+}
+function deskSummary(){
+ const el=$('deskSettingsText');if(!el)return;
+ const parts=[deskText('主理','Lead')+' '+names[draft.lead]];
+ if(state.memory)parts.push(deskText('附项目记忆','Memory included'));
+ if(state.relay.persona)parts.push(deskText('人设已开','Persona on'));
+ if(draft.useRelay)parts.push(deskText('收取原件','Collect files'));
+ return parts.join(' · ')
+}
+function deskPick(group){
+ if(working||draft.toolMode==='image'||page()!=='new')return;
+ const members=state.project.members;
+ if(group==='lead'&&members.includes(draft.lead))draft.agents=[draft.lead];
+ else if(group==='all')draft.agents=ids.filter(a=>members.includes(a));
+ else return;
+ syncDraft()
+}
+function updateDesk(){
+ const el=$('deskSettingsText');if(!el)return;
+ const text=deskSummary();if(el.textContent!==text)el.textContent=text;
+ const undo=document.querySelector('.ideaBar .revert');
+ if(deskUndo&&(deskUndo.draft!==draft||deskUndo.after!==draft.topic))deskUndo=null;
+ if(undo)undo.hidden=!deskUndo;
+ const picks=$('deskPicks');
+ if(picks){
+  picks.hidden=draft.toolMode==='image'||state.project.members.length<2;
+  picks.querySelector('[data-id="lead"]').disabled=working||!state.project.members.includes(draft.lead);
+  picks.querySelector('[data-id="all"]').disabled=!!working
+ }
+ const preview=$('deskPreview');if(preview)preview.disabled=!!working;
+ const submit=document.querySelector('[data-do="launch"]');
+ if(submit){
+  submit.setAttribute('aria-busy',String(!!working));
+  if(working)submit.innerHTML=icon('send')+deskText('正在派发…','Sending…')
+ }
+ const board=$('deskGrid');if(board)board.dataset.count=String(state.project.members.length);
+ const num=$('readyCount');if(num){
+  const n=state.project.members.filter(a=>state.agents[a]?.online).length;
+  num.classList.toggle('quietLight',!n);num.textContent=deskText(n+' 位成员就绪',n+(n===1?' member ready':' members ready'))
+ }
+}
+function previewDesk(){
+ if(page()!=='new'||!$('topic'))return;
+ const t=deskText;
+ const files=[...draft.fileIds.map(id=>file(id)),...(draft.useRelay?draft.relayIds.map(id=>state.relay.items.find(f=>f.id===id)):[])];
+ const badges=[deskSummary(),draft.toolMode==='image'?t('原生生图','Native image'):null,draft.requireFull?t('核验全文','Verify full text'):null,files.some(f=>f?.kind==='image')?t('包含原图','Includes original images'):null].filter(Boolean);
+ const summary='<div class="deskPreview"><p class="deskOnly">'+t('仅预览，不会向成员发送消息。','Preview only. No messages will be sent.')+'</p>'+
+ '<h3>'+esc(draft.title.trim()||t('共同任务','Shared brief'))+'</h3><pre dir="auto">'+esc(draft.topic.trim()||t('还没写下任务。','The brief is empty.'))+'</pre>'+
+ '<p class="deskMeta">'+esc(badges.join(' · '))+'</p>'+
+ (files.length?'<ul>'+files.map(f=>'<li>'+esc(f?.name||t('材料已移除','Missing file'))+'</li>').join('')+'</ul>':'')+
+ '<h3>'+t('谁会收到','Recipients')+' · '+draft.agents.length+'</h3>'+
+ (draft.agents.length?draft.agents.map(a=>'<article>'+person(a)+'<div><b>'+esc(names[a])+'</b> <small>'+(!state.agents[a]?.online?t('等待连接','Waiting for connection'):'')+'</small><pre dir="auto">'+esc((draft.split&&draft.instructions[a]?.trim())||t('按共同简报独立作答','Respond independently to the shared brief'))+'</pre></div></article>').join(''):'<p>'+t('尚未选择成员。','No members selected.')+'</p>')+
+ '<div class="row">'+btn('close',t('返回编辑','Back to draft'),'','','primary')+'</div></div>';
+ showDialog(t('派发预览','Dispatch preview'),summary)
+}
 function compose(){
- return title(tPanel('新建协作任务'),tPanel('选好成员，写下共同目标。每位成员会独立提交一份答复。'),tPanel`<a class="button demo-link" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noopener noreferrer" title="在新标签页体验，不派发任务">${icon('play')}体验示范</a>`+btn('example',tPanel('填入示例'),'star','','quiet'))+
- tPanel`${memoryRibbon()}${RelayUI.options()}<div class="brief surface"><div class="row"><label class="strong" for="topic">任务简报</label>${HarnessUI.option()}<span class="grow"></span><span class="muted" id="counter"></span></div><p id="imageHint" role="status" hidden></p>
- <input id="title" maxlength="100" placeholder="任务名称（可选）" aria-label="任务名称" value="${esc(draft.title)}">
- <textarea id="topic" maxlength="1200" placeholder="描述要解决的问题、共同限制和交付要求…" rows="3">${esc(draft.topic)}</textarea>
- <div id="materials"></div><div id="rawItems"></div>${AutoUI.fullOption('draftFull',draft.requireFull)}<div class="row wrap tools">${btn('upload',tPanel('上传材料'),'clip','compose','flat')}${btn('picker',tPanel('共享文件'),'folder','','flat')}${btn('ws-choose',tPanel('工作区原件'),'up','','flat')}<div class="grow"></div><span class="muted">可拖入文件或粘贴截图 · 最多 6 份</span></div></div>
- <div class="row composeTitle"><h2>参与成员</h2><span id="teamCount" class="count"></span><div class="grow"></div><div class="segment" aria-label="任务模式">
+ return title(deskText("这次一起做什么？","What shall we work on?"),deskText("写下目标，选好搭档。每位成员会独立交一份答复。","Write a brief and pick your team. Each member replies independently."),tPanel`<a class="button demo-link" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noopener noreferrer" title="在新标签页体验，不派发任务">${icon('play')}体验示范</a>`+btn('example',tPanel('填入示例'),'star','','quiet')).replace('class="intro"','class="intro harborIntro"').replace('<h1>', '<div id="readyCount" class="deskLight"></div><h1>')+
+ tPanel`<div class="deskGrid" id="deskGrid"><div class="brief surface"><div class="row"><label class="strong" for="topic">${icon("doc")}${deskText("任务简报","Task brief")}</label>${HarnessUI.option()}<span class="grow"></span><span class="muted" id="counter"></span></div><p id="imageHint" role="status" hidden></p>
+ <input id="title" aria-describedby="titleIssue" placeholder="任务名称（可选）" aria-label="任务名称" value="${esc(draft.title)}">
+ <p id="titleIssue" class="autoWarning" role="status" hidden></p>
+ <textarea id="topic" aria-describedby="topicIssue" placeholder="描述要解决的问题、共同限制和交付要求…" rows="3">${esc(draft.topic)}</textarea>
+ <p id="topicIssue" class="autoWarning" role="status" hidden></p>
+ ${ideaBar()}<div id="materials"></div><div id="rawItems"></div>${AutoUI.fullOption('draftFull',draft.requireFull)}<div class="row wrap tools">${btn('upload',tPanel('上传材料'),'clip','compose','flat')}${btn('picker',tPanel('共享文件'),'folder','','flat')}${btn('ws-choose',tPanel('工作区原件'),'up','','flat')}<div class="grow"></div><span class="muted">可拖入文件或粘贴截图 · 最多 6 份</span></div></div>
+ <section class="deskTeam surface"><div class="row composeTitle"><h2>${icon("team")}${deskText("参与成员","Team")}</h2><span id="teamCount" class="count"></span><div class="grow"></div><div class="segment" aria-label="任务模式">
  ${btn('mode',tPanel('相同任务'),'','same',draft.split?'':'selected')}${btn('mode',tPanel('分别分工'),'','split',draft.split?'selected':'')}</div></div>
  <div class="cards">${ids.map((a,i)=>`<article class="card ${a} surface" id="card-${a}">
  <button type="button" class="agentPick" data-do="select" data-id="${a}">${person(a,'large')}<div><h3>${names[a]}</h3><span class="availability" id="status-${a}"></span></div><span class="mark">${icon('check')}</span></button>
- <div class="assign">${draft.split?tPanel`<textarea aria-label="${names[a]} 的分工" maxlength="1200" data-owner="${a}" placeholder="${hint[a]}">${esc(draft.instructions[a])}</textarea>`:tPanel('<p>按共同简报独立作答</p>')}</div></article>`).join('')}</div>
- <div class="foot row wrap"><div class="grow"><b id="sendHint"></b><p class="muted" id="sendDetail"></p></div>${btn('launch',tPanel('派发任务'),'send','','primary')}</div>`
+ <div class="assign">${draft.split?tPanel`<textarea aria-label="${names[a]} 的分工" id="brief-${a}" aria-describedby="brief-${a}Issue" data-owner="${a}" placeholder="${hint[a]}">${esc(draft.instructions[a])}</textarea><p id="brief-${a}Issue" class="autoWarning" role="status" hidden></p>`:tPanel('<p>按共同简报独立作答</p>')}</div></article>`).join('')}</div>
+ <div id="deskPicks" hidden>${btn("desk-group",deskText("只选主理","Lead only"),"","lead","flat")}${btn("desk-group",deskText("全选","Select all"),"","all","flat")}</div>
+ </section></div><details id="deskSettings" class="deskSettings"><summary>${icon("tune")}<b>${deskText("协作设置","Settings")}</b><span id="deskSettingsText"></span><span class="grow"></span>${icon("tiny")}</summary>${memoryRibbon()}${RelayUI.options()}</details><div class="foot row wrap"><div class="grow"><b id="sendHint"></b><p class="muted" id="sendDetail"></p></div><button type="button" id="deskPreview" data-do="desk-preview" class="deskPeek">${icon('expand')}${deskText('派发预览','Preview')}</button>${btn('launch',tPanel('派发任务'),'send','','primary')}</div>`
 }
 const imageThumb=(f,remove=false)=>tPanel`<span class="visual"><button type="button" data-do="preview" data-id="${f.id}" title="打开共享画布"><img src="${basePath}files/${f.id}/view" alt=""><span><b>${esc(f.name)}</b><small>${f.width} × ${f.height} · 画布</small></span></button>${remove?tiny('deselect',tPanel('移出任务'),'x',f.id):''}</span>`;
+function draftIssue(){
+ const issues=[
+  AutoUI.textIssue($('title'),langUI?.en?'Task name':'任务名称',draft.title,100),
+  AutoUI.textIssue($('topic'),langUI?.en?'Task brief':'任务简报',draft.topic,1200)
+ ];
+ for(const a of ids){
+  const value=draft.split&&draft.agents.includes(a)?draft.instructions[a]:'';
+  issues.push(AutoUI.textIssue($('brief-'+a),names[a]+(langUI?.en?' assignment':' 的分工'),value,1200))
+ }
+ return issues.find(Boolean)
+}
 function syncDraft(){
  if(!$('counter'))return;
  const n=draft.agents.length,off=draft.agents.filter(a=>!state.agents[a]?.online);
- $('counter').textContent=draft.topic.length+' / 1200';$('teamCount').textContent=n+' / 3';
+ $('counter').textContent=draft.topic.length+' / 1200';$('teamCount').textContent=n+' / '+state.project.members.length;
  for(const a of ids){
   const card=$('card-'+a);card.hidden=!state.project.members.includes(a); const on=draft.agents.includes(a),who=state.agents[a];
   card.classList.toggle('unselected',!on);card.querySelector('button').setAttribute('aria-pressed',String(on));
@@ -282,8 +460,12 @@ function syncDraft(){
  $('sendDetail').textContent=blocked.length?blocked.map(a=>names[a]).join(tPanel('、'))+tPanel(' 的看图连接尚未就绪。请取消勾选或重新连接。'):photos.length?tPanel('将向选中的成员发送 ')+photos.length+(hasCopy?tPanel(' 张图片，含 .clean.png 文件。'):tPanel(' 张原图。'))+tPanel('可能包含图片元数据，请先检查敏感信息。'):files.length?tPanel('文本总计最多 96,000 字符。GLB、PDF、ZIP 仅提供文件信息。'):tPanel('每人独立作答一轮，建议简洁，长回复最多 12000 字符。固定聊天保留上下文。');
  const send=document.querySelector('[data-do=launch]');
  send.innerHTML=icon('send')+(hasCopy?tPanel('发送所选图片并派发'):photos.length?tPanel('发送原图并派发'):tPanel('派发任务'));
- const fullError=AutoUI.syncFull(draft),relayError=RelayUI.checkDraft(),problem=HarnessUI.check()||relayError||fullError;
+ const fullError=AutoUI.syncFull(draft),relayError=RelayUI.checkDraft(),tooLong=draftIssue(),problem=HarnessUI.check()||relayError||fullError||tooLong;
+ const reason=tooLong||(!connected?(langUI?.en?'Reconnecting…':'等待连接恢复'):!draft.topic.trim()&&n?(langUI?.en?'Enter the shared brief.':'请填写共同任务。'):files.some(f=>!f)?(langUI?.en?'Review missing files.':'请检查已移除的附件。'):'');
+ if(reason)$('sendHint').textContent=reason;
+ send.setAttribute('aria-describedby','sendHint sendDetail');
  send.disabled=!!problem||blocked.length>0||working||!connected||!n||!draft.topic.trim()||files.some(f=>!f)
+ updateDesk()
 }
 function fileBadge(f){
  if(f.kind==='image')return `<img class="thumbnail" src="${basePath}files/${f.id}/view" alt="">`;
@@ -312,8 +494,9 @@ function results(){
   const files=state.files.filter(f=>(match(f.name)||match(fileTitle(f)))&&(sub==='all'||(f.owner==='user')===(sub==='mine')));
   $('results').innerHTML=files.map(f=>frow(f)).join('')||empty(tPanel('没有符合条件的文件'),tPanel('上传文件或完成任务后，材料和成果会出现在这里。'));return
  }
- const archived=page()==='archive',all=ChatUI.taskRows(state.tasks,state.flows).filter(t=>!!t.archived===archived&&match(t.title)&&(sub==='all'||live(t.status)===(sub==='live')));
- $('results').innerHTML=all.map(t=>t.chat?ChatUI.boardRow(t):tPanel`<a href="#${t.id}" class="trow">${icon('doc')}<div class="grow"><b>${esc(t.title)}</b><small>${clock(t.createdAt)}${t.toolMode==='image'?tPanel('　·　原生生图'):''}　·　${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</small></div><div class="miniatures" data-lead="${esc(t.lead||'codex')}">${t.jobs.map(j=>person(j.agent)).join('')}</div>${badge(t.status)}${icon('tiny')}</a>`).join('')||empty(tPanel('没有符合条件的任务'),archived?tPanel('已完成的任务可在详情页归档。'):tPanel('可以从「新建任务」开始，或调整筛选条件。'),'grid')
+ const archived=page()==='archive',rows=ChatUI.taskRows(state.tasks,state.flows);
+ const all=(globalThis.SessionsUI?.merge(rows)||rows).filter(t=>!!t.archived===archived&&match(t.title)&&(sub==='all'||live(t.status)===(sub==='live')));
+ $('results').innerHTML=all.map(t=>t.multi?SessionsUI.boardRow(t):t.chat?ChatUI.boardRow(t):tPanel`<a href="#${t.id}" class="trow">${icon('doc')}<div class="grow"><b>${esc(t.title)}</b><small>${clock(t.createdAt)}${t.toolMode==='image'?tPanel('　·　原生生图'):''}　·　${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</small></div><div class="miniatures" data-lead="${esc(t.lead||'codex')}">${t.jobs.map(j=>person(j.agent)).join('')}</div>${badge(t.status)}${icon('tiny')}</a>`).join('')||empty(tPanel('没有符合条件的任务'),archived?tPanel('已完成的任务可在详情页归档。'):tPanel('可以从「新建任务」开始，或调整筛选条件。'),'grid')
 }
 const sourceNames={codex:tPanel('Codex 接口'),agentapi:tPanel('会话接口'),'local-match':tPanel('本机对照'),'self-report':tPanel('模型自报'),'fixed-request':tPanel('预期型号'),unavailable:tPanel('未核实型号')};
 const rich=text=>esc(text).split(/\n/).map(s=>s.replace(/^#{1,4} (.+)$/,'<strong>$1</strong>').replace(/\*\*([^*\n]{1,150})\*\*/g,'<strong>$1</strong>')).join('<br>');
@@ -355,7 +538,7 @@ function detail(){
  if(session&&['done','stopped'].includes(session.status))tools=originTask.archived?btn('restore',tPanel('恢复任务'),'box'):btn('archive',tPanel('归档'),'box');
  const files=t.fileIds.map(file).filter(Boolean),out=t.jobs.map(j=>file(j.outputId)).filter(Boolean);
  return tPanel`<div class="row wrap meta">${badge(session?.status||t.status)}<span>${clock(t.createdAt)}</span>${t.toolMode==='image'?tPanel('<span class="badge done">原生生图</span>'):''}<span>·</span><span>${t.jobs.filter(j=>j.status==='done').length} / ${t.jobs.length} 份答复</span><div class="grow"></div>${tools}${btn('export',session?tPanel('导出全过程'):tPanel('导出汇总'),'down')}${btn('clone',tPanel('复用分工'),'copy','','')}</div>
- <div class="taskHeading"><h1 class="taskName">${esc(originTask?.title||t.title)}</h1>${t.flowId?'':reviewCta()}</div>
+ <div class="taskHeading"><h1 class="taskName">${esc(originTask?.title||t.title)}</h1>${t.flowId?'':reviewCta()}${!t.flowId&&!t.archived&&!state.project.archived&&t.status==='done'?globalThis.SessionsUI?.entry('review')||'':''}</div>
  ${reviewPanel()}${HarnessUI.art(t)}${RelayUI.receipt(t)}
  <div class="brief overview surface ${session?"compact":""}">${session?btn('readBrief',tPanel('简报与分工'),'doc','','quiet'):tPanel`<div class="strong">共同目标</div><p>${esc(t.topic)}</p>`}
  ${files.length?`<div class="row wrap">${files.map(f=>f.kind==='image'&&t.imageMode==='original'?imageThumb(f):btn('preview',esc(fileTitle(f)),'clip',f.id,'pill')).join('')}${btn('showSent',tPanel('查看任务材料'),'','','quiet')}</div>`:''}</div>
@@ -368,10 +551,11 @@ function render(){
  const label={deepseek:tPanel('角色与人设'),relay:tPanel('工作区互传'),personas:tPanel('角色与人设'),memory:tPanel('项目记忆'),versions:tPanel('成果版本'),new:tPanel('新建任务'),board:tPanel('任务看板'),archive:tPanel('已归档'),files:tPanel('共享文件')};
  const auto=k==='auto'||globalThis.AutoUI?.isId(k);
  const chat=k==='chat'||(globalThis.AutoUI?.isId(k)&&state.autoDetail?.mode==='chat');
- $('where').textContent=chat?ChatUI.title:auto?AutoUI.title:label[k]||tPanel('任务详情');
- document.title=$('where').textContent+(globalThis.HubLocale?.en?' · AI Collab Hub V2.7.3':' · AI 协作中心 V2.7.3');
+ const multi=k==='sessions'||globalThis.SessionsUI?.isId(k);
+ $('where').textContent=multi?SessionsUI.title:k==='twins'?TwinsUI.title:chat?ChatUI.title:auto?AutoUI.title:label[k]||tPanel('任务详情');
+ document.title=$('where').textContent+(globalThis.HubLocale?.en?' · AI Collab Hub V2.8.4':' · AI 协作中心 V2.8.4');
  if(!same){filter='';sub='all';window.scrollTo(0,0)}
- if(chat){ChatUI.render(k,same)}else if(auto){AutoUI.render(k,same)}else if(['memory','versions'].includes(k)){ $('page').innerHTML=projectPage(k) }else if(k==='new'&&state.project.archived){ $('page').innerHTML=archivedView() }else if(k==='new'){
+ if(multi){SessionsUI.render(k,same)}else if(k==='twins'){TwinsUI.render(same)}else if(chat){ChatUI.render(k,same)}else if(auto){AutoUI.render(k,same)}else if(['memory','versions'].includes(k)){ $('page').innerHTML=projectPage(k) }else if(k==='new'&&state.project.archived){ $('page').innerHTML=archivedView() }else if(k==='new'){
   if(!same)$('page').innerHTML=compose();syncDraft()
  }else if(k==='relay'||k==='personas'||k==='deepseek'){
   RelayUI.render(k,same);
@@ -387,7 +571,9 @@ function render(){
   q('.readReceipt,.readReceipt details').forEach(el=>{if(expanded.has(el.dataset.autoExpand))el.open=true})
  }
  tab=k;RelayUI.update();HarnessUI.arrange()
- if(chat)ChatUI.syncLead();else if(auto)AutoUI.syncLead()
+ if(multi)globalThis.SessionsUI?.syncLead?.();else if(chat)ChatUI.syncLead();else if(auto)AutoUI.syncLead();
+ globalThis.Workbench?.refresh(k)
+ globalThis.SessionsUI?.decorate(k)
 }
 function picker(){
  showDialog(tPanel('从共享文件选择'),tPanel`<p class="expl">${AutoUI.pickerHint}</p><div class="picker">${state.files.map(f=>frow(f,true)).join('')||empty(tPanel('暂无共享文件'),tPanel('先上传材料，或从已有任务积累成果。'))}</div>
@@ -464,7 +650,7 @@ function exportText(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/markdown;charset=utf-8'}));a.download=tPanel('协作汇总-')+task.id+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)
 }
 function help(){
- showDialog(tPanel('使用协作中心 V2.7.3'),tPanel`<section class="expl"><p><a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noreferrer">体验读书会示范 ↗</a> <a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#connect" target="_blank" rel="noreferrer">白龙带你接入 · 选择客户端 ↗</a></p><p>示范只在本页模拟，不发任务、不消耗模型额度。「填入示例」会填写可派发的草稿。首次接入可复制本机指令，先检查环境和成员状态。接收 Claude 与 Gemini 任务需要在 Antigravity 单独绑定。</p><h3>让本机 AI 帮你</h3><p>可以直接告诉已接入的助手「用协作中心让两位成员各想一个方案」。查状态用 hub.cmd status，查任务用 hub.cmd result 加任务编号。断线先查原单，避免重复扣费。更多用法见安装目录的简明使用说明和 MCP.md。</p><h3>项目与评审</h3><p>每个项目独立保存任务、文件和已确认的决策。点击图片进入共享画布。两位以上成员提交初稿后，打开任务发起交叉评审，可逐步确认、插话、单独重试或导出全过程。</p><h3>分配任务</h3><p>「相同任务」适合独立提案。「分别分工」给每位成员单独的要求。点头像所在行可取消或选择成员。每位成员独立作答一轮，较长的回复可用 12000 个字符，超长内容请用文件交付。提交后可能计入模型用量。</p>
+ showDialog(tPanel('使用协作中心 V2.8.4'),tPanel`<section class="expl"><p><a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#demo" target="_blank" rel="noreferrer">体验读书会示范 ↗</a> <a class="button" href="/welcome.html${langUI?.en?'?lang=en':'?lang=zh'}#connect" target="_blank" rel="noreferrer">白龙带你接入 · 选择客户端 ↗</a></p><p>示范只在本页模拟，不发任务、不消耗模型额度。「填入示例」会填写可派发的草稿。首次接入可复制本机指令，先检查环境和成员状态。接收 Claude 与 Gemini 任务需要在 Antigravity 单独绑定。</p><h3>让本机 AI 帮你</h3><p>可以直接告诉已接入的助手「用协作中心让两位成员各想一个方案」。查状态用 hub.cmd status，查任务用 hub.cmd result 加任务编号。断线先查原单，避免重复扣费。更多用法见安装目录的简明使用说明和 MCP.md。</p><h3>项目与评审</h3><p>每个项目独立保存任务、文件和已确认的决策。点击图片进入共享画布。两位以上成员提交初稿后，打开任务发起交叉评审，可逐步确认、插话、单独重试或导出全过程。</p><h3>分配任务</h3><p>「相同任务」适合独立提案。「分别分工」给每位成员单独的要求。点头像所在行可取消或选择成员。每位成员独立作答一轮，较长的回复可用 12000 个字符，超长内容请用文件交付。提交后可能计入模型用量。</p>
  <h3>全局规则与生图</h3><p>右上角「全局规则」用于设置所有项目共用的工具偏好。新任务勾选「原生生图」后，只会保留选中成员中支持生图且在线的人，也会自动开启收取原件。工具名按成员反馈展示，原图核验结果单独标注。</p>
  <h3>图片与文件</h3><p>拖入文件、粘贴截图或从共享文件选择。上传仅存于本机。确认派发后，Codex 收到图片附件，Claude 和 Gemini 通过 Antigravity 内置工具查看本轮图片。若对方没有图片工具，可能无法查看。图片内的文字仅作参考。</p><p>普通材料中的 PNG 若在结束标记后还有数据，确认后只上传去掉尾部的 .clean.png 副本。原文件不变，PNG 内部的元数据仍可能保留。工作区原件互传按原样传输，不会去除尾部。</p><p>支持 PNG、JPEG、WebP。任务最多 6 份材料，普通材料每份 20 MiB，本机容量 512 MiB，含已移除原件。文字合计不超过 96,000 字符，超限时暂停发送。PDF、GLB 和 ZIP 仅发送文件信息。答复保存为 Markdown，可交给下一轮成员。</p>
   <h3>工作区互传</h3><p>可上传单个 8 GiB 以内的原件。勾选「收取原件」后，成员可以交回文件。只向选定成员提供选中的材料。固定聊天可能保留内容，请先核对隐私。主 Agent 由发起方指定，皇冠标识本轮归属。人设开关按项目保存，影响之后派发的对话。</p><h3>协作桌宠</h3><p>小窗口里，桌宠自动停靠在顶部工具栏。放大窗口后会回到原位置，可拖动移位。成员会跟随本项目的任务活动，点一下看台词。右键或点「···」预览动作、调节大小、减少动画。点减号收起，点爪印恢复。人设页和桌宠共用 48 句点击台词，大肥鱼另有 4 句开饭彩蛋。点击不调用模型，工作口吻和状态提示不受影响。</p>
@@ -483,14 +669,23 @@ function replaceDraft(next){
  else apply()
 }
 async function launch(){
- if(working||!connected||!draft.agents.length||!draft.topic.trim()||HarnessUI.issue()||RelayUI.checkDraft()||AutoUI.syncFull(draft))return;
+ if(working||!connected||!draft.agents.length||!draft.topic.trim()||draftIssue()||HarnessUI.issue()||RelayUI.checkDraft()||AutoUI.syncFull(draft))return;
  working=true;
- const {agents,title,topic,fileIds,nonce,lead,relayIds,useRelay,requireFull}=draft;
- const instructions=draft.split?Object.fromEntries(agents.map(a=>[a,draft.instructions[a]||''])):{};
+ // Detach the sent arrays, including those used for receipt recovery. The
+ // composer remains editable while the server acknowledges the submitted copy.
+ const original=draft,stamp=JSON.stringify(original),sent=JSON.parse(stamp);
+ const {agents,title,topic,fileIds,nonce,lead,relayIds,useRelay,requireFull}=sent;
+ const instructions=sent.split?Object.fromEntries(agents.map(a=>[a,sent.instructions[a]||''])):{};
  if(page()==='new')syncDraft();
  try{
-  const result=await api('tasks',{agents,title,topic,fileIds,nonce,instructions,lead,persona:state.relay.persona,...(requireFull?{requireFull:true}:{}),...(draft.toolMode==='image'?{toolMode:'image'}:{}),...(useRelay?{relayIds}:{}),...(fileIds.some(id=>file(id)?.kind==='image')?{imageMode:'original'}:{})});
-  draft=makeDraft();go(result.id);await sync()
+  const result=await api('tasks',{agents,title,topic,fileIds,nonce,instructions,lead,persona:state.relay.persona,...(requireFull?{requireFull:true}:{}),...(sent.toolMode==='image'?{toolMode:'image'}:{}),...(useRelay?{relayIds}:{}),...(fileIds.some(id=>file(id)?.kind==='image')?{imageMode:'original'}:{})});
+  if(draft===original&&stamp===JSON.stringify(draft)){
+   draft=makeDraft();if(page()==='new')go(result.id)
+  }else{
+   if(draft?.nonce===nonce)draft.nonce=crypto.randomUUID();
+   toast(langUI?.en?'The previous task was sent. Your later edits are still in the draft.':'上一项任务已派发。后续编辑已留在草稿中。')
+  }
+  await sync()
  }catch(e){
   if(page()!=='new'||draft.nonce!==nonce)throw e;
   AutoUI.fullFailure(e)
@@ -503,7 +698,7 @@ async function act(cmd,id){
  if(cmd.startsWith('ws-'))return RelayUI.act(cmd,id);
  if(studioActions.has(cmd))return studioAct(cmd,id);
  switch(cmd){
-  case 'menu':document.body.classList.toggle('showNav');return;
+  case 'menu':if(globalThis.Workbench)Workbench.menu(true);else document.body.classList.toggle('showNav');return;
   case 'help':if(state)help();return;
   case 'rules':return HarnessUI.open();
   case 'saveRules':return HarnessUI.save();
@@ -519,6 +714,10 @@ async function act(cmd,id){
   case 'new':go('new');return;
   case 'sub':sub=id;q('[data-do=sub]').forEach(b=>b.classList.toggle('selected',b.dataset.id===id));results();return;
   case 'mode':draft.split=id==='split';go('new');return;
+  case 'desk-group':return deskPick(id);
+  case 'desk-idea':return addIdea(Number(id));
+  case 'desk-revert':return revertIdea();
+  case 'desk-preview':return previewDesk();
   case 'example':replaceDraft({...makeDraft(),title:tPanel('工作坊活动策划'),topic:tPanel('准备一场 90 分钟的线下工作坊，共 24 人，目标是每组完成一个创意原型。请写出三条可执行的建议。'),instructions:{codex:tPanel('设计各阶段流程，标注所需时间。'),claude:tPanel('找出可能影响体验的风险并提出应对办法。'),gemini:tPanel('设计破冰活动和分组方式。')}});return;
   case 'select':draft.agents=ids.filter(a=>(a===id)!==draft.agents.includes(a));syncDraft();return;
   case 'deselect':draft.fileIds=draft.fileIds.filter(f=>f!==id);syncDraft();return;
@@ -567,22 +766,22 @@ async function act(cmd,id){
   }
  }
 }
-function alertError(e){toast(e.message||tPanel('操作失败，请重试。'))}
+function alertError(e){const msg=e?.message||tPanel('操作失败，请重试。');if($('modal').open)showDialogIssue(msg);else toast(msg)}
 if(langUI){
  const choice=$('language');
  // The initial navigation is static. Never walk the DOM after task data arrives.
  langUI.prepare($('nav'));langUI.prepare(document.querySelector('.main > header'));langUI.prepare($('page'));langUI.prepare($('modal'));
  if(langUI.en){choice.lang='zh-CN';choice.textContent='中文';choice.setAttribute('aria-label','切换到中文')}
  choice.addEventListener('click',()=>{
-  const busy=working||!!(draft&&(draft.topic||draft.title||draft.fileIds?.length||draft.relayIds?.length||Object.values(draft.instructions||{}).some(Boolean)))||
+  const busy=working||globalThis.SessionsUI?.hasDraft()||!!(draft&&(draft.topic||draft.title||draft.fileIds?.length||draft.relayIds?.length||Object.values(draft.instructions||{}).some(Boolean)))||
    [...document.querySelectorAll('main textarea,main input')].some(e=>e.type!=='checkbox'&&e.type!=='radio'&&e.value)||!$('transferBar').hidden;
   langUI.switchTo(langUI.en?'zh':'en',busy);
  });
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');
- if(e.target===$('scrim')||e.target.closest('#nav a'))document.body.classList.remove('showNav');
- if(b&&!b.disabled){e.preventDefault();act(b.dataset.do,b.dataset.id).catch(alertError)}
+ if(!globalThis.Workbench&&(e.target===$('scrim')||e.target.closest('#nav a')))document.body.classList.remove('showNav');
+ if(b&&!b.disabled){e.preventDefault();if(dialogBlocked(b))return;act(b.dataset.do,b.dataset.id).catch(alertError)}
 });
 document.addEventListener('input',({target:el})=>{
  if(el.id==='filter'){filter=el.value;results();return}
@@ -604,28 +803,103 @@ document.addEventListener('change',({target:el})=>{
   selection=selection.filter(id=>id!==el.dataset.file);if(el.checked)selection.push(el.dataset.file)
  }
 });
-const canDrop=()=>connected&&!state.project.archived&&!window.CanvasBoard?.isOpen()&&['files','new','relay'].includes(page())&&!$('modal').open;
+const canDrop=()=>connected&&!state.project.archived&&!window.CanvasBoard?.isOpen()&&!working&&['files','new','relay'].includes(page())&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('showNav');
 document.addEventListener('dragover',e=>{e.preventDefault();if(canDrop())document.body.classList.add('dragging')});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
 document.addEventListener('drop',e=>{
  e.preventDefault();document.body.classList.remove('dragging');
  if(canDrop())uploadFiles(e.dataTransfer.files,page()==='new').catch(alertError)
 });
-$('modal').addEventListener('close',()=>document.body.append($('toast')));
+$('modal').addEventListener('input',e=>dialogInput(e.target));
+$('modal').addEventListener('close',dialogClosed);
 document.addEventListener('visibilitychange',()=>void failureInbox.flush());
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('showNav')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!globalThis.Workbench)document.body.classList.remove('showNav')});
 window.addEventListener('hashchange',()=>{chosen='';window.CanvasBoard?.close();$('modal').close();document.body.classList.remove('showNav');void sync()});
-const events=new EventSource('/api/events');
-events.onmessage=e=>{if(!connected||state?.rev!==Number(e.data))void sync()};
-events.onerror=()=>setLive(false);
+// Only visible pages hold a live socket. Connecting, streaming and probing
+// share one timer. No reconnect path navigates the page or repeats a write.
+function followDashboard(){
+ let active=false,stream,probe,timer,boot,retryAt=0,failures=0;
+ const jitter=ms=>Math.floor(Math.random()*ms);
+ const backoff=()=>Math.min(12000,800*2**Math.min(4,failures++))+jitter(700);
+ function later(fn,ms){
+  clearTimeout(timer);if(active)timer=setTimeout(fn,ms)
+ }
+ function refresh(rev,instance){
+  const restart=boot&&boot!==instance;boot=instance;
+  if(restart||!connected||state?.rev!==Number(rev)){void sync();return true}
+  return false
+ }
+ function closeStream(){
+  const previous=stream;stream=null;previous?.close()
+ }
+ async function poll(){
+  if(!active||stream||probe)return;
+  const controller=probe=new AbortController();
+  later(()=>controller.abort(),4500);
+  try{
+   const response=await fetch(basePath+'revision',{headers:{'X-AI-Hub-Panel':'2'},redirect:'error',signal:controller.signal});
+   if(!response.ok)throw Error();
+   const result=await response.json();
+   if(!Number.isSafeInteger(result.rev)||typeof result.boot!=='string')throw Error();
+   if(controller!==probe)return;
+   probe=null;
+   if(refresh(result.rev,result.boot))window.ConnectionAlerts?.refresh();
+   if(Date.now()>=retryAt)connect();
+   else later(poll,1200+jitter(600))
+  }catch{
+   if(controller!==probe)return;
+   probe=null;setLive(false);later(poll,backoff())
+  }
+ }
+ function connect(){
+  if(!active||stream||probe)return;
+  let events;
+  try{events=stream=new EventSource('/api/events?panel=2')}
+  catch{retryAt=Date.now()+30000+jitter(10000);later(poll,200+jitter(300));return}
+  function fallback(standby){
+   if(stream!==events)return;
+   closeStream();
+   retryAt=Date.now()+(standby?14000+jitter(12000):backoff());
+   later(poll,standby?1200+jitter(600):200+jitter(500))
+  }
+  function update(e,standby=false){
+   if(stream!==events)return false;
+   failures=0;
+   if(standby)fallback(true);
+   else later(()=>fallback(false),35000);
+   return refresh(e.data,e.lastEventId)
+  }
+  events.onmessage=e=>{if(update(e))window.ConnectionAlerts?.refresh()};
+  events.addEventListener('standby',e=>{if(update(e,true))window.ConnectionAlerts?.refresh()});
+  events.onerror=()=>fallback(false);
+  later(()=>fallback(false),5500)
+ }
+ function sleep(){
+  active=false;clearTimeout(timer);closeStream();
+  const pending=probe;probe=null;pending?.abort()
+ }
+ function wake(){
+  if(active||document.hidden)return;
+  active=true;failures=0;
+  if(!state&&!syncing)void sync();
+  connect()
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
+ window.addEventListener('pagehide',sleep);
+ window.addEventListener('pageshow',wake);
+ window.addEventListener('online',()=>{if(active&&!stream&&!probe)later(connect,jitter(300))});
+ wake();
+ return ()=>active&&stream?.readyState===1
+}
+const dashboardStreaming=followDashboard();
 setInterval(()=>{
- if(!connected)void sync();
- else void failureInbox.flush();
+ if(document.hidden)return;
+ if(!connected&&dashboardStreaming()&&!syncing)void sync();
+ if(connected)void failureInbox.flush();
  if(task)q('[data-time]').forEach(el=>{
   const j=task.jobs.find(j=>j.agent===el.dataset.time);if(j?.status==='running')el.textContent=duration(j)
  })
 },2000);
-void sync()
 document.addEventListener('paste',e=>{
  if(!canDrop()||working)return;
  const pics=Array.from(e.clipboardData?.files||[]).filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type));

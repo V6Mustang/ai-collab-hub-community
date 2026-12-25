@@ -1,0 +1,35 @@
+/* Keep the entry point in the shared toolbar, outside every page rerender. */
+.main header #connectionNotice{
+ flex:none;gap:6px;padding:4px 9px;min-height:30px;border-radius:18px;
+ border:1px solid #edcd95;color:#7a410f;background:#fff4dc;font-size:12px;font-weight:600
+}
+.main header #connectionNotice:hover{background:#ffe8b7;border-color:#cf9d50}
+#connectionNotice b{border-radius:12px;min-width:18px;line-height:18px;padding:0 4px;background:#8b4a10;color:white;font-variant-numeric:tabular-nums}
+#connectionAlerts{
+ width:min(510px,93vw);padding:22px;max-height:88dvh;overflow:auto;overflow-wrap:anywhere;
+ box-shadow:0 20px 60px #0f302c30
+}
+#connectionAlerts::backdrop{background:#142e2c57;backdrop-filter:blur(2px)}
+#connectionQuestion{font-size:18px;letter-spacing:-.015em;line-height:1.35}
+#connectionIssues{display:grid;gap:10px;margin:17px 0}
+#connectionIssues section{border-radius:10px;border:1px solid #eedbb9;background:#fffbf1;padding:13px 15px;min-width:0}
+#connectionIssues strong{display:block;color:#683911;font-size:15px}
+#connectionIssues b{display:block;font-size:13px;color:#894910;margin-top:3px}
+#connectionIssues p{line-height:1.5;margin-top:6px;white-space:pre-wrap}
+#connectionIssues p:last-child{color:var(--forest);font-weight:600}
+#connectionAdvice{color:var(--muted);font-size:13px;line-height:1.55}
+#connectionOutcome:not(:empty){margin:10px 0;padding:10px 12px;background:#eef6f3;border-radius:8px;font-size:13px;color:#143f36}
+#connectionAlerts small{margin-top:7px}
+#connectionActions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:19px}
+#connectionGuide{color:var(--forest);font-weight:600;font-size:13px;margin-inline-end:auto;padding:10px 0}
+#connectionGuide:hover,#connectionGuide:focus-visible{text-decoration:underline}
+#connectionActions button{min-height:40px;white-space:normal}
+@media(max-width:1140px){
+ .main header #connectionNotice{gap:4px;padding-inline:7px}
+ #connectionNotice span{font-size:0}
+ #connectionNotice span::after{content:"!";font-size:15px;font-weight:700}
+}
+@media(max-width:500px){
+ #connectionAlerts{padding:17px}
+ #connectionActions{flex-direction:column;align-items:stretch}
+}

@@ -71,7 +71,8 @@ function run(args, {platform=process.platform, node=process.versions.node,
       if (typeof a?.online !== 'boolean') throw Error('member');
       agents[name] = {online:a.online, vision:a.vision===true, relay:a.relay===true, nativeImage:a.nativeImage===true};
     }
-    return {...base, online:true, active:state.active, agents,
+    const attention=require('./attention.cjs').createAttention().list({},Array.isArray(state.attention)?state.attention:[]);
+    return {...base, online:true, active:state.active, agents,...(attention.length?{attention}:{}),
       message:ui('后台在线。成员状态仅反映连接和功能，未验证登录或任务收发。','Backend online. Member status describes connectivity and capabilities only. Sign-in and delivery remain unverified.')};
   } catch {
     return fail('members',ui('无法核实成员状态。请检查后台和安装目录，稍后再运行 --check。','Cannot verify members. Check the backend and installation directory, then run --check again.'));

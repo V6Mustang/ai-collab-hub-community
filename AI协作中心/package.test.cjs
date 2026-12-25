@@ -18,11 +18,11 @@ const expect=[
  'relay-upload.js','relay-ui.js','relay-ui.css','png-upload.js',
  'harness.cjs','harness-ui.js','harness-ui.css','native-artifact.cjs',
  'AGENTS.md','ag.cjs','avatars/claude-amber.png','avatars/costume.png','avatars/sleeves.png','avatars/gemini.png','avatars/white-dragon.png',
- 'brand.svg','codex-peer.cjs','codex.cjs','connector/README.md','connector/hub-sidecar.cjs',
- 'connector/installer.cjs','files.cjs','full-read.cjs','usage.cjs','hub.cjs','image-stage.cjs','index.html','launcher.cjs',
+ 'harbor.jpg','brand.svg','codex-peer.cjs','codex.cjs','connector/README.md','connector/hub-sidecar.cjs',
+ 'connector/installer.cjs','files.cjs','full-read.cjs','usage.cjs','workbench.js','workbench.css','twins.cjs','twins-cli.cjs','twins-driver.cjs','twins-bridge.cjs','twins-ui.js','twins-ui.css','sessions.cjs','sessions-store.cjs','session-files.cjs','CHANGELOG.md','sessions-steps.cjs','sessions-codex.cjs','sessions-cli.cjs','mcp-sessions.cjs','sessions-ui.js','sessions-ui.css','attention.cjs','connection-alerts.js','connection-alerts.css','hub.cjs','image-stage.cjs','index.html','launcher.cjs',
  'panel.css','panel.js','queue.cjs','v2.cjs','vision-entry.cjs','停止协作中心.cmd','启动协作中心.cmd','简明使用说明.md'
 ].sort();
-const archiveName='AI-Collab-Hub-v2.7.3-Windows.zip';
+const archiveName='AI-Collab-Hub-v2.8.4-Windows.zip';
 const previousNames=['AI协作中心_V2.2.4_桌宠统一画风版.zip','AI协作中心_V2.2.3_完整发尾版.zip','AI协作中心_V2.2.2_白米饭桌宠版.zip','AI协作中心_V2.1_通用版.zip','AI协作中心_V2.1.1_桌宠版.zip','AI协作中心_V2.1.2_原画桌宠版.zip','AI协作中心_V2.1.3_原画桌宠版.zip','AI协作中心_V2.1.4_原画桌宠版.zip','AI协作中心_V2.1.5_原画桌宠版.zip'];
 function fixture(t){
  const parent=fs.realpathSync.native(os.tmpdir());
@@ -40,7 +40,7 @@ function fixture(t){
   fs.writeFileSync(file(name),value);
  };
  for(const name of expect){
-  const content=name.endsWith('.png')?fs.readFileSync(path.join(__dirname,name)):
+  const content=/\.(png|jpg)$/.test(name)?fs.readFileSync(path.join(__dirname,name)):
     '中文示例 '+name+' / NoLogo / http://127.0.0.1:48733/\n';
   put(name,content);
  }
@@ -157,4 +157,16 @@ test('missing mandatory files, hard links and linked folders are refused',t=>{
    {isDirectory:()=>true,isSymbolicLink:()=>true}:stat(p,...args));
  assert.throws(()=>build(root),/链接目录/);
  assert(!fs.existsSync(out));
+});
+
+test('current build has an update entry linked from both user and agent guides',()=>{
+ const readDoc=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+ const version=readDoc('index.html').match(/<title>AI 协作中心 V([\d.]+)<\/title>/)?.[1];
+ assert.ok(version,'version missing from title');
+ const log=readDoc('CHANGELOG.md'),entry=log.split(/^## /m)[1];
+ assert.equal(entry?.split(/\s/)[0],'V'+version,'update CHANGELOG.md for this build');
+ assert.match(entry,/^[-*] \S/m,'describe what changed in this version');
+ for(const name of ['简明使用说明.md','USER_GUIDE.en.md','AGENTS.md','AGENTS.en.md']){
+  assert.ok(readDoc(name).includes('](./CHANGELOG.md)'),name);
+ }
 });

@@ -113,6 +113,17 @@ function regular(file, optional = false) {
 const iso = s => typeof s === 'string' && s.length === 24 && Number.isFinite(Date.parse(s));
 const optionalTime = s => s === null || iso(s);
 const string = (v, max) => typeof v === 'string' && v.length <= max;
+// Persist positive eligibility. Old jobs lack a durable flowStep flag, so a
+// retry must never infer "standalone" solely from the absence of review data.
+const standalone=t=>t.requireFull===true&&!t.review&&!t.reviewPlan&&!t.imageMode&&!t.toolMode&&t.relayIds===undefined;
+const extendedText=(t,j)=>t.extendedText===true&&standalone(t)&&j.requireFull===true&&
+  ['claude','gemini'].includes(j.agent)&&!j.effectiveRelayIds?.length&&!j.supplements?.some(r=>r.imageMode);
+function resultFits(t,j,text){
+  if(!extendedText(t,j))return string(text,maxText);
+  // Supplementary code points need two UTF-16 units each. The adapter
+  // independently checks the entire raw JSON against its 160,000-byte bound.
+  return string(text,96000)&&text.isWellFormed()&&Buffer.byteLength(text)<=160000&&[...text].length<=48000
+}
 const digest = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 const agProof = v => isObject(v) && Object.keys(v).length === 4 &&
   typeof v.id === 'string' && /^h-[a-f0-9]{16}$/.test(v.id) && digest(v.digest) && digest(v.build) && digest(v.bind);
@@ -228,7 +239,8 @@ function validTask(t, key) {
         ['gemini','claude'].includes(k)&&validRecovery(r)))) ||
       ('retired' in t && (!isObject(t.retired)||!Object.entries(t.retired).every(([k,r])=>runId.test(k)&&validRecovery(r))))||
       ('requireFull' in t && t.requireFull!==true)||
-      Object.keys(t).length !== 9+Number('retired' in t)+Number('requireFull' in t)+Number('recovery' in t)+Number('requests' in t)+Number('reviewPlan' in t)+Number('toolMode' in t)+Number("lead" in t)+Number("persona" in t)+Number("relayIds" in t)+Number(t.imageMode==='original')+Number(!!t.review)+Number(!!t.inputs) || t.id !== key ||
+      ('extendedText' in t && (t.extendedText!==true||!standalone(t)))||
+      Object.keys(t).length !== 9+Number('extendedText' in t)+Number('retired' in t)+Number('requireFull' in t)+Number('recovery' in t)+Number('requests' in t)+Number('reviewPlan' in t)+Number('toolMode' in t)+Number("lead" in t)+Number("persona" in t)+Number("relayIds" in t)+Number(t.imageMode==='original')+Number(!!t.review)+Number(!!t.inputs) || t.id !== key ||
       (t.review && (!taskId.test(t.review.rootId)||!['review','revise','summary','followup'].includes(t.review.stage))) ||
       (t.inputs && (!isObject(t.inputs)||!Object.entries(t.inputs).every(([agent,txt])=>names.includes(agent)&&string(txt,260000)&&txt.isWellFormed()))) ||
       !string(t.title, 100) || !string(t.topic, 1200) || !t.topic.trim() ||
@@ -248,7 +260,7 @@ function validTask(t, key) {
     const extra=['requireFull','supplements','effectiveFileIds','effectiveRelayIds','readEvidence','blockedBeforeDispatch','usage'].filter(k=>k in j).length;
     if (Object.keys(j).length !== 12+extra+Number('toolReceipt' in j)+Number('toolCounts' in j)+Number('pageReads' in j) || !string(j.instruction, 1200) || !runId.test(j.runId) ||
         !['running', 'queued', 'done', ...retryable].includes(j.status) ||
-        !string(j.note, 320) || !string(j.error, 320) || !string(j.text, maxText) ||
+        !string(j.note, 320) || !string(j.error, 320) || !(j.status==='done'?resultFits(t,j,j.text):string(j.text,maxText)) ||
         !optionalTime(j.startedAt) || !optionalTime(j.endedAt) ||
         !(j.model === null || string(j.model, 128)) || !(j.source === null || string(j.source, 64)) ||
         !(j.outputId === null || fileId.test(j.outputId))) return false;
@@ -443,6 +455,7 @@ class Queue {
       ...(input.relayIds!==undefined?{relayIds:structuredClone(input.relayIds)}:{}),...(input.imageMode==='original'?{imageMode:'original'}:{}),
       ...(input.reviewPlan!==undefined?{reviewPlan:structuredClone(input.reviewPlan)}:{}),
       ...(input.review?{review:structuredClone(input.review)}:{}),...(input.inputs?{inputs:structuredClone(input.inputs)}:{})};
+    if(!input.flowStep&&standalone(t)&&jobs.some(j=>j.agent!=='codex'))t.extendedText=true;
     check(validTask(t,t.id),'任务的评审或材料信息无效。');
     if(t.requireFull&&!input.flowStep)for(const j of jobs)this.#materials(t,j);
     this.#record(t, input.receipt, true);
@@ -651,7 +664,7 @@ class Queue {
       dispatched=true;
       const result = await this.#run({
         agent:j.agent, taskId:t.id, runId:j.runId, topic:t.topic, lead:t.lead,persona:t.persona,relayIds, instruction:j.instruction, files, signal,imageMode,requireFull,toolMode:t.toolMode,
-        context,review:t.review,
+        context,review:t.review,...(extendedText(t,j)?{allowLongText:true}:{}),
         ...(!t.review && !t.toolMode && !requireFull && !imageMode && relayIds===undefined && j.agent!=='codex' ? {
           onRecovery:proof=>{
             check(this.#live(t,j)&&agProof(proof)&&!t.recovery?.[j.agent], '原任务凭证异常，未投递。');
@@ -703,7 +716,7 @@ class Queue {
     }
   }
   #finish(t,j,result,restoring=false,expected) {
-    check(string(result?.text, maxText) && clean(result.text).trim(), '回复为空或过长，请核对原会话。');
+    check(resultFits(t,j,result?.text) && clean(result.text).trim(), '回复为空或过长，请核对原会话。');
     IncompleteMaterial.check(result.text);
     if(j.requireFull){
       if(!validProof(result.readEvidence,effective(t,j),j)||!expected||expected.some((row,i)=>

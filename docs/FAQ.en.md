@@ -4,7 +4,7 @@
 
 ## Can I try it without an account?
 
-Yes. Extract the entire [V2.7.3 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip) and open **Start Here.html**. Try planning a book club for eight strangers, then cut the meeting to 20 minutes. The demo works offline without Node.js, a login or model credits. It uses scripted replies and stays out of your task history.
+Yes. Extract the entire [V2.8.4 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip) and open **Start Here.html**. Try planning a book club for eight strangers, then cut the meeting to 20 minutes. The demo works offline without Node.js, a login or model credits. It uses scripted replies and stays out of your task history.
 
 ## What’s the difference between the demo and a sample brief?
 
@@ -21,6 +21,22 @@ Start the local dashboard and check your Codex connection. Set up [two dedicated
 ## Should I start a group chat or an autonomous run?
 
 Choose **Group chat** to let teammates respond to each other. Each turn includes the original question and earlier messages in that room. Jump in or ask the lead to wrap up. Choose **Autonomous runs** for a deliverable. Set a lead and a call limit, then let the lead plan the order of work and summarize it. Leave room for a final summary in either mode.
+
+## Can I get independent answers from the same model?
+
+Yes. In Members & sessions, choose one to six conversations. Cross-review needs at least two. Gemini starts new Antigravity conversations. Codex uses temporary read-only threads, up to three per run. Claude still uses a dedicated conversation. Separate chats share the host project and account limits. Three independent Gemini answers take three calls. Planning, drafting, cross-review, revisions and a summary together take 11 calls for that team.
+
+## Can a new agent learn what the hub does?
+
+Give it the extracted folder, the [agent guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/AGENTS.en.md) and the [feature index](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/REFERENCE.en.md#feature-index). An agent with local terminal access can run `node agent-cli.cjs help sessions` and `node agent-cli.cjs schema sessions-all` to discover session tools beyond the basic list. On a new PC, sign in and set up connections again. Chats, preferences and conversation bindings stay on the previous computer.
+
+## Can sessions exchange files or generate an image?
+
+For multi-session runs, file features currently require an all-Gemini team. Collecting deliverables saves them in Shared files. If you also allow forwarding, later speakers or assigned reviewers can receive them. Independent replies keep files separate. To make a new image, enable global tool rules, choose independent Gemini replies, then turn on file collection and native image generation. Verify the returned file and receipt. If you only get a description, check the original run first.
+
+## What does a replacement conversation receive?
+
+Check the original run first for replies and potentially billable attempts. Replacing an expired conversation requires separate approval. Its replacement receives the original brief, relevant history for that member on this run and approved materials. Other projects' chat history stays behind. Recovery only resumes missing work and may use more credits. Increasing the overall budget requires separate approval.
 
 ## What can teammates search or share?
 
