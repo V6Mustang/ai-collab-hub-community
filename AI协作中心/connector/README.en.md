@@ -4,6 +4,8 @@
 
 These instructions cover a first installation on Windows. Use the standard Node.js installation in Program Files and the current user's Antigravity desktop client. The client must support local projects, background connections and `agentapi send-message --as-user`. Run commands from the extracted hub application directory.
 
+The V2.7 local patch requires the updated relay-ag.cjs. Restart the connector and verify `preferences=agent-default-v1`, `materials=full-v1` and matching script hashes. Text, images and workspace deliveries use per-task receipts. Restore matching scripts before switching back to an older installation.
+
 ## Prepare an isolated project
 
 1. Run `node connector/installer.cjs init` to create `connector/exchange`, `connector/reports` and an empty `connector/routes.local.json`. Running it again preserves existing contents.

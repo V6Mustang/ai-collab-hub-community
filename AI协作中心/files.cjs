@@ -7,7 +7,7 @@ const path = require('node:path');
 const { createHash, randomBytes } = require('node:crypto');
 const PngUpload = require('./png-upload.js');
 const MAX_FILE = 20 * 1024 * 1024, MAX_TOTAL = 512 * 1024 * 1024;
-const MAX_TEXT = 4800;
+const MAX_TEXT = 96000;
 const ID = /^f-[a-f0-9]{16}$/;
 const TYPES = new Map([
   ...'txt md json csv html htm css js svg gltf'.split(' ').map(ext => [ext, ['text', 'text/plain; charset=utf-8']]),
@@ -294,6 +294,24 @@ class Files {
       const m = this.get(id);
       fs.writeFileSync(path.join(this.#folder(id),'removed'),'',{flag:'wx',mode:0o600});
       return m;
+    });
+  }
+  // The preview path below is deliberately bounded. Strict dispatch never
+  // reuses a preview, even for a single file. Preserve the full decoded text.
+  describeFull(ids) {
+    return guard(() => {
+      check(Array.isArray(ids) && ids.length<=6 && new Set(ids).size===ids.length,'全文校验最多接收 6 份不重复的材料。');
+      let left=260000;
+      return ids.map(id=>{
+        const m=this.get(id);
+        check(m.kind==='text','全文校验仅支持 UTF-8 文本。请提供文字版，未派发。');
+        check(m.size<=left*3+3,'全文材料合计超过 260,000 个 UTF-16 码元。请拆分后提交。');
+        const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(this.read(id));
+        check(text.trim().length>0,'全文材料为空白，未派发。');
+        left-=text.length;
+        check(left>=0,'全文材料合计超过 260,000 个 UTF-16 码元。请拆分后提交。');
+        return {id,name:m.name,kind:'text',text,truncated:false};
+      });
     });
   }
   describe(ids) {

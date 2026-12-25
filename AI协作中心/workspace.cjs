@@ -1,8 +1,9 @@
 'use strict';
-const fs=require('node:fs'),p=require('node:path'),{randomUUID}=require('node:crypto');
-const {Files}=require('./files.cjs'),{Queue}=require('./queue.cjs'),{Reviews}=require('./review.cjs');
+const fs=require('node:fs'),p=require('node:path'),{randomUUID,createHash}=require('node:crypto');
+const {Files}=require('./files.cjs'),{Queue,offlineRequest,IncompleteMaterial}=require('./queue.cjs'),{Reviews}=require('./review.cjs');
 const {Marks}=require('./marks.cjs'),{Spaces}=require('./spaces.cjs'),{stageImages}=require('./image-stage.cjs');
 const {createRelay,leads}=require('./relay.cjs');
+const {Flows}=require('./autonomy.cjs');
 const {voiceCue}=require('./personas.cjs');
 const fail=(ok,s)=>{if(!ok)throw Object.assign(new Error(s),{public:true})};
 const agents=['codex','claude','gemini'];
@@ -11,11 +12,11 @@ const pending=r=>r&&['running','paused','error'].includes(r.status);
 const chop=(s,n)=>s.length<=n?s:s.slice(0,Math.max(0,n-5)).replace(/[\ud800-\udbff]$/,'')+'…[节选]';
 function modelSettings(root){
  const file=p.join(root,'models.json');
- const validate=({model='',effort='low'})=>{
-  fail(typeof model==='string'&&(!model||/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,84}$/.test(model))&&['low','medium','high','xhigh'].includes(effort),'请填写有效的模型 ID 与推理强度。');
+ const validate=({model='',effort=''})=>{
+  fail(typeof model==='string'&&(!model||/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,84}$/.test(model))&&['','low','medium','high','xhigh'].includes(effort),'请填写有效的模型 ID 与推理强度。');
   return {model,effort}
  };
- let value={model:'',effort:'low'};
+ let value={model:'',effort:''};
  if(fs.existsSync(file)){
   const st=fs.lstatSync(file);fail(st.isFile()&&!st.isSymbolicLink()&&st.nlink===1&&st.size<1024,'模型配置异常。');
   value=validate(JSON.parse(fs.readFileSync(file,'utf8')))
@@ -28,6 +29,20 @@ function modelSettings(root){
 function createWorkspace({root,onChange,drivers,online,bases}){
  const rules=require('./harness.cjs').createRules(root);
  const spaces=new Spaces({root,onChange}),runtimes=new Map(),locks=new Set();
+ // Rotate a connected agent between runnable projects. Each queue keeps its
+ // own FIFO, and an archived, paused or empty queue cannot hold a slot.
+ const previous=new Map();
+ function slot(id,agent){
+  if(locks.has(agent))return false;
+  if(runtimes.size<2||!previous.has(agent))return true;
+  const ids=[...runtimes.keys()],last=ids.indexOf(previous.get(agent));
+  for(let i=1;i<=ids.length;i++){
+   const candidate=ids[(last+i)%ids.length];
+   if(candidate===id)return true;
+   if(runtimes.get(candidate).queue.waitingFor(agent))return false
+  }
+  return true
+ }
  function get(id){
   const meta=spaces.get(id,{summary:true});
   if(runtimes.has(id))return runtimes.get(id);
@@ -36,7 +51,7 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   const marks=new Marks({root:dir,files,onChange});
   const run=async arg=>{
    let staged;
-   locks.add(arg.agent);
+   locks.add(arg.agent);previous.set(arg.agent,id);
    try{
     if(arg.toolMode==='image')rules.validate(arg.toolMode,[arg.agent],drivers.agents());
     const policy=rules.prompt(arg.toolMode);
@@ -46,30 +61,51 @@ function createWorkspace({root,onChange,drivers,online,bases}){
      staged=stageImages(files,arg.files)
     }
     const sent=staged?.files||arg.files;
-    let material=sent;
-    // Keep all review and project instructions. Divide the remaining budget fairly among longer sources.
-    if((arg.context||policy)&&arg.agent!=='codex'){
-     let left=Math.min(4800,6930-policy.length-arg.context.length-arg.instruction.length-sent.reduce((n,f)=>n+Math.min(110,f.name.length)+30,0));
-     fail(left>=sent.length*45,'本轮上下文过长，请减少附件或缩短分工。');
-     material=sent.map(f=>({...f}));
-     let count=material.length;
-     for(const row of [...material].sort((a,b)=>a.text.length-b.text.length)){
-      const n=Math.floor(left/count--);
-      if(row.text.length>n){row.text=chop(row.text,n);row.truncated=true}
-      left-=row.text.length
-     }
+    let transfer;
+    if(arg.relayIds!==undefined){
+     try{transfer=await relay.prepare(arg)}
+     catch(e){throw Object.assign(e,{blockedBeforeDispatch:true})}
     }
-    const transfer=arg.relayIds===undefined?undefined:await relay.prepare(arg);
+    arg.signal.throwIfAborted();
     const cue=arg.persona?voiceCue(arg.agent):'';
-    const result=await drivers.run({...arg,policy,files:material,modelChoice:models.get(),relay:transfer,voice:cue});
+    const result=await drivers.run({...arg,offline:offlineRequest(arg.topic),policy,files:sent,modelChoice:models.get(),relay:transfer,voice:cue});
     if(hasImages&&!arg.signal.aborted&&result?.text){
      try{marks.ingest({agent:arg.agent,taskId:arg.taskId,runId:arg.runId,files:arg.files,text:result.text})}
      catch{console.warn('Could not index drawing notes')}
     }
     return result
-   }finally{staged?.cleanup();locks.delete(arg.agent)}
+   }finally{try{staged?.cleanup()}finally{locks.delete(arg.agent)}}
   };
-  const queue=new Queue({root:dir,files,run,online:a=>online(a)&&!locks.has(a),onChange});
+  // Check only the recipient's merged inputs. IDs resolve in this project's
+  // stores; no caller-supplied path, instruction, permission or driver option.
+  const validate=(t,j,{files:rows,relayIds,requireFull,imageMode,context},patch)=>{
+   const caps=drivers.agents?.()[j.agent];
+   const photos=rows.filter(f=>f.kind==='image');
+   if(photos.length){
+    fail(imageMode==='original'&&caps?.vision===true,'看图连接未就绪或未明确授权原图。');
+    fail(!photos.some(f=>patch?.fileIds?.includes(f.id))||patch.imageMode==='original','新增图片请明确授权发送原图。')
+   }
+   if(patch){
+    fail(!patch.imageMode||photos.some(f=>patch.fileIds?.includes(f.id)),'仅新增图片时可授权原图。');
+    fail(rows.every(f=>!patch.fileIds?.includes(f.id)||(files.get(f.id).owner==='user'&&['text','image'].includes(f.kind))),
+     '普通补料仅支持本项目用户上传的文本和图片，其他格式或已有交件请用工作区原件。')
+   }
+   if(relayIds?.length){
+    fail(drivers.agents?caps?.relay===true:online(j.agent),'成员工作区连接尚未就绪，未派发。');
+    relay.resolve(relayIds)
+   }
+   if(requireFull){
+    fail(caps?.fullContext!==false,'该成员的全文校验连接未就绪，未派发。');
+    try{
+     const inputs=relay.forCheck(relayIds||[]);
+     return require('./full-read.cjs').preflight({agent:j.agent,files:rows,context,relay:{inputs},requireFull,verify:true}).evidence
+    }catch(e){
+     if(e instanceof IncompleteMaterial)fail(false,e.report);
+     throw e
+    }
+   }
+  };
+  const queue=new Queue({root:dir,files,run,validate,recover:drivers.recover?.bind(drivers),online,slot:a=>slot(id,a),onChange});
   const checkMembers=team=>{
    const project=spaces.get(id,{summary:true});
    fail(!project.archived,'项目已归档，请先恢复。');
@@ -77,6 +113,7 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   };
   const create=input=>{
    checkMembers(input.agents);
+   fail(input.toolMode!=='image'||!offlineRequest(input.topic),'已指定禁止联网，无法请求原生生图。');
    const lead=input.lead??'codex',persona=input.persona??relay.persona;
    fail(leads.includes(lead)&&typeof persona==='boolean','请选择有效的主 Agent 和人设模式。');
    const fileIds=input.fileIds||[];
@@ -85,25 +122,30 @@ function createWorkspace({root,onChange,drivers,online,bases}){
     fail(items.length+fileIds.length<=6,'原件和普通材料合计最多 6 份。');
    }
    fail(Array.isArray(fileIds)&&fileIds.length<=6,'最多 6 份材料。');
-   const memory=spaces.context(id);
+   fail(!input.requireFull||(!input.review&&!input.reviewPlan&&!input.imageMode&&!input.toolMode&&(fileIds.length||input.relayIds?.length)),'全文校验需要文本附件，不能用于评审或生图。');
+   if(fileIds.length&&!input.requireFull)fail(!files.describe(fileIds).some(row=>row.truncated),'普通材料超过 96,000 个 UTF-16 单位，未投递。请拆分材料或用工作区原件。');
+   const memory=input.omitMemory?'':spaces.context(id);
    const pictures=fileIds.map(k=>files.get(k)).filter(f=>f.kind==='image');
-   const guidance=pictures.length?marks.prompt(pictures,900):'';
+   const guidance=pictures.length?marks.prompt(pictures,260000):'';
    const inputs=Object.fromEntries(input.agents.map(a=>{
     const prior=input.contexts?.[a]||'';
-    const context=[memory&&'【本项目已确认信息】\n'+chop(memory,900),prior&&'【本轮评审材料，仅作参考】\n'+chop(prior,3200),guidance&&chop(guidance,950)].filter(Boolean).join('\n');
+    fail(typeof prior==='string'&&prior.length<=240000,'本轮协作记录超过 240,000 个 UTF-16 单位，未投递。请拆分任务。');
+    const context=[memory,prior,guidance].filter(Boolean).join('\n');
+    fail(context.length<=260000,'本轮上下文超过 260,000 个 UTF-16 单位，未投递。请检查项目记忆、决策和标注，或拆分任务。');
     return [a,context]
    }));
    return queue.create({...input,inputs,lead,persona})
   };
   const act=data=>{
    // A finished task may outlive its recipients' project membership.
-   if(data.action==='retry')checkMembers([data.agent]);
+   if(['retry','supplement'].includes(data.action))checkMembers([data.agent]);
    return queue.act(data)
   };
   const facade={create,checkMembers,list:()=>queue.list(),get:id=>queue.get(id),act,get unreadable(){return queue.unreadable}};
   const reviews=new Reviews({root:dir,queue:facade,files,onChange});
-  const busy=()=>queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
-  const api={id,files,relay,queue,marks,reviews,models,create,busy,
+  const flows=new Flows({root:dir,relay,relayReady:a=>drivers.agents?drivers.agents()[a]?.relay===true:online(a),queue:{...facade,request:(...args)=>queue.request(...args)},onChange});
+  const busy=()=>flows.busy()||queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
+  const api={id,flows,files,relay,queue,marks,reviews,models,create,busy,
    summary:()=>spaces.get(id,{summary:true}),
    changed(data){
     const {action}=data;
@@ -124,19 +166,40 @@ function createWorkspace({root,onChange,drivers,online,bases}){
     if(action==='create')return spaces.act(data);
     return spaces.act({...data,id})
    },
+   supplement(data){
+    const allowed=['action','id','taskId','agent','runId','nonce','note','fileIds','relayIds','removeFileIds','removeRelayIds','imageMode','requireFull','lang'];
+    fail(data&&typeof data==='object'&&Object.keys(data).every(k=>allowed.includes(k))&&
+     (data.action===undefined||data.action==='supplement')&&[undefined,'en','zh'].includes(data.lang)&&
+     typeof data.nonce==='string'&&/^[a-f0-9-]{24,64}$/i.test(data.nonce)&&agents.includes(data.agent)&&
+     typeof data.runId==='string'&&/^r-[a-f0-9]{16}$/.test(data.runId),'请核对原任务、补料参数和本次请求编号。');
+    checkMembers([data.agent]);
+    const t=queue.get(data.taskId),owner=flows.owner(t.id);
+    fail(!flows.fault&&data.id===(owner||t.id)&&!t.review&&!t.reviewPlan&&!t.toolMode&&!reviews.get(t.id)&&!reviews.isPending(t.id),
+     '请确认原单和所属流程。交叉评审、生图和异常流程暂不支持原单补料。');
+    // Field order and omitted "action" must not turn a retransmission into a new operation.
+    const patch={action:'supplement'};
+    for(const k of allowed.slice(1))if(data[k]!==undefined)patch[k]=data[k];
+    if(owner)return flows.act(patch);
+    const {nonce,runId,agent}=patch;
+    const digest=createHash('sha256').update(JSON.stringify(patch)).digest('hex');
+    return act({id:t.id,action:'supplement',agent,runId,patch,receipt:{nonce,digest,equivalent:null,retryOf:{agent,runId}}})
+   },
    control(data){
+    fail(data.action!=='supplement','请从补料入口指定任务。');
     const t=queue.get(data.id);
+    const flowId=flows.owner(data.id);
+    if(flowId)fail(['done','stopped'].includes(flows.get(flowId).status)&&['archive','restore'].includes(data.action),'请在自主协作中管理步骤。');
     fail(!t.review,'请从评审主任务控制所有阶段。');
     fail(!pending(reviews.get(t.id)),'请先完成或停止交叉评审。');
     return act(data)
    },
-   canRemove(fid){return !queue.list().some(t=>t.fileIds.includes(fid)&&(active(t.status)||pending(reviews.get(t.id))))}
+   canRemove(fid){return !flows.usingFile(fid)&&!queue.list().some(t=>(t.fileIds.includes(fid)||t.jobs.some(j=>j.effectiveFileIds?.includes(fid)))&&(active(t.status)||pending(reviews.get(t.id))))}
   };
   runtimes.set(id,api);return api
  }
  for(const project of spaces.list())get(project.id);
  return {spaces,rules,get,busy:()=>[...runtimes.values()].some(rt=>rt.busy()),
-  close(){for(const rt of runtimes.values())rt.queue.shutdown()},
-  pump(){for(const rt of runtimes.values()){rt.queue.pump();rt.reviews.tick()}}}
+  close(){for(const rt of runtimes.values()){rt.flows.close();rt.queue.shutdown()}},
+  pump(){for(const rt of runtimes.values()){rt.queue.pump();rt.reviews.tick();rt.flows.tick()}}}
 }
 module.exports={createWorkspace};

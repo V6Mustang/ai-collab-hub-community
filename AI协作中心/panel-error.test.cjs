@@ -71,6 +71,35 @@ test('new failures are grouped, only fixed messages appear, no retries, no repea
  await f.observe(snapshot([data]));
  assert.equal(f.events.length,2);
 });
+test('a missing material report alerts once, links the original task and never displays untrusted report text',async()=>{
+ const f=fixture();
+ const flow={id:'a-'+'1'.repeat(16),mode:'chat',status:'error',error:'codex · 成员报告【材料不全】，已拒收。请核对原文和原回复，未重发。'};
+ const data={...row([job('error','codex',flow.error)]),flowId:flow.id};
+ data.jobs[0].text='【材料不全】<script>private</script>';
+ f.details.set(root,data);await f.observe(snapshot());
+ await f.observe({...snapshot([data]),flows:[flow]});
+ assert.equal(f.events.length,1);
+ const html=f.events[0].html;
+ for(const s of ['材料不全','依赖这份回复的步骤已暂停','缺料说明已保存在原任务中','不会自动重发',root])assert.ok(html.includes(s),s);
+ assert.doesNotMatch(html,/private|<script>|不知道|无法核实具体原因|auto-retry/);
+ f.modal.close();await f.flush();assert.equal(f.events.length,1)
+});
+test('missing shared copy prompts once after completion with no task-failure or redispatch message',async()=>{
+ const f=fixture();
+ const summary={...row([{agent:'codex',status:'done',copyMissing:true}]),status:'done'};
+ await f.observe(snapshot());
+ for(const opt of [{status:'running'},{flowId:'a-'+'a'.repeat(16)},{relayIds:[]},{review:{}},{toolMode:'image'}])
+  await f.observe(snapshot([{...summary,...opt}]));
+ assert.equal(f.events.length,0);
+ f.details.set(root,row([{agent:'codex',status:'done',text:'private',outputId:null}]));
+ await f.observe(snapshot([summary]));
+ assert.equal(f.events.length,1);const {html,title}=f.events[0];
+ assert.match(title,/共享副本未保存/);assert.match(html,/补存共享副本/);assert.match(html,/不会重新调用模型/);
+ assert.doesNotMatch(html,/private|重试|重新派单|data-do="retry"/);
+ f.modal.close();await f.observe(snapshot([summary]));assert.equal(f.events.length,1);
+ await f.observe(snapshot());f.details.set(root,row([{agent:'codex',status:'done',outputId:'f-'+'b'.repeat(16)}]));
+ await f.observe(snapshot([summary]));assert.equal(f.events.length,1)
+});
 test('review stage failure links to its child and the review status does not duplicate it',async()=>{
  const f=fixture(),parent=row([job('done')]),child=row([job()],stage);
  const review={id:root,currentId:stage,status:'error',error:'本阶段未全部完成'};
@@ -135,4 +164,34 @@ test('long replies show a numeric recovery hint without rendering arbitrary text
  assert.equal(f.events.length,1);const {html}=f.events[0];
  assert.match(html,/12001.*12000/);assert.match(html,/160002.*160000/);
  assert.match(html,/原件已保留/);assert.doesNotMatch(html,/secret|<img|data-do="retry"/);
+});
+
+test('failure alerts follow attempts even if a retry fails before the next refresh',async()=>{
+ const f=fixture();await f.observe(snapshot());
+ for(const runId of ['r-1111111111111111','r-2222222222222222']){
+  const data=row([{...job(),runId}]);
+  f.details.set(root,data);await f.observe(snapshot([data]));f.modal.close();
+  await f.observe(snapshot([data]));
+ }
+ assert.equal(f.events.length,2);
+ assert.equal(f.reads.length,2)
+});
+
+test('lost task and flow acknowledgments: only one POST and a scoped GET, never retry on mismatch',async()=>{
+ for(const mode of ['tasks','auto','chat']){
+  const flow=mode!=='tasks',path=flow?'auto':'tasks',nonce='a'.repeat(32);
+  const payload={topic:'hello',agents:['gemini'],fileIds:[],lead:'gemini',nonce,...(flow?{action:'start'}:{}),...(mode==='chat'?{mode}:{})};
+  for(const match of [true,false]){
+   const events=[],{scope}=fixture();scope.toast=()=>{};
+   scope.fetch=async(url,o)=>{
+    events.push([o.method||'GET',url]);
+    if(o.method==='POST')throw Error('lost ACK');
+    return {ok:true,json:async()=>({...payload,id:flow?'a-'+'1'.repeat(16):root,jobs:[{agent:'gemini'}],topic:match?'hello':'different'})}
+   };
+   scope.payload=payload;
+   const post=vm.runInContext("state={key:'mock'};api('"+path+"',payload)",scope);
+   if(match)assert.equal((await post).topic,'hello');else await assert.rejects(post,/回执未确认/);
+   assert.deepEqual(events,[['POST','/mock/'+path],['GET','/mock/'+(flow?'auto-request/':'request/')+nonce]])
+  }
+ }
 });

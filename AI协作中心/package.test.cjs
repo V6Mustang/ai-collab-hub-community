@@ -10,6 +10,7 @@ const expect=[
  'Start Here.html','Start Hub.cmd','Stop Hub.cmd','locale.js','strings-en.js','messages-en.js','cli-en.cjs','AGENTS.en.md','USER_GUIDE.en.md','ARTWORK.en.md','REFERENCE.en.md','MCP.en.md','connector/README.en.md','skills/ai-collab-hub/SKILL.en.md',
  'agent-cli.cjs','hub.cmd','mcp.cjs','schema.cjs','MCP.md','接口参考.md','LICENSE','ARTWORK.md','第一次使用.html','welcome.css','welcome.js','entry.js','connect.cjs','install-skill.cjs',
  'skills/ai-collab-hub/SKILL.md','skills/ai-collab-hub/agents/openai.yaml','skills/ai-collab-hub/scripts/hub.cjs',
+ 'chat-room.cjs','chat-context.cjs','chat-ui.js','chat.css','autonomy.cjs','auto-actions.cjs','auto-files.cjs','web-search.cjs','research.cjs','auto-ui.js','auto.css','auto-cli.cjs',
  'spaces.cjs','review.cjs','workspace.cjs','marks.cjs','canvas.css','canvas.js','studio.css','studio.js',
  'pet-state.js','pet-art.js','pet-parts.js','pets.js','pets.css','pet-motion.css',
  'personas.cjs','crown.js','crown.css','rice.js','rice.css','avatars/gemini-base.png','avatars/rice-a3.png','avatars/rice-a3-base.png','avatars/rice-a3-trim.png','avatars/rice-book.png',
@@ -18,10 +19,10 @@ const expect=[
  'harness.cjs','harness-ui.js','harness-ui.css','native-artifact.cjs',
  'AGENTS.md','ag.cjs','avatars/claude-amber.png','avatars/costume.png','avatars/sleeves.png','avatars/gemini.png','avatars/white-dragon.png',
  'brand.svg','codex-peer.cjs','codex.cjs','connector/README.md','connector/hub-sidecar.cjs',
- 'connector/installer.cjs','files.cjs','hub.cjs','image-stage.cjs','index.html','launcher.cjs',
+ 'connector/installer.cjs','files.cjs','full-read.cjs','usage.cjs','hub.cjs','image-stage.cjs','index.html','launcher.cjs',
  'panel.css','panel.js','queue.cjs','v2.cjs','vision-entry.cjs','停止协作中心.cmd','启动协作中心.cmd','简明使用说明.md'
 ].sort();
-const archiveName='AI-Collab-Hub-v2.4.0-Windows.zip';
+const archiveName='AI-Collab-Hub-v2.7.3-Windows.zip';
 const previousNames=['AI协作中心_V2.2.4_桌宠统一画风版.zip','AI协作中心_V2.2.3_完整发尾版.zip','AI协作中心_V2.2.2_白米饭桌宠版.zip','AI协作中心_V2.1_通用版.zip','AI协作中心_V2.1.1_桌宠版.zip','AI协作中心_V2.1.2_原画桌宠版.zip','AI协作中心_V2.1.3_原画桌宠版.zip','AI协作中心_V2.1.4_原画桌宠版.zip','AI协作中心_V2.1.5_原画桌宠版.zip'];
 function fixture(t){
  const parent=fs.realpathSync.native(os.tmpdir());

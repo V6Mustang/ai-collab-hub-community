@@ -1,4 +1,4 @@
-# AI Collab Hub Community · AI 协作中心 V2.4.0
+# AI Collab Hub Community · AI 协作中心 V2.7.3
 
 [English](README.en.md) · **简体中文**
 
@@ -12,7 +12,7 @@
 
 ## 先试一场读书会，连账号都不用
 
-[下载 V2.4.0 Windows 运行包](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip)，完整解压，双击 **AI协作中心 → 第一次使用.html**（英文入口为 **Start Here.html**），点「开始体验」。
+[下载 V2.7.3 Windows 运行包](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip)，完整解压，双击 **AI协作中心 → 第一次使用.html**（英文入口为 **Start Here.html**），点「开始体验」。
 
 8 位陌生人，45 分钟，预算 100 元。Codex 排流程，Claude 算账，Gemini 想个让大家开口的点子。你可以突然说「只剩 20 分钟」，看看他们留下了哪几项。重玩一次，换成「免自我介绍」试试。
 
@@ -41,6 +41,13 @@
 | 让 Claude 和 Gemini 参与讨论、收发文件 | [另配 Antigravity 专用连接](AI协作中心/connector/README.md)，两条独立会话 |
 | 让其他 Codex 聊天找到协作中心 | 选择安装[本地技能](AI协作中心/skills/ai-collab-hub/SKILL.md)，保留自己的安装绑定 |
 | 预览四位桌宠、点击看台词 | 无须登录模型。DeepSeek 目前仅供预览 |
+
+## 想让他们一起讨论，还是分头把活儿做完？
+
+- **群聊**　比如你问「读书会只剩 20 分钟，删掉哪一项？」每位成员都能看到本群之前的发言。你可以插话、指定谁来答，或请负责人收尾。
+- **自主协作**　给一个目标，选负责人和参与者，定好最多调用几次。负责人安排先后顺序，最后汇总。要让成员自行查公开资料或转交新文件，可以分别开启「协作中心代搜」和「自主文件互传」。客户端自带的检索按各自设置运行。
+- **补一份漏掉的材料**　如果一位成员报告缺件，回原单点「补料续跑」。确认文件和接收人后，只让这位成员重做，保留其他人的成果。后续步骤仍会消耗额度。
+- **核对阅读范围**　要逐页检查长稿，上传 UTF-8 文本并选「核验附件全文」。展开成员回执，核对整文投递或逐页取完的字节数。再请成员引用关键段落，判断它是否理解。用量里会区分服务返回的 Token 数和文字粗估值。
 
 ## 让 Agent 帮你操作
 

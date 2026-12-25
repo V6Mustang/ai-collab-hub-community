@@ -136,7 +136,8 @@ class Marks{
   return guard(()=>{
    const ids=images(files);
    if(!ids.length||!Number.isInteger(max)||max<100)return '';
-   max=Math.min(max,2400);
+   const full=max===260000;
+   max=Math.min(max,full?260000:2400);
    const header='仅在确实看清图片且有具体意见时，在答案末尾每条另起一行写 [[MARK 图号 x y w h]] 评论。图号按图片顺序从1起，左上角为原点，x、y、宽、高均为0至1000的整数，宽高同时为0表示点，勿越界。最多6条，不猜测或照抄。';
    const short='看清图片才可另起一行写 [[MARK 图号 x y w h]] 评论。按图片顺序从1编号，左上角为原点，坐标与宽高为0到1000的整数，点的宽高均为0。';
    if(header.length>max)return short;
@@ -150,11 +151,12 @@ class Marks{
    for(let j=0;j<Math.max(...records.map(x=>x.length));j++){
     for(const [i,list] of records.entries()){
      const m=list[j];if(!m)continue;
-     const note=m.text.replace(/\s+/g,' ').replace(/\[\[/g,'［［');
+     const note=full?m.text:m.text.replace(/\s+/g,' ').replace(/\[\[/g,'［［');
      const line='\n图'+(i+1)+' ('+m.box.join(',')+') '+JSON.stringify(note);
      if(out.length+line.length+16<=max){out+=line;sent++}
     }
    }
+   if(full)check(sent===total,'图片标注过长，请减少本轮图片后再派发。',413);
    return out+(sent<total?'\n部分标注已省略。':'')
   })
  }

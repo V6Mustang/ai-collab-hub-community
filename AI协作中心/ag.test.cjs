@@ -5,6 +5,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),p=require('node:path'),os=require('node:os');
 const {createHash,randomUUID}=require('node:crypto');
 const {EventEmitter}=require('node:events');
+const {setTimeout:wait}=require('node:timers/promises');
 const {Antigravity,packet,taskPacket}=require('./ag.cjs');
 const protocolFile=p.resolve(__dirname,'connector/hub-sidecar.cjs');
 const now=()=>new Date().toISOString();
@@ -127,6 +128,36 @@ test('unverified heartbeat, wrong route or explicit pause leaves all transports 
  write(p.join(f.meta,'PAUSE'),{});await rejects(f.ag.run(args),/暂停/);
  assert.deepEqual(f.ids(),[]);assert.equal(f.poll(),false)
 });
+test('an edited binding invalidates the cached online status even under a fresh heartbeat',async t=>{
+ const f=fixture(t),path=p.join(f.root,'routes.local.json'),source=read(path);
+ assert.equal(f.ag.status().online,true);
+ source.routes.claude.recipient=randomUUID();
+ fs.writeFileSync(path,JSON.stringify(source));
+ f.heartbeat();
+ const s=f.ag.status();assert.equal(s.online,false);assert.match(s.reason,/绑定/);
+ await assert.rejects(f.ag.run(args),e=>e.blockedBeforeDispatch===true&&e.public);
+ assert.equal(f.calls.length,0);assert.deepEqual(f.ids(),[])
+});
+test('connection drift during staging cannot create a dispatchable request',async t=>{
+ for(const bad of [{version:1},{at:new Date(0).toISOString()},{project:randomUUID()}]){
+  const f=fixture(t);
+  await assert.rejects(f.ag.run({...args,onStatus:()=>f.heartbeat(bad)}),e=>e.blockedBeforeDispatch===true&&e.public);
+  for(const id of f.ids())assert(!fs.existsSync(p.join(f.meta,id,'bound1.json')));
+  assert(!f.poll());assert.equal(f.calls.length,0)
+ }
+});
+test('delivery proof cannot be swapped after acknowledgement while waiting for a reply',async t=>{
+ const f=fixture(t);
+ let ack;
+ const confirmed=new Promise(resolve=>{ack=resolve});
+ const run=f.ag.run({...args,onStatus:s=>{if(s.includes('等待独立回复'))ack()}});
+ const {d,answer}=f.job();
+ assert.ok(f.poll());await confirmed;
+ const file=p.join(d,'sent1.json');
+ fs.writeFileSync(file,JSON.stringify({...read(file),recipient:randomUUID()}));
+ answer('not trustworthy');
+ await rejects(run,/拒收/);assert.equal(f.calls.length,1)
+});
 test('cancel or timeout settles immediately, and the old poller cannot launch the abandoned request',async t=>{
  const f=fixture(t,35);const abort=new AbortController();
  const a=f.ag.run({...args,signal:abort.signal});abort.abort();
@@ -166,5 +197,68 @@ test('v2 byte and code point errors are distinct and original bytes survive',asy
   const f=fixture(t);const done=f.ag.run(args),{q,answer}=f.job();
   assert(f.poll());await Promise.resolve();answer(body);
   await assert.rejects(done,why);assert.equal(read(p.join(q,'a1.json')).text,body);assert.equal(f.calls.length,1)
+ }
+});
+// These tests exercise the same receipt through live polling and the
+// independent local-only recovery path. The poller uses a fake sender.
+async function receipt(t,timeout=5000){
+ const f=fixture(t,timeout);let proof;
+ const task={...args,taskId:'t-1010101010101010',runId:'r-1010101010101010'};
+ const run=f.ag.run({...task,onRecovery:x=>{proof=x;return digest=>{proof.answer=digest}}});
+ const {q,c}=f.job();
+ assert(f.poll());await Promise.resolve();
+ return {run,calls:f.calls,file:p.join(q,'a1.json'),token:c.token,recover:()=>f.ag.recover({...task,proof})}
+}
+test('duplicate reply keys cannot erase warnings or silently shorten the answer',async t=>{
+ for(const fields of ['"text":"中段","text":"尾段"','"text":"【材料不全】","te\\u0078t":"尾段"',
+  '"model":"A","model":null,"text":"ok"','"token":"wrong","text":"ok"']){
+  const {run,calls,file,token,recover}=await receipt(t);
+  const body='{'+fields+',"token":"'+token+'"}';
+  fs.writeFileSync(file,body,{flag:'wx'});
+  await rejects(run,/重复字段/);assert.throws(recover,/重复字段/);
+  assert.equal(fs.readFileSync(file,'utf8'),body);assert.equal(calls.length,1)
+ }
+});
+test('literal JSON, quoted markers, escape sequences and colons in text remain valid',async t=>{
+ const {run,calls,file,token,recover}=await receipt(t);
+ const text='#2 已核对：正文示例为【材料不全】。\\\\"key":"x:y"\nJSON: {"text":"ok"}\\';
+ write(file,{token,text,model:null});
+ assert.equal((await run).text,text);assert.equal(recover().text,text);assert.equal(calls.length,1)
+});
+test('a growing reply can span more than one second and split a UTF-8 sequence',async t=>{
+ const {run,calls,file,token,recover}=await receipt(t);
+ const text='甲'.repeat(3000)+'🐋关键例外'+'乙'.repeat(3000)+'终点';
+ const raw=Buffer.from(JSON.stringify({token,text})),start=raw.indexOf('🐋');
+ fs.writeFileSync(file,raw.subarray(0,start+1),{flag:'wx'});
+ const append=async()=>{
+  let pos=start+1;
+  for(const end of [start+3,start+4,start+1000,raw.length]){
+   await wait(280);
+   fs.appendFileSync(file,raw.subarray(pos,end));pos=end
+  }
+ };
+ const [result]=await Promise.all([run,append()]);
+ assert.equal(result.text,text);assert.equal(recover().text,text);assert.equal(calls.length,1)
+});
+test('an unfinished reply must grow on the same file without rewriting its prefix',async t=>{
+ for(const replace of [true,false]){
+  const {run,calls,file,token,recover}=await receipt(t);
+  const initial='{"token":"'+token+'","text":"甲';
+  fs.writeFileSync(file,initial,{flag:'wx'});
+  const rejection=rejects(run,/写入期间/);
+  await wait(80);
+  if(replace)fs.renameSync(file,file+'.partial');
+  fs.writeFileSync(file,JSON.stringify({token,text:replace?'甲乙':'丙丁'}));
+  await rejection;assert.throws(recover,/已被替换/);assert.equal(calls.length,1)
+ }
+});
+test('a stalled fragment is pinned on rejection, and a short dispatch deadline still wins',async t=>{
+ for(const [timeout,why] of [[5000,/格式无效/],[180,/超时/]]){
+  const {run,calls,file,token,recover}=await receipt(t,timeout);
+  fs.writeFileSync(file,'{"token":"'+token+'","text":"半句',{flag:'wx'});
+  await rejects(run,why);
+  assert.throws(recover,/格式无效/);
+  fs.appendFileSync(file,'后补"}');
+  assert.throws(recover,/已被替换/);assert.equal(calls.length,1)
  }
 });

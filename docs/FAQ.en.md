@@ -4,7 +4,7 @@
 
 ## Can I try it without an account?
 
-Yes. Extract the entire [V2.4.0 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip) and open **Start Here.html**. Try planning a book club for eight strangers, then cut the meeting to 20 minutes. The demo works offline without Node.js, a login or model credits. It uses scripted replies and stays out of your task history.
+Yes. Extract the entire [V2.7.3 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip) and open **Start Here.html**. Try planning a book club for eight strangers, then cut the meeting to 20 minutes. The demo works offline without Node.js, a login or model credits. It uses scripted replies and stays out of your task history.
 
 ## What’s the difference between the demo and a sample brief?
 
@@ -17,6 +17,28 @@ Try the [interactive workshop](https://v6mustang.github.io/ai-collab-hub-communi
 ## How do I get Codex, Claude and Gemini working together?
 
 Start the local dashboard and check your Codex connection. Set up [two dedicated Antigravity conversations](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md) for Claude and Gemini. Choose members and assign their roles. After their independent proposals, you can run cross-review. You can pause and add instructions from the dashboard.
+
+## Should I start a group chat or an autonomous run?
+
+Choose **Group chat** to let teammates respond to each other. Each turn includes the original question and earlier messages in that room. Jump in or ask the lead to wrap up. Choose **Autonomous runs** for a deliverable. Set a lead and a call limit, then let the lead plan the order of work and summarize it. Leave room for a final summary in either mode.
+
+## What can teammates search or share?
+
+**Hub-assisted search** lets teammates propose public terms for the hub to look up. The search provider receives the query, so keep private details out. With this option off, each client can still use its own native search settings. To request no web research, start the topic with `[offline]`, turn off hub search and leave out web links. The model service itself may still need a network connection.
+
+**File handoffs** require separate permission. Teammates can choose which new files to pass on and who receives them. You can also select a workspace original and send it directly to a particular member. A quote in a reply may appear in the conversation or final summary.
+
+## Does everyone start over if one person is missing a file?
+
+Open the original task and check who needs what. Choose **Add material and retry** and supply a note or file. To replace an earlier draft, exclude it from that member’s inputs. Check the recipient and files before confirming. Only that member retries. Completed work stays in place and subsequent steps share the original budget. Even failed requests can incur charges once sent. This option is unavailable in cross-review and image generation.
+
+## How do I check whether the entire document arrived?
+
+Choose **Verify full text** and provide nonempty UTF-8 text. Expand the member’s receipt for the file name, byte count and delivery method. Inline and verified bundle receipts cover delivery to the connector. Paged receipts require continuous retrieval from the beginning to the end. To check understanding, ask for a quote from the middle and how it supports the conclusion. Supply a text version for images, scans and archives.
+
+## Can I use the token counts to calculate my bill?
+
+Reported tokens appear only when a connector supplies them. A missing value means unknown. Estimates leave out attachments, tools, system instructions and private client history. Repeated text does not guarantee a cache hit. Check your provider’s billing records for charges.
 
 ## What if I only have one client?
 
@@ -44,7 +66,7 @@ The dashboard keeps records on your PC. Dispatch sends your brief, selected mate
 
 ## Why is the dashboard online but a member unavailable?
 
-Check your Codex login and executable, or verify the Antigravity bridge heartbeat, conversations and models. An online indicator can’t confirm your quota. If another installation uses port 48733, check for active jobs before deciding whether to switch. Avoid killing a running service.
+Check your Codex login and executable, or verify the Antigravity bridge heartbeat, conversations and models. After an upgrade, also check that the connector still points to the right installation and uses matching scripts. If they differ, preserve your bindings and files and follow the connector guide before trying again. An online indicator can’t confirm your quota. If another installation uses port 48733, check for active jobs before deciding whether to switch. Avoid killing a running service.
 
 ## What if GitHub limits anonymous requests?
 

@@ -244,7 +244,7 @@
   $('connectTab').setAttribute('aria-current',connect?'page':'false');
   $('pageKicker').textContent=connect?t('首次使用　/　WINDOWS','GET STARTED  /  WINDOWS'):t('首次使用　/　新手体验','GET STARTED  /  DEMO');
   $('pageTitle').textContent=connect?t('把你的 AI 接进来','Connect your AI'):t('先试一次 AI 协作','Try working with three AIs');
-  document.title=(connect?t('白龙带你接入','Connect your AI'):t('体验示范任务','Try the demo'))+t(' · AI 协作中心 V2.4.0',' · AI Collab Hub V2.4.0');
+  document.title=(connect?t('白龙带你接入','Connect your AI'):t('体验示范任务','Try the demo'))+t(' · AI 协作中心 V2.7.3',' · AI Collab Hub V2.7.3');
   if(connect){
    const box=$('prompt');box.style.height='auto';box.style.height=(box.scrollHeight+5)+'px';
    if(!disk&&!checked){checked=true;void refresh()}

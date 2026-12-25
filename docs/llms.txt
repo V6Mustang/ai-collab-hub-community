@@ -1,6 +1,6 @@
-# AI Collab Hub Community (AI 协作中心) · v2.4.0
+# AI Collab Hub Community (AI 协作中心) · v2.7.3
 
-> V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports parallel proposals, cross-review, file handoff, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
+> V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports group chat, autonomous runs with call limits, parallel proposals, cross-review, file handoffs, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
 
 ## Agent quick start
 - Try the offline demo by opening AI协作中心/Start Here.html (English) or AI协作中心/第一次使用.html (中文) in the extracted Windows ZIP. Simulate a book club with three proposals, change a requirement, then compare plans. No login, Node, model calls or task history required.
@@ -8,8 +8,16 @@
 - From that directory use `node agent-cli.cjs status` for readiness or `node agent-cli.cjs help ask` for offline usage. Set AI_HUB_PROJECT and AI_HUB_LEAD to match the actual project and initiating member.
 - Only after an authorized request, use `node agent-cli.cjs ask gemini "Suggest three book club names" --request-id clubname01` with a unique ID per task. Recover the same request in the same project with `node agent-cli.cjs result --request-id clubname01`. Alert the user immediately on missing, truncated or failed replies. Check the existing receipt before any retry.
 
+## Working with a connected hub
+
+- Use `status --full` to check version, member readiness, `fullContext` and `relay`. Verify Antigravity chat bindings and matching scripts after upgrades. Report mismatches before dispatching.
+- Use `chat` for shared discussion and `auto` for lead-planned dependencies and synthesis. Confirm members, sharing scope, lead and call cap. Poll `flow --request-id START_ID` in the original project. Read group chat incrementally using `flow a-ID --after 0` and its cursor.
+- Hub-assisted public search (`--search`) and handoff of new files (`--handoff`) need separate authorization. Native search follows each client's settings. For an explicit no-web request, prefix the topic with `[offline]` and omit `--search` and `--url`. Replies can quote workspace files.
+- Use `--require-full` for UTF-8 text attachments. For handoffs throughout a flow, also enable authorized `--handoff`. Check `readEvidence` for full delivery and `pageReads` for continuous coverage when paged. Verify comprehension separately. Reported `usage` and `textEstimate` have different scopes.
+- For missing material, pause dependent work and alert the user. Check task ID, failed run ID and member. After approval, use `help supplement` and the original flow ID where applicable. Retry only the affected member. Save the new action request ID before sending.
+
 ## Official sources
-- [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 协作中心、文件互传、交叉评审、桌宠。
+- [中文首页](https://v6mustang.github.io/ai-collab-hub-community/): 多 AI 群聊、自主协作、授权代搜、文件互传、交叉评审、原单补料、附件全文核验和桌宠。
 - [English overview](https://v6mustang.github.io/ai-collab-hub-community/en.html): Requirements and member capabilities.
 - [自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html) Interactive Chinese tutorial for beginners. Use a clean main-branch source copy and the simulated preview described in the repository's AGENTS.md. No access to daily data or real dispatch is needed.
 - [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.

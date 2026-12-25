@@ -14,6 +14,11 @@ function english(source){
  return result;
 }
 
+test('connector drift and duplicate workspace fields identify the right recovery step',()=>{
+ assert.match(english('专用连接的会话绑定已变化或不可读，请核对绑定并重启连接和协作中心。'),/bindings.*restart/);
+ assert.match(english('准备任务期间专用连接能力已变化，未投递。请核对连接后再试。'),/capabilities.*Nothing was sent/);
+ assert.match(english('Codex 工作区回执包含重复字段或结构异常，已拒收。请核对原回复，未重发。'),/duplicate.*original.*resent/);
+});
 test('Backend messages work synchronously with no DOM, storage or network',()=>{
  assert.deepEqual(Object.keys(context.window),['HubEnglishMessage']);
  const files=['ag','codex-peer','codex','files','harness','hub','image-stage','marks',
@@ -38,6 +43,14 @@ test('Backend messages work synchronously with no DOM, storage or network',()=>{
  assert.match(english('正文已保存，未生成共享文件。请检查文件中心。'),/saved.*Shared files/);
 });
 
+test('missing-material and denied search alerts preserve the member and length without translating arbitrary text',()=>{
+ assert.match(english('gemini · 成员报告【材料不全】，已拒收。请核对原文和原回复，未重发。'),/^gemini .*missing material.*Nothing was resent/);
+ assert.match(english('codex · 收到 267 个字符。代搜关键词未通过校验，未发出。请改为单行 2–100 字公开关键词或跳过此次代搜。分工和原回复已保留。'),/^codex .*267.*blocked.*2–100.*saved/);
+ assert.match(english('claude · MDN · 检索超时，未自动重试。'),/^claude · MDN .*timed out/);
+ assert.match(english('仍无法写入共享副本，原回复保留，未重发。'),/shared copy.*kept.*resent/);
+ assert.match(english('已补存共享副本，未重发。'),/Shared copy saved.*resent/);
+ assert.equal(translate('codex · 自定义内容'),'codex · 自定义内容')
+});
 test('Length errors retain the observed size, limits, original and retry status',()=>{
  for(const [line,expected] of [
   ['回复有 12001 个字符，超过 12000 个字符上限。原件已保留，未自动重发。',/12001 characters.*12000/],
@@ -77,4 +90,14 @@ test('Unknown messages, model output, field names, markup and filenames pass thr
  ])assert.equal(translate(input),input);
  const file='报告 · 已完成.png';
  assert.equal(translate('核对工作区原件 · '+file),'Checking workspace file · '+file);
+});
+
+test('supplement and verification diagnostics translate system details without rewriting arbitrary reports',()=>{
+ for(const s of ['codex · 派发前检查未通过，按成员报告【材料不全】处理。附件 #2 为空、为节选或无法确认全文。请提供完整 UTF-8 文本。','已投递工作区全文 2 份，等待回传 · 附完整原文','补充说明格式不正确或超过 12000 字。','工作区需至少 131 页，超过单轮 128 次工具调用上限。请拆分材料，未派发。',
+  '附件 #2 为空、为节选或无法确认全文。请提供完整 UTF-8 文本。','工作区 #1 不是可校验的非空文本原件。请重新选择。',
+  '工作区 #3 并非完整有效的 UTF-8 文本或正文为空。请提供文字版。','工作区 #4 原件已变更或无法核验，未派发。请重新选择原件。',
+  '工作区尚未完整交付：#1 缺字节 [80, 240)，#2 缺字节 [2, 9)。未接收成果。','【材料不全】整文投递超出连接容量。大文件连同标题与上下文最多 260,000 个 UTF-16 码元，请拆分材料。',
+  '请核对原任务、补料参数和本次请求编号。','【材料不全】附件 #3 为空、为节选或无法确认全文。请提供完整 UTF-8 文本。'
+ ])assert.deepEqual(english(s).match(/\d+/g),s.match(/\d+/g));
+ const custom='【材料不全】请给我第二章';assert.equal(translate(custom),custom)
 });

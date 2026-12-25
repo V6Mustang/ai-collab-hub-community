@@ -1,4 +1,4 @@
-# AI Collab Hub Community · Agent entry point · V2.4.0
+# AI Collab Hub Community · Agent entry point · V2.7.3
 
 [简体中文](./AGENTS.md)
 
@@ -18,15 +18,24 @@ In the installation directory, append the arguments below to `node agent-cli.cjs
 
 Only after an authorized task for Gemini, use a command such as `ask gemini "Suggest three book club names" --request-id clubname01`. Save a unique ID for every new request. The default waits for a reply. Add `--no-wait` for a receipt. On disconnection use `result --request-id clubname01` in the original project. Original images, workspace files, forwarding, review rounds and retries need matching authorization. See the [reference](AI协作中心/REFERENCE.en.md) or [optional read-only by default MCP server](AI协作中心/MCP.en.md).
 
+## Choose how to work and verify delivery
+
+- Check `status --full` first. Dedicated Claude and Gemini connections must match the installation path, chat bindings and scripts. Look for `fullContext` for long text and `relay` for workspace access. Online status alone cannot guarantee a successful call.
+- Choose `chat` for a shared discussion or `auto` for a lead to plan, coordinate dependencies and summarize. Confirm the participants, scope of sharing, lead and call limit. Check `help chat` or `help auto`. Recover the original run with `flow --request-id START_ID`. Read group messages incrementally with `flow a-ID --after 0` and the returned cursor.
+- Enable `--search` for hub-assisted public queries and `--handoff` for recipient selection and new file sharing only as authorized. Native search follows client settings. For an explicit offline request, prefix the topic with `[offline]` and omit `--search` and `--url`. Send workspace originals only to authorized recipients. Replies may quote their contents.
+- To verify a complete UTF-8 document, use `ask` with `--file` or `--relay-id` and `--require-full`. Verifying handoffs across a run needs `--handoff --require-full`. Check `readEvidence`. For paged inputs, compare each `pageReads` entry’s `through` and `size`. Check key conclusions against the original separately. Only `usage` contains reported counts. Treat `textEstimate` as an approximation.
+
 ## Alert the user immediately if a reply is incomplete
 
 On rejection, excessive length, partial replies, missing sources or attachments, wrong round, timeout or disconnection, pause work depending on that answer. Notify the user in the current chat with an interactive question or dialog, or a prominent text alert if unavailable. Identify the affected member and task, received and missing content, known causes, original file status and potential extra charges. Never silently skip the issue or present a failure or excerpt as complete.
 
 Check the receipt, identity, length and recoverable materials read-only. Flag unresolved causes. Offer verified partial results, waiting or recovery. Explain the impact and get appropriate authorization before resending, incurring additional charges, changing permissions, overwriting records or restarting a connector. Honor prior explicit approval without asking again. Continue independent work and report the outcome.
 
+For a reply beginning with `[MATERIALS_INCOMPLETE]` or `【材料不全】`, inspect `result t-ID --full` or `flow a-ID --full` in the original project. Confirm the failed member, task and run IDs. Once the missing input and extra call are authorized, follow `help supplement`. Include `--flow a-ID` for a step in a flow. Reuse the same request ID for the identical operation. Only the affected member retries, completed steps stay intact and pending work can proceed.
+
 ## Make a local experiment
 
-For the [customization tutorial](docs/make.html), use a clean main-branch source copy in the intended empty directory. The ZIP includes the book club demo. The separate development preview comes with the source. Ask for clarification on conflicts, missing requirements or unclear goals. Keep the user's everyday installation, data, bindings and settings out of the copy.
+For the [customization tutorial](docs/make-en.html), use a clean main-branch source copy in the intended empty directory. The ZIP includes the book club demo. The separate development preview comes with the source. Ask for clarification on conflicts, missing requirements or unclear goals. Keep the user's everyday installation, data, bindings and settings out of the copy.
 
 1. Make only the requested change in that copy. To change the white dragon's click line, handle `clicked` and `id==='codex'` inside `say` in `AI协作中心/pets.js`. Preserve work notifications and all other characters. `docs/site.js` controls the website demo only.
 2. At the repository root run `node tools/preview.cjs` with Node.js 24+. Keep the terminal open and use the random loopback URL it prints. Use fictional content only. Online status and responses are simulated. Data stays in a temporary directory. Leave the normal dashboard, real members and connectors untouched.

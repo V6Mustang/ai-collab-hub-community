@@ -23,6 +23,7 @@ async function fixture(t,n=2,{images=false,long=false}={}){
     const record=JSON.parse(fs.readFileSync(disk(spec.review.rootId),'utf8'));
     assert.equal(record.intent.stage,spec.review.stage);
     if(failures.before)throw Error('private');
+    if(failures.material)throw Object.assign(Error('材料超过上限，未投递。请拆分任务。'),{public:true});
     const task=q.create({...spec,inputs:spec.contexts});created.push({...spec,id:task.id,record});
     if(failures.after)throw Error('private');
     return task;
@@ -183,7 +184,9 @@ test('validation, bounded UTF-16 contexts, snapshot isolation, unavailable sourc
  const s=f.start({imageMode:'original',note:'x'.repeat(600)});
  assert.throws(()=>f.start({id:s.currentId}),e=>e.public);
  for(const c of f.calls){
-  assert(c.context.length<=3200&&c.context.isWellFormed());assert(c.instruction.length<=1200);
+  assert(c.context.length>14000&&c.context.isWellFormed());assert(c.instruction.length<=1200);
+  assert(c.instruction.includes('x'.repeat(600)));assert.equal(c.context.includes('角'.repeat(1200)),c.agent==='codex');
+  assert.equal(c.context.split('🌱'.repeat(3500)).length-1,2);assert.doesNotMatch(c.context,/节选/);
   for(const a of f.team)assert.equal(c.context.includes('原文-'+a),c.agent!==a);
  }
  s.steps.length=0;f.r.list()[0].agents.length=0;
@@ -195,4 +198,10 @@ test('tampered session is never resumed or accepted as a new review',async t=>{
  const f=await fixture(t);f.start();fs.writeFileSync(f.disk,'{');f.restart();f.tick();
  assert.equal(f.r.unreadable,1);assert.equal(f.get(),null);assert.equal(f.calls.length,2);
  assert.throws(()=>f.start(),e=>e.public);
+});
+
+test('an explicit preflight refusal remains actionable after restart without replaying a review',async t=>{
+ const f=await fixture(t);f.failures.material=true;f.start();
+ assert.equal(f.get().status,'error');assert.match(f.get().error,/材料超过上限/);assert.equal(f.calls.length,0);
+ f.restart();f.tick();assert.match(f.get().error,/拆分任务/);assert.equal(f.calls.length,0);
 });

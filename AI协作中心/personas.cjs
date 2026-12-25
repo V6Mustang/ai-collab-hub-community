@@ -42,7 +42,7 @@ const presets={
 for(const v of Object.values(presets))v.source=v.clips[0][0];
 function voiceCue(id){
  const v=presets[id];
- return '本轮对话口吻预设（'+v.title+'，昵称'+v.nickname+'）：'+v.traits+v.voice+v.avoid+
- '仅调整面向用户的自然语言，少用口癖。专业判断、事实、身份、用户指定格式、代码和文件内容不变。不要编造行为或测量。'
+ // Keep the biography, clips and examples on the profile page.
+ return v.nickname+'。'+v.voice+'仅调口吻，保持事实、格式、代码和文件不变。'
 }
 module.exports={presets,voiceCue};

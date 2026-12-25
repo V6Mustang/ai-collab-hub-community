@@ -115,24 +115,10 @@ function summary(s) {
     memoryCount:s.memoryVersions.length,memoryLength:current(s).length,
     decisionCount:s.decisions.length,versionCount:s.versions.length};
 }
-function excerpt(s,max) {
-  if(s.length<=max)return s;
-  const mark='…（节选）';
-  return s.slice(0,max-mark.length).replace(/[\ud800-\udbff]$/,'')+mark;
-}
 function context(s) {
   const memory=current(s);
-  const decisions=[];
-  let size=0;
-  for(const d of s.decisions) {
-    decisions.push('• '+d.text);size+=d.text.length+3;
-    if(size>900)break;
-  }
-  const notes=decisions.join('\n');
-  const m=memory?'【已确认项目记忆】\n':'', d=notes?'【用户决策，最新在前】\n':'';
-  const left=900-m.length-d.length-(m&&d?1:0);
-  const part=excerpt(memory,Math.max(350,left-notes.length));
-  return [m+part,d+excerpt(notes,left-part.length)].filter(Boolean).join('\n');
+  return [memory&&'【已确认项目记忆】\n'+memory,
+    s.decisions.length?'【用户决策，最新在前】\n'+s.decisions.map(d=>'• '+d.text).join('\n'):''].filter(Boolean).join('\n');
 }
 
 // Bound memory even for adversarial inputs with tens of thousands of short lines.

@@ -104,10 +104,10 @@ function modelDialog(){
  showDialog(tStudio('项目成员与模型'),fields(tStudio`<p class="expl">勾选本项目可用的成员。每次新建任务会优先选择已连接的成员。</p>
  <div class="memberRows">${ids.map(a=>{
   const access=state.agents[a],last=state.allTasks.find(t=>t.jobs.some(j=>j.agent===a&&j.status==='done'));
-  return `<label>${person(a)}<div class="grow"><b>${names[a]}</b><small>${esc(a==='codex'?(state.models.model||tStudio('客户端默认模型')):(access.model||tStudio('等待专用连接')))} · ${access.online?tStudio('已连接'):esc(access.reason)}</small>${last?tStudio`<a href="#${last.id}" data-do="source" data-id="${last.id}">查看最近回执</a>`:''}</div><input type="checkbox" data-member="${a}" ${meta.members.includes(a)?'checked':''}></label>`
+  return `<label>${person(a)}<div class="grow"><b>${names[a]}</b><small>${esc(a==='codex'?(state.models.model||tStudio('客户端默认模型')):(access.model||tStudio('等待专用连接')))} · ${access.online?tStudio('已连接'):esc(access.reason)}</small>${access.online&&access.fullContext?'<small>'+tStudio('支持完整原文')+(a==='codex'?' · '+tStudio('按需计算、查找、分页'):'')+'</small>':''}${last?tStudio`<a href="#${last.id}" data-do="source" data-id="${last.id}">查看最近回执</a>`:''}</div><input type="checkbox" data-member="${a}" ${meta.members.includes(a)?'checked':''}></label>`
  }).join('')}</div>
  ${inputField(tStudio('Codex 请求模型 ID'),'modelId',state.models.model,85,tStudio('留空使用已登录客户端的默认模型'))}
- ${selectField(tStudio('Codex 推理强度'),'effort',[['low',tStudio('低')],['medium',tStudio('中')],['high',tStudio('高')],['xhigh',tStudio('最高')]],state.models.effort)}
+ ${selectField(tStudio('Codex 推理强度'),'effort',[['',globalThis.HubLocale?.en?'Client default':'跟随客户端'],['low',tStudio('低')],['medium',tStudio('中')],['high',tStudio('高')],['xhigh',tStudio('最高')]],state.models.effort)}
  <p class="expl">填写当前账号支持的模型 ID。Claude 和 Gemini 使用专用连接已绑定的型号。任务卡标明实际回执或模型自报，固定聊天保留各自上下文。</p>`,'saveModels',tStudio('保存设置')))
 }
 const linkNote=(cmd,id,text)=>btn(cmd,text,'',id,'quiet');
@@ -118,7 +118,7 @@ function projectPage(k){
   return title(tStudio('项目记忆'),tStudio('已保存的背景和已确认的决策将用于本项目的新任务。'),btn('manageSpace',tStudio('项目设置'),'folder'))+
    tStudio`<section class="surface padBox"><div class="row wrap"><h2>背景与约束</h2><div class="grow"></div>${btn('history',tStudio('历史版本'),'clock')}${btn('editMemory',tStudio('编辑记忆'),'doc','','primary')}</div>
    <div class="longCopy">${esc(r.memory||tStudio('暂无项目背景。可记录目标、已知限制和不希望改变的内容。'))}</div>
-   <div class="callout row wrap"><span>每次最多附带 900 字项目上下文</span><div class="grow"></div>${btn('seeMemory',tStudio('查看实际节选'),'expand','','quiet')}</div></section>
+   <div class="callout row wrap"><span>普通任务和评审附带完整记忆与决策</span><div class="grow"></div>${btn('seeMemory',tStudio('查看发送内容'),'expand','','quiet')}</div></section>
    <div class="composeTitle row"><h2>已确认的决策</h2><span class="count">${r.decisions.length}</span><div class="grow"></div>${btn('newDecision',tStudio('添加决策'),'plus')}</div>
    <section class="surface">${r.decisions.map(d=>`<div class="frow decision">${icon('check')}<div class="grow"><div>${esc(d.text)}</div><small>${clock(d.createdAt)}</small></div>${tiny('forget',tStudio('移除决策'),'remove',d.id)}</div>`).join('')||empty(tStudio('还没有决策'),tStudio('评审结束后，把你选定的处理方式记在这里。'),'check')}</section>`
  }

@@ -15,19 +15,24 @@ function language(t,lang='en'){
 test('English help, schema and argument errors are offline and keep CLI contracts',async t=>{
  language(t);
  const offline={request:()=>assert.fail('Unexpected request')};
- for(const key of ['main','ask','send','review','result','list','files','retry','status','schema']){
+ for(const key of ['main','chat','auto','flow','recover','ask','send','review','result','list','files','retry','status','schema']){
   const {help}=await run(['help',key],offline);
   assert.ok(help.length>12);
   assert.doesNotMatch(help,cjk);
  }
  assert.throws(()=>parse(['result','bad']),e=>e.code==='INVALID_ARGUMENT'&&e.next==='help result'&&/task ID/.test(e.message));
  const schemas=await run(['schema','all'],offline);
- assert.equal(schemas.length,7);
+ assert.match((await run(['help','auto'],offline)).help,/--search.*--handoff/);
+ assert.match(schemas.find(x=>x.name==='hub_auto').description,/search.*handoff/);
+ assert.equal(schemas.length,14);
+ assert.equal(schemas.find(t=>t.name==='hub_supplement').annotations.readOnlyHint,false);
+ assert.equal(schemas.find(t=>t.name==='hub_resolve_search').annotations.readOnlyHint,false);
  assert.deepEqual(await run(['schema','ask'],offline),schemas.find(x=>x.name==='hub_ask'));
  for(const tool of schemas)assert.doesNotMatch(tool.description,cjk);
  const {tools}=require('./schema.cjs');
  for(let i=0;i<tools.length;i++)assert.deepEqual({...schemas[i],description:tools[i].description},tools[i]);
  process.env.AI_HUB_LANG='zh';
+ assert.match((await run(['help','auto'],offline)).help,/--search.*--handoff/);
  assert.match((await run(['help','review'],offline)).help,/汇总/);
  assert.deepEqual(await run(['schema','all'],offline),tools);
 });

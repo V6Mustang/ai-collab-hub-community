@@ -3,6 +3,66 @@
 // this over chat text, prompts, filenames, task titles, comments or the DOM.
 (() => {
  const messages=new Map([
+  ["专用连接的会话绑定已变化或不可读，请核对绑定并重启连接和协作中心。","The connector’s chat bindings changed or could not be read. Check them, then restart the connector and the hub."],
+  ["准备任务期间专用连接能力已变化，未投递。请核对连接后再试。","The connector’s capabilities changed during setup. Nothing was sent. Check the connection before trying again."],
+  ["Codex 工作区回执包含重复字段或结构异常，已拒收。请核对原回复，未重发。","The Codex workspace reply had duplicate fields or an invalid structure. The hub rejected it. Check the original reply. Nothing was resent."],
+  ["请通过补料入口指定原任务。","Use Add material and retry on the original task."],
+  ["请从补料入口指定任务。","Use Add material and retry to choose a task."],
+  ["请核对原任务、补料参数和本次请求编号。","Check the original task, supplemental materials and request ID."],
+  ["请确认原单和所属流程。交叉评审、生图和异常流程暂不支持原单补料。","Check the task and parent run. Cross-reviews, image generation and damaged runs cannot accept supplements."],
+  ["补料历史异常，不能降级或复用原轮次。","Invalid supplement history. Keep the verification level and use a new attempt."],
+  ["请只移除该成员已收到的材料，新增材料须使用不同的编号。","Remove only files already attached for this member. Use different IDs for new files."],
+  ["请补充说明或新材料，不能仅移除原材料。","Add a note or a new file when excluding original attachments."],
+  ["原上下文与补充说明合计超过 260,000 个 UTF-16 码元。","The original context and notes exceed 260,000 UTF-16 units in total."],
+  ["仅支持在明确报告材料不全的原任务上补料。","Use the original task that reported missing material."],
+  ["请检查原图授权和全文校验模式，不能降级。","Check original image consent and keep the required full text verification level."],
+  ["任务记录过长，未重发。","The task record is too long. Nothing was resent."],
+  ["无法核验补充材料，未投递。","Supplemental material could not be verified. Nothing was sent."],
+  ["补充说明格式不正确或超过 12000 字。","The note is invalid or exceeds 12000 characters."],
+  ["看图连接未就绪或未明确授权原图。","Check image support and consent to send originals."],
+  ["新增图片请明确授权发送原图。","Approve sending the original images you just added."],
+  ["仅新增图片时可授权原图。","Authorize original images only when adding new images."],
+  ["普通补料仅支持文本和图片，其他格式请用工作区原件。","Add text or images as shared files. Use workspace originals for other formats."],
+  ["成员工作区连接尚未就绪，未派发。","The member’s workspace connection is unavailable. Nothing was sent."],
+  ["原件未通过投递前检查。","An original failed validation before delivery."],
+  ["请确认全文校验模式。","Choose a valid full text verification mode."],
+  ["请明确选择是否要求全文核验。","Specify whether to verify full text."],
+  ["全文校验参数无效。","Invalid full text verification setting."],
+  ["全文校验需要已选的文本附件。图片、生图及评审不适用。","Select text attachments for verification. Images, image generation and reviews are unsupported."],
+  ["全文校验需要文本附件，不能用于评审或生图。","Select text attachments. Reviews and image generation cannot use full text verification."],
+  ["全文校验最多接收 6 份不重复的材料。","Select up to 6 different files for verification."],
+  ["全文校验仅支持 UTF-8 文本。请提供文字版，未派发。","Verification requires UTF-8 text. Provide a text version. Nothing was sent."],
+  ["全文材料合计超过 260,000 个 UTF-16 码元。请拆分后提交。","Full text exceeds 260,000 UTF-16 units in total. Split the files before sending."],
+  ["全文材料为空白，未派发。","The text attachment is blank. Nothing was sent."],
+  ["全文校验至少需要一份可核验的文本附件。","Select at least one supported text attachment for verification."],
+  ["全文校验、原图与工作区补料不支持恢复文字回执。","Text-only recovery is unavailable for verification, original images and workspace supplements."],
+  ["缺少完整的全文阅读凭据，未记为完成。","Full text delivery evidence is incomplete. The task was not marked complete."],
+  ["完整正文加文件标题超过 260,000 个 UTF-16 码元。请拆分材料。","The text and file headings exceed 260,000 UTF-16 units. Split the material."],
+  ["整文投递超出连接容量。大文件连同标题与上下文最多 260,000 个 UTF-16 码元，请拆分材料。","The connector supports up to 260,000 UTF-16 units including headings and context for large files. Split the material."],
+  ["成员不支持全文校验。","This member cannot verify full text delivery."],
+  ["全文校验请选 1 至 6 份 UTF-8 文本。","Select 1 to 6 UTF-8 text files for verification."],
+  ["全文校验需要至少一份非空文本附件或工作区原件。","Select at least one nonempty text attachment or workspace original."],
+  ["上下文无效或超过 260,000 个 UTF-16 码元。","The context is invalid or exceeds 260,000 UTF-16 units."],
+  ["附件合计超过 260,000 个 UTF-16 码元。请拆分材料。","Attachments exceed 260,000 UTF-16 units in total. Split the material."],
+  ["工作区原件超过整文投递预算，未派发。请拆分材料。","Workspace originals exceed the delivery limit. Split the files. Nothing was sent."],
+  ["专用连接未就绪或不支持 full-v1 整文校验，未派发。请检查连接后重试。","The connector is unavailable or lacks full-v1 support. Check the connection. Nothing was sent."],
+  ["原生生图无法校验全文。请先单独提交文字阅读任务。","Native image generation cannot verify full text. Send a separate reading task first."],
+  ["无法完整封装材料，未派发。请拆分后重试。","Unable to package the complete material. Split the files. Nothing was sent."],
+  ["整文材料、轮次绑定或投递回执无法核验。未接收成果，请核对原件。","Could not verify full text, attempt binding or delivery receipt. Check the originals. Results were rejected."],
+  ["工作区原件准备失败，无法核验完整内容。请重新选择，未派发。","Could not prepare workspace originals for verification. Select them again. Nothing was sent."],
+  ['Codex 本轮输入过长或已触发上下文压缩，请拆分材料后再试。未自动重发。','Codex reached its input limit or started summarizing context. Split the material. Nothing was resent.'],
+  ['Codex 客户端不支持本轮工具，请更新本地 CLI 后再试。未自动重发。','The Codex client does not support these tools. Update the CLI. Nothing was resent.'],
+  ['Codex 本轮工作区原文读取失败，请检查文件和权限。未自动重发。','Codex could not read the original. Check the file and permissions. Nothing was resent.'],
+  ['原文材料、绑定或回执未通过校验，已拒收。请核对专用连接和原件，未重发。','Could not verify the full input, binding or receipt. Check the connector and original. Nothing was resent.'],
+  ['当前专用连接不支持长材料，未投递。请升级连接并重启 Antigravity。','Your connector cannot deliver long inputs. Update the connector and restart Antigravity. Nothing was sent.'],
+  ['材料合计超过 96,000 个 UTF-16 单位，未投递。请拆分或用工作区原件。','Attachments exceed 96,000 UTF-16 units. Split the text or use workspace originals. Nothing was sent.'],
+  ['普通材料超过 96,000 个 UTF-16 单位，未投递。请拆分材料或用工作区原件。','Regular attachments exceed 96,000 UTF-16 units. Split the text or use workspace originals. Nothing was sent.'],
+  ['本轮协作记录超过 240,000 个 UTF-16 单位，未投递。请拆分任务。','Discussion history exceeds 240,000 UTF-16 units. Split the task. Nothing was sent.'],
+  ['本轮上下文超过 260,000 个 UTF-16 单位，未投递。请检查项目记忆、决策和标注，或拆分任务。','The input exceeds 260,000 UTF-16 units. Review memory, decisions and annotations or split the task. Nothing was sent.'],
+  ['图片标注过长，请减少本轮图片后再派发。','Annotations are too long. Select fewer images before sending.'],
+  ['回复包含重复字段，已拒收。请核对原回复，未重发。','The reply contains duplicate fields and was rejected. Check the original. Nothing was resent.'],
+  ['回复写入期间文件被替换或已写内容发生变化，已拒收。请核对原件，未重发。','The reply file or its earlier contents changed during writing. Check the original. Nothing was resent.'],
+  ['材料无效或超过 96,000 个 UTF-16 单位，未投递。请拆分或用工作区原件。','The material is invalid or exceeds 96,000 UTF-16 units. Split the text or use workspace originals. Nothing was sent.'],
   // Antigravity connection, receipts and delivery
   ['议题或分工无效，未投递。','Invalid topic or assignment. Nothing was sent.'],
   ['参考或全局规则过长，未投递。','References or global rules are too long. Nothing was sent.'],
@@ -42,6 +102,19 @@
   ['回复格式校验失败，已拒收。','The reply format was invalid and the reply was rejected.'],
   ['回复文件无法读取或 JSON 格式无效，已拒收。请检查原件，未自动重发。','The reply file was unreadable or contained invalid JSON. The reply was rejected. Check the original file. No automatic retry was sent.'],
   ['回复格式、轮次或材料校验失败，已拒收。','The reply failed format, round or attachment checks and was rejected.'],
+  ['成员报告【材料不全】，已拒收。请核对原文和原回复，未重发。','The member reported missing material. The reply was rejected. Check the original input and reply. Nothing was resent.'],
+  ['代搜关键词未通过校验，未发出。请改为单行 2–100 字公开关键词或跳过此次代搜。分工和原回复已保留。','The query was blocked before sending. Use 2–100 characters of public terms on one line or skip this search. Assignments and replies are saved.'],
+  ['请使用 2–100 字的单行公开关键词，不要包含个人信息、凭据、路径、文件名、网址或指令。','Use 2–100 characters of public search terms on one line. Omit personal data, credentials, paths, filenames, URLs and commands.'],
+  ['检索已取消。','Search cancelled.'],
+  ['检索超时，未自动重试。','Search timed out. No automatic retry.'],
+  ['未找到可核验的 HTTPS 搜索摘要。请检查关键词或改用指定网页。','No verifiable HTTPS results. Check the query or specify a public page.'],
+  ['检索响应格式不符，未当作搜索结果使用。','Invalid response. No search results accepted.'],
+  ['检索服务地址未通过公网校验，已拒绝连接。','The search host failed public address validation. Connection refused.'],
+  ['检索服务拒绝了请求，请检查访问条件或密钥。','The service rejected the search. Check access and credentials.'],
+  ['检索服务已限流，请稍后再试。未自动重试。','Search rate limited. Try later. No automatic retry.'],
+  ['请核对 AI_HUB_TAVILY_KEY 的格式。','Check the format of AI_HUB_TAVILY_KEY.'],
+  ['无法安全连接检索服务，请检查网络或证书。','Could not connect securely. Check the network and certificate.'],
+  ['关键词搜索失败。','Search failed.'],
   ['未收到有效正文。','No valid response text was received.'],
   ['未确认参考图已查看，请核实本轮生图。','Reference image viewing was not confirmed. Check the generated image.'],
   ['未报告原生生图调用，请核对固定会话。','No native image tool call was reported. Check the linked chat.'],
@@ -216,6 +289,12 @@
   ['已完成','Completed'],
   ['文件中心回执异常。','Invalid shared file receipt.'],
   ['正文已保存，未生成共享文件。','The reply was saved, but no shared file was created.'],
+  ['已补存共享副本，未重发。','Shared copy saved. Nothing was resent.'],
+  ['仅限已结束的普通文字任务。','Only finished standard text tasks are eligible.'],
+  ['请核对原任务及成员。','Check the original task and member.'],
+  ['请核对已完成的原单和运行编号。','Check the completed task and original run ID.'],
+  ['该回复不满足补存条件。','This reply is not eligible for a shared copy.'],
+  ['仍无法写入共享副本，原回复保留，未重发。','The shared copy could not be saved. The original reply was kept. Nothing was resent.'],
   ['请检查文件中心。','Check Shared files.'],
   ['未完成','Incomplete'],
   ['未验证原图，未改用其他方式。','The original image was not verified. No alternative method was used.'],
@@ -380,7 +459,7 @@
  const delivery=new Set(['准备独立投递','等待专用连接投递','已投递，等待独立回复']);
  const count=(n,unit)=>n+' '+unit+(n==='1'?'':'s');
  function dispatch(s){
-  const match=/^(准备独立投递|等待专用连接投递|已投递，等待独立回复|已投递工作区原件 \d+ 份，等待回传|已请求查看 \d+ 张图片)( · 材料含节选)?( · 长文件名已缩写)?$/.exec(s);
+  const match=/^(准备独立投递|等待专用连接投递|已投递，等待独立回复|已投递工作区(?:原件|全文) \d+ 份，等待回传|已请求查看 \d+ 张图片)( · 附完整原文| · 材料含节选)?( · 长文件名已缩写)?$/.exec(s);
   if(!match)return;
   const [,status,excerpt,shortened]=match;
   let text;
@@ -388,15 +467,42 @@
   else{
    const n=status.match(/\d+/)[0];
    text=status.startsWith('已请求查看')?'Requested viewing of '+count(n,'image'):
-    'Sent '+count(n,'workspace file')+'. Waiting for results';
+    (status.startsWith('已投递工作区全文')?'Sent the full text of ':'Sent ')+count(n,'workspace file')+'. Waiting for results';
   }
-  return text+(excerpt?' · Includes excerpts':'')+(shortened?' · Long filenames shortened':'');
+  return text+(excerpt===' · 附完整原文'?' · Full input attached':excerpt?' · Includes excerpts':'')+(shortened?' · Long filenames shortened':'');
+ }
+
+
+ function checkedText(value){
+  const marker='【材料不全】',s=value.startsWith(marker)?value.slice(marker.length):value;
+  if(s!==value&&messages.has(s))return messages.get(s);
+  let m;
+  if((m=/^工作区 #(\d+) 原件已变更或无法核验，未派发。请重新选择原件。$/.exec(s)))
+   return 'Workspace file #'+m[1]+' changed or cannot be verified. Select the original again. Nothing was sent.';
+  if((m=/^工作区 #(\d+) 并非完整有效的 UTF-8 文本或正文为空。请提供文字版。$/.exec(s)))
+   return 'Workspace file #'+m[1]+' is empty or contains invalid UTF-8. Provide a text version.';
+  if((m=/^工作区 #(\d+) 不是可校验的非空文本原件。请重新选择。$/.exec(s)))
+   return 'Workspace file #'+m[1]+' cannot be verified. Select a nonempty text original.';
+  if((m=/^工作区需至少 (\d+) 页，超过单轮 (\d+) 次工具调用上限。请拆分材料，未派发。$/.exec(s)))
+   return 'Workspace files need at least '+m[1]+' pages, exceeding the '+m[2]+' tool calls per turn. Split the files. Nothing was sent.';
+  if((m=/^附件 #(\d+) 为空、为节选或无法确认全文。请提供完整 UTF-8 文本。$/.exec(s)))
+   return 'File #'+m[1]+' is empty, excerpted or unverifiable. Provide the complete UTF-8 text.';
+  if(/^工作区尚未完整交付：#\d+ 缺字节 \[\d+, \d+\)(，#\d+ 缺字节 \[\d+, \d+\))*。未接收成果。$/.test(s))
+   return 'Missing workspace bytes: '+Array.from(s.matchAll(/#(\d+) 缺字节 \[(\d+), (\d+)\)/g),r=>'#'+r[1]+' ['+r[2]+', '+r[3]+')').join(', ')+'. Results were rejected.'
  }
 
  function translate(s){
   if(typeof s!=='string'||!s||s.length>1024||/[\r\n]/.test(s))return s;
   if(messages.has(s))return messages.get(s);
-  const status=dispatch(s);
+  const cause=/^((?:(?:codex|claude|gemini) · )?(?:(?:MDN|Purili|Tavily) · )?)(?:收到 (\d{1,7}) 个字符。)?(.+)$/.exec(s);
+  if(cause&&(cause[1]||cause[2])&&messages.has(cause[3]))
+   return cause[1]+(cause[2]?'Received '+cause[2]+' characters. ':'')+messages.get(cause[3]);
+  const preflight=/^((?:(?:codex|claude|gemini) · )?)派发前检查未通过，按成员报告【材料不全】处理。(.*)$/.exec(s);
+  if(preflight){
+   const reason=messages.get(preflight[2])||checkedText(preflight[2]);
+   if(reason||!preflight[2])return preflight[1]+'Material check failed before dispatch.'+(reason?' '+reason:'')
+  }
+  const status=dispatch(s)||checkedText(s);
   if(status)return status;
   let m;
   if((m=/^回复有 (\d+) 个字符，超过 12000 个字符上限。原件已保留，未自动重发。$/.exec(s)))

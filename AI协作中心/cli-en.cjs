@@ -5,8 +5,14 @@
 const english=()=>process.env.AI_HUB_LANG?.trim().toLowerCase()==='en';
 const ui=(zh,en)=>english()?en:zh;
 const help={
- main:'status | ask MEMBERS "TASK" | send MEMBERS "TASK" --file PATH | review MEMBERS "TASK" --rounds 1 | result TASK_ID | list | files | retry TASK_ID MEMBER | schema [TOOL]. Choose codex, claude or gemini, comma-separated. Use help COMMAND for options.',
- ask:'ask MEMBERS "TASK" [--request-id ID] [--no-wait] [--image PATH] [--file PATH] [--file-id f-ID] [--receive] [--relay-id w-ID] [--persona]. Use --image only with authorization to send the original. Paths are relative to the caller. Use 8–48 ASCII letters, digits, underscores or hyphens starting with a letter or digit. Check uncertain receipts with result --request-id ID.',
+ chat:'chat codex,claude,gemini "topic" [--material "shared text"] --lead codex --budget 7 --request-id NEW_ID [--search] [--handoff] [--require-full] [--no-wait] [--full]. Confirm 2–3 members, shared messages, a cap of 4–12 calls (default 7) and a lead summary. Native search follows client settings. Enable hub-assisted search or file handoffs only when approved. Waits for the summary by default. Read messages with flow a-ID --after 0.',
+ auto:'auto codex,claude,gemini "goal" --lead codex --budget 8 --request-id ID [--search] [--handoff] [--require-full] [--url approved-HTTPS-page] [--no-wait]. Confirm 2–3 members, sharing and a cap of 4–9 calls (default 6). Native search follows client settings. With approval, --search adds hub-assisted public search. With --handoff they choose which new files to share and who receives them. Both default off. No preset URLs or files needed. Optionally add up to three --url sources separately. Follow-ups count toward the cap. Allow 7–8 calls if needed. Check progress with flow.',
+ flow:'flow a-ID or flow --request-id START_ID [--wait] [--full]. Use --after N for up to 5 later messages, --after 0 to start, or --message N for one. With permission, use flow a-ID --say "@claude question" [--reply-to N] --request-id ACTION_ID or --finish --request-id ACTION_ID. A flow ID also accepts --pause, --resume [--note TEXT] or --stop. On a search error, check actionIssue.runId. With permission, use flow a-ID --replace-query r-ID --query "public keywords" --request-id NEW_ID or --skip-search r-ID --request-id NEW_ID. Check failures before dispatching again.',
+ 'restore-copy':'restore-copy t-ID MEMBER r-ID. Save a missing shared copy from a completed plain-text reply. No model call.',
+ recover:'recover t-ID claude|gemini r-ID. Obtain permission first. Recheck a matching original receipt without resending. Resume the flow separately.',
+ supplement:'supplement t-ID MEMBER r-ID [--flow a-ID] [--note TEXT] [--file PATH | --file-id f-ID | --relay-id w-ID] [--remove-file-id f-ID | --remove-relay-id w-ID] [--require-full] --request-id NEW_ID. With permission, rerun just the blocked member. Poll the original flow or result.',
+ main:'chat | auto | flow | supplement | recover | restore-copy | status | ask MEMBERS "TASK" | send MEMBERS "TASK" --file PATH | review MEMBERS "TASK" --rounds 1 | result TASK_ID | list | files | retry TASK_ID MEMBER | schema [TOOL]. Choose codex, claude or gemini, comma-separated. Use help COMMAND for options.',
+ ask:'ask MEMBERS "TASK" [--request-id ID] [--no-wait] [--image PATH] [--file PATH] [--file-id f-ID] [--receive] [--relay-id w-ID] [--require-full] [--persona]. Use --image only with authorization to send the original. Paths are relative to the caller. Use 8–48 ASCII letters, digits, underscores or hyphens starting with a letter or digit. Check uncertain receipts with result --request-id ID.',
  send:'send takes the same options as ask and requires attachments. Repeat --file for previews. Use --image for originals. Check PNG trailing data and ask before --normalize-png. For workspace files use relay put then --relay-id w-ID. --receive accepts returned files for this task.',
  review:'review claude,gemini "TASK" [--rounds 1|2] [--moderator MEMBER] [--request-id ID] [--no-wait]. The first member summarizes by default. Get permission for drafts, cross-review, revisions, summary and forwarding. Total calls = members × (1+2×rounds)+1. Quick review accepts text materials only. See AGENTS.en.md for alternatives.',
  result:'result TASK_ID or result --request-id ID checks once. --wait waits for completion, --progress adds changes, --full includes details. Check paused or failed work before any resend. Reviews return the last stage by default. Use its stage ID for a specific stage.',
@@ -16,6 +22,13 @@ const help={
  schema:'schema [TOOL] reads offline MCP JSON Schema. Without an argument it lists tool names. schema all shows all definitions.'
 };
 const descriptions={
+ hub_auto:'Plan and run a collaboration. Confirm members, sharing and call cap. Native search follows client settings. Enable hub search (public queries for shared snippets) or handoff (share files created in this run with selected teammates) only as authorized for this run. Both default off. Follow-ups count toward the cap.',
+ hub_flow:'Inspect by id or requestId. In a chat use after for up to 5 later messages or message for one exact number. Neither combines with full.',
+ hub_chat:'Confirm 2–3 participants, shared messages, call limit and a lead summary. An optional material field shares up to 12,000 UTF-16 units with everyone from turn one. Native search follows client settings. Enable hub search or sharing new files only with approval. Both default off. Check with hub_flow.',
+ hub_say:'Post an authorized message to this group. Use @member in text and replyTo to quote a message number. Use a new requestId for each action.',
+ hub_supplement:'After approval, supply missing input to one failed member. Include flowId for a run. Add note, fileIds or relayIds. Identify superseded IDs explicitly. requireFull verifies all text attachments. This may use another call.',
+ hub_resolve_search:'With permission, replace a failed hub query using public keywords, or skip it. Use actionIssue.runId and a fresh requestId. Resumes the existing run within its original budget.',
+ hub_finish:'Ask the lead to wrap up within the remaining budget. Confirm authorization and supply a fresh requestId.',
  hub_status:'Check readiness without starting the hub or sending a task.',
  hub_list:'Task summaries for this project.',
  hub_files:'Ordinary file metadata.',
@@ -34,6 +47,12 @@ const notes=new Map([
  ['选项无效或重复。','Invalid or repeated option.'],
  ['缺少选项值。','Missing option value.'],
  ['请求编号格式无效。','Invalid request ID.'],
+ ['请核对流程编号。','Check the run ID.'],
+ ['请核对群聊操作、消息序号或查询选项。','Check the chat action, message number or query options.'],
+ ['群聊消息限 1–12,000 字符。','Use 1–12,000 characters for a group message.'],
+ ['群聊材料限 1–12,000 字符。','Use 1–12,000 characters of shared text.'],
+ ['请核对群聊成员、负责人、话题和调用上限。','Check chat members, lead, topic and call limit.'],
+ ['所选成员的工作区连接尚未就绪，未派发。','A selected member cannot receive workspace files yet. Nothing sent.'],
  ['请选择任务或请求编号。','Supply a task ID or a request ID.'],
  ['请填写成员和 1–1200 字任务。','Provide members and a task of 1–1200 characters.'],
  ['成员无效或重复。','Invalid or duplicate member.'],

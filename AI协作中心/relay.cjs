@@ -37,6 +37,8 @@ function createRelay({dir,id,bases,onChange}){
   const all=items();
   return refs.map(id=>{const row=all.find(f=>f.id===id);ensure(row,'工作区原件已移除或被修改，未发送。');return row})
  }
+ // Internal only: strict preflight reopens and verifies the original bytes.
+ function forCheck(ids){return resolve(ids).map(f=>({...f,path:store(f.lead).path(f.id)}))}
  async function prepare({relayIds,lead,taskId,runId,agent,onStatus,signal}){
   if(relayIds===undefined)return;
   const target=store(lead),inputs=[];
@@ -57,6 +59,23 @@ function createRelay({dir,id,bases,onChange}){
   }
   return {lead,inputs,publish}
  }
+ // Internal only. The autonomous runner derives provenance from a completed
+ // child job. Never accept that provenance from the browser or model.
+ async function publishText({lead,taskId,runId,agent,name,bytes,signal}){
+  ensure(leads.includes(agent)&&taskId&&runId&&Buffer.isBuffer(bytes)&&bytes.length<=12288&&
+   /\.(md|txt|json)$/i.test(name),'自主交件格式无效。');
+  signal?.throwIfAborted();
+  const target=store(lead),sha256=crypto.createHash('sha256').update(bytes).digest('hex');
+  const {id}=target.begin({name,size:bytes.length,owner:agent,taskId,runId,sha256});
+  try{
+   await target.append(id,0,bytes);
+   signal?.throwIfAborted();
+   const file=await target.finish(id,sha256);
+   // Keep a completed local original across pause/restart. The runner must
+   // separately authorize and verify the actual handoff before delivery.
+   onChange();return {...file,lead}
+  }catch(e){try{target.cancel(id)}catch{}throw e}
+ }
  async function action(data,rt){
   const {action,lead,id,name,size,sha256}=data;
   if(action==='persona'){
@@ -76,7 +95,8 @@ function createRelay({dir,id,bases,onChange}){
    onChange();return {...f,lead}
   }
   if(action==='remove'){
-   ensure(!rt.queue.list().some(t=>t.relayIds?.includes(id)&&(['queued','running','paused'].includes(t.status)||['running','paused','error'].includes(rt.reviews.get(t.id)?.status))),'仍有任务使用该原件，暂时不能移除。');
+   ensure(!rt.flows?.usingFile?.(id),'自主协作仍需交接该文件，请先完成或停止流程。');
+   ensure(!rt.queue.list().some(t=>(t.relayIds?.includes(id)||t.jobs?.some(j=>j.effectiveRelayIds?.includes(id)))&&(['queued','running','paused'].includes(t.status)||['running','paused','error'].includes(rt.reviews.get(t.id)?.status))),'仍有任务使用该原件，暂时不能移除。');
    target.remove(id);onChange();return {ok:true}
   }
   ensure(false,'工作区操作无效。')
@@ -105,7 +125,7 @@ function createRelay({dir,id,bases,onChange}){
    await pipeline(fd.createReadStream({start,end,autoClose:false}),res)
   }finally{await fd.close()}
  }
- return {prepare,resolve,action,chunk,download,get persona(){return persona},
+ return {prepare,publishText,resolve,forCheck,action,chunk,download,get persona(){return persona},
   state:()=>({roots,items:items(),max:MAX,chunk:CHUNK,extensions,persona})}
 }
 module.exports={createRelay,leads,CHUNK};

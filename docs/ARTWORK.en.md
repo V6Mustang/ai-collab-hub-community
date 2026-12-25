@@ -1,6 +1,6 @@
 # Character artwork and credits
 
-[简体中文](./ARTWORK.md) · [User guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.4.0/AI协作中心/USER_GUIDE.en.md)
+[简体中文](./ARTWORK.md) · [User guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/v2.7.3/AI协作中心/USER_GUIDE.en.md)
 
 AI Collab Hub Community is a free, independent hobby project by V6Mustang. The [MIT license](./LICENSE.txt) covers the code and accompanying software documentation. Character designs, illustrations, sprite sheets and embedded character images have separate terms. Product names and logos belong to their respective owners and identify compatible products.
 

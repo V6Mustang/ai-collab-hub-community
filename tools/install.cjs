@@ -12,7 +12,7 @@ const versionRE = /^v(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$
 const shaRE = /^[a-f0-9]{64}$/i;
 const maxZip = 64 * 1024 * 1024;
 const folder = 'AI协作中心';
-const usage = 'node tools/install.cjs --check | --install [--version v2.4.0] [--sha256 <hex>]';
+const usage = 'node tools/install.cjs --check | --install [--version v2.7.3] [--sha256 <hex>]';
 class InstallError extends Error {}
 class RateLimited extends InstallError {}
 const manifest='https://v6mustang.github.io/ai-collab-hub-community/release.json';
@@ -81,7 +81,7 @@ async function release(options, request) {
     if (!(err instanceof RateLimited)) throw err;
     const meta=JSON.parse((await read(request,manifest,32768)).toString('utf8'));
     ensure(meta.source==='https://github.com/'+repo && meta.owner==='V6Mustang' &&
-      meta.version==='v2.4.0' && meta.sha256==='e256d1c1c8c2f9bcc755b1db1853fa04604c2693d0fe51c8a3bda9ccb8ee17ee' && meta.bytes===18752616,
+      meta.version==='v2.7.3' && meta.sha256==='53adf1d8f9cf715b514ffda36403e7550a43af91db0f54387787f09eb262acef' && meta.bytes===18916857,
       'GitHub API rate limited and published manifest not recognized. Stop and verify the official release.');
     source='verified-pages-manifest';
     data={tag_name:meta.version,draft:false,prerelease:false,assets:[

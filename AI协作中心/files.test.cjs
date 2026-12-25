@@ -119,8 +119,8 @@ test('UTF-8 summaries redistribute unused space, preserve Unicode and never rend
     const m=add('sample.'+suffix,'<svg onload="alert(1)"/>');
     assert.equal(m.kind,'text');assert.match(m.mime,/^text\/plain/);
   }
-  const a=add('a.txt','\uFEFF甲'+'🥥'.repeat(4000));
-  const b=add('b.md','B'.repeat(8000));
+  const a=add('a.txt','\uFEFF甲'+'🥥'.repeat(MAX_TEXT/2));
+  const b=add('b.md','B'.repeat(MAX_TEXT));
   const c=add('c.json','{}');
   const values=files.describe([a.id,c.id,b.id,a.id]);
   assert.deepEqual(values.map(v=>v.id),[a.id,c.id,b.id]);
@@ -230,3 +230,17 @@ test('total limit includes retained soft-deleted data without allocating 512 MiB
   try { rejects(()=>files.add('over.txt',Buffer.from('y')),/512 MiB/) }
   finally { stub.mock.restore() }
 });
+
+test('strict dispatch takes complete ordinary text, preserves BOM, and refuses empty, binary or overflowing batches',t=>{
+ const {files}=fixture(t);
+ const content='\ufeff'+'字'.repeat(52000)+'标一'+'😃'.repeat(52000)+'末尾';
+ const m=files.add('note.txt',Buffer.from(content)),other=files.add('part.md',Buffer.from('x'.repeat(150000)));
+ assert.equal(files.describe([m.id])[0].truncated,true);
+ assert.deepEqual(files.describeFull([m.id]),[{id:m.id,name:m.name,kind:'text',text:content,truncated:false}]);
+ assert.throws(()=>files.describeFull([m.id,other.id]),/260,000/);
+ assert.throws(()=>files.describeFull([m.id,m.id]));
+ const img=files.add('img.png',makePNG());
+ assert.throws(()=>files.describeFull([img.id]),/UTF-8/);
+ assert.throws(()=>files.describeFull([files.add('empty.txt',Buffer.from('  ')).id]));
+ assert.deepEqual(files.describeFull([]),[])
+})

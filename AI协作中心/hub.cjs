@@ -1,4 +1,5 @@
 'use strict';
+const usage=require('./usage.cjs');
 const fs=require('node:fs'),p=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const {execFile}=require('node:child_process'),{promisify}=require('node:util');
 const {CHUNK}=require('./relay.cjs');
@@ -35,6 +36,10 @@ assets['/welcome.js']=['welcome.js','text/javascript'];
 for(const name of ['locale.js','strings-en.js','messages-en.js'])assets['/'+name]=[name,'text/javascript'];
 assets['/Start%20Here.html']=['Start Here.html','text/html'];
 for(const lang of ['zh','en'])assets['/welcome.html?lang='+lang]=assets['/welcome.html'];
+assets['/auto-ui.js']=['auto-ui.js','text/javascript'];
+assets['/chat-ui.js']=['chat-ui.js','text/javascript'];
+assets['/chat.css']=['chat.css','text/css'];
+assets['/auto.css']=['auto.css','text/css'];
 assets['/entry.js']=['entry.js','text/javascript'];
 assets['/relay-upload.js']=['relay-upload.js','text/javascript'];
 assets['/png-upload.js']=['png-upload.js','text/javascript'];
@@ -45,7 +50,8 @@ function ok(test,message){if(!test)throw user(message)}
 function capabilities(source){
  return Object.fromEntries(names.map(id=>{
   const a=source?.[id],out={online:a?.online===true};
-  for(const k of ['vision','relay','nativeImage'])if(typeof a?.[k]==='boolean')out[k]=a[k];
+  for(const k of ['vision','relay','nativeImage','fullContext'])if(typeof a?.[k]==='boolean')out[k]=a[k];
+  if(id==='codex'&&Array.isArray(a?.optionalTools))out.optionalTools=['hub_calculate','hub_find','hub_read_page'].filter(k=>a.optionalTools.includes(k));
   if(typeof a?.reason==='string')out.reason=a.reason;
   if(typeof a?.model==='string'||a?.model===null)out.model=a.model;
   return [id,out]
@@ -121,7 +127,7 @@ function classic(other=false){
  })
 }
 function adapters(){
- const ag=new Antigravity({root:previous});
+ const ag=new Antigravity({root:previous,requirePreferences:true});
  const refreshCodex=require('./launcher.cjs').createCodexRefresh();
  let prior='checking',pending=false;
  const check=async()=>{
@@ -133,13 +139,13 @@ function adapters(){
  };
  return {check,get classic(){return prior},agents(){
   let remote;try{remote=ag.status()}catch{remote={online:false,reason:'未找到专用连接，请检查原版安装。'}}
-  const agents={codex:{...codex.status(),vision:true,relay:true}};
+  const agents={codex:{...codex.status(),vision:true,relay:true,fullContext:true,optionalTools:['hub_calculate','hub_find','hub_read_page']}};
   for(const id of names.slice(1)){
    const reason=prior==='active'?'其他版本正在使用专用连接':prior==='checking'?'正在检查连接':prior==='conflict'?'经典版端口无法核实，暂缓投递':'';
-   agents[id]={online:remote.online&&!reason,vision:!!remote.vision,relay:!!remote.relay,nativeImage:id==='gemini'&&!!remote.nativeImage,reason:reason||remote.reason||'专用连接已就绪',model:remote.models?.[id]||null}
+   agents[id]={online:remote.online&&!reason,vision:!!remote.vision,relay:!!remote.relay,fullContext:!!remote.materials,nativeImage:id==='gemini'&&!!remote.nativeImage,reason:reason||remote.reason||'专用连接已就绪',model:remote.models?.[id]||null}
   }
   return agents
- },run(arg){return arg.agent==='codex'?codex.run(arg):ag.run(arg)}}
+ },recover(arg){return ag.recover(arg)},run(arg){return arg.agent==='codex'?codex.run(arg):ag.run(arg)}}
 }
 async function body(req,limit){
  const n=Number(req.headers['content-length']);
@@ -216,7 +222,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    const lookup=/^\/api\/request\/([a-fA-F0-9-]{24,64})$/.exec(url);
    if(lookup){
     const task=queue.request(lookup[1]);
-    return task?reply(200,task):reply(404,{error:'没有找到此请求的回执。'})
+    return task?reply(200,usage.task(task)):reply(404,{error:'没有找到此请求的回执。'})
    }
    const session=/^\/api\/session\/(t-[a-f0-9]{16})$/.exec(url);
    if(session){
@@ -228,13 +234,18 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     const a=agents[id];
     return [id,{online:a?.online===true,vision:a?.vision===true,relay:a?.relay===true,nativeImage:a?.nativeImage===true}];
    })));
+   const flow=/^\/api\/auto\/(a-[a-f0-9]{16})(\/status)?$/.exec(url);
+   if(flow)return reply(200,usage.flow(rt.flows.view(rt.flows.get(flow[1]),!flow[2]),queue));
+   const autoReq=/^\/api\/auto-request\/([a-f0-9-]{24,64})$/.exec(url);
+   if(autoReq)return reply(200,usage.flow(rt.flows.view(rt.flows.byNonce(autoReq[1])),queue));
    if(url==='/api/state'){
     const tasks=queue.summaries();
-    return reply(200,{rev,key,agents,rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
+    for(const t of tasks){const fid=rt.flows.owner(t.id);if(fid)t.flowId=fid}
+    return reply(200,{rev,key,agents,rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,flows:rt.flows.list(),relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
    }
    if(url==='/api/project')return reply(200,workspace.spaces.get(projectId));
    const task=/^\/api\/tasks\/(t-[a-f0-9]{16})$/.exec(url);
-   if(task)return reply(200,queue.get(task[1]))
+   if(task)return reply(200,{...usage.task(queue.get(task[1])),flowId:rt.flows.owner(task[1])})
   }
   if(req.method!=='POST')return reply(404,{error:'没有这个页面。'});
   if(h.origin!==origin||h['x-ai-hub-token']!==key||h['x-ai-hub-panel']!=='2'||(h['sec-fetch-site']&&h['sec-fetch-site']!=='same-origin'))return deny();
@@ -252,8 +263,8 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    let name;try{name=decodeURIComponent(h['x-ai-hub-name']||'')}catch{throw user('文件名无效。')}
    const raw=await body(req,MAX_FILE);const file=files.add(name,raw);changed();return reply(201,file)
   }
-  ok(h['content-type']==='application/json','请求格式无效。');
-  const raw=await body(req,url==='/api/project'?320000:48000);let data;
+  ok(/^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*$/i.test(h['content-type']||''),'请求格式无效。');
+  const raw=await body(req,url==='/api/project'?320000:['/api/auto','/api/supplement'].includes(url)?98304:48000);let data;
   try{data=JSON.parse(raw)}catch{throw user('需要 JSON 参数。')}
   ok(data&&typeof data==='object'&&!Array.isArray(data),'参数无效。');
   if(url==='/api/project'){
@@ -268,6 +279,35 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   if(url==='/api/marks'){
    ok(!archived||data.action==='list','归档项目为只读。');return reply(200,marks.request(data))
   }
+  if(url==='/api/supplement'){
+   ok(!rt.summary().archived,'项目已归档。');
+   ok(typeof data.taskId==='string'&&/^t-[a-f0-9]{16}$/.test(data.taskId)&&names.includes(data.agent)&&
+    !reviews.isPending(data.taskId)&&!reviews.get(data.taskId),'请核对任务、成员及评审状态。');
+   ok(data.id===(rt.flows.owner(data.taskId)||data.taskId),'请核对原任务和所属流程。');
+   try{const out=await rt.supplement(data);changed();return reply(200,out.jobs?usage.task(out):usage.flow(out,queue))}
+   catch(e){if(e.public&&e.en&&data.lang==='en')e.message=e.en;throw e}
+  }
+  if(url==='/api/auto'){
+   ok(data.action!=='supplement','请通过补料入口指定原任务。');
+   ok(!rt.summary().archived,'项目已归档。');
+   try{return reply(200,rt.flows.act(data))}
+   catch(e){if(e.public&&e.en&&data.lang==='en')e.message=e.en;throw e}
+  }
+  if(url==='/api/restore-copy'){
+   const t=queue.get(data.id);
+   ok(!rt.summary().archived&&rt.summary().members.includes(data.agent)&&!rt.flows.owner(data.id)&&!reviews.isPending(data.id)&&!reviews.get(data.id)&&
+    !t.review&&!t.reviewPlan&&Object.keys(data).every(k=>['id','agent','runId','lang'].includes(k)),'请核对原任务及成员。');
+   return reply(200,queue.restoreCopy(data.id,data.agent,data.runId))
+  }
+  if(url==='/api/recover'){
+   ok(!rt.summary().archived&&!reviews.isPending(data.id)&&!reviews.get(data.id),'请先核对项目及评审状态。');
+   const owner=rt.flows.owner(data.id);
+   ok(!owner||rt.flows.get(owner).status==='error','请先等待协作暂停并检查回执。');
+   const t=queue.get(data.id);
+   ok(rt.summary().members.includes(data.agent)&&!t.review&&!t.reviewPlan,'请核对当前成员与评审状态。');
+   const out=queue.recover(data.id,data.agent,data.runId);
+   changed();return reply(200,out)
+  }
   if(url==='/api/review'){
    const {nonce,...payload}=data;
    ok(typeof nonce==='string'&&/^[\da-f-]{24,64}$/i.test(nonce),'缺少本次评审请求编号，请刷新后再操作。');
@@ -278,6 +318,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return reply(200,reviews.get(data.id))
    }
    const source=queue.get(data.id);
+   ok(!rt.flows.owner(data.id),'请从自主协作页管理此任务。');
    let result;
    if(data.action==='start'){
     ok(source.jobs.every(j=>rt.summary().members.includes(j.agent)),'请先将所有提案人加入项目。');
@@ -300,7 +341,7 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   if(url==='/api/tasks'){
    const {title,topic,agents:who,instructions,fileIds,reviewPlan}=data;
    const r=receipt('create',data,files),earlier=queue.request(r.nonce,r);
-   if(earlier)return reply(200,earlier);
+   if(earlier)return reply(200,usage.task(earlier));
    ok(!rt.summary().archived,'项目已归档，请先恢复。');
    if(reviewPlan!==undefined){
     ok(reviewPlan&&typeof reviewPlan==='object'&&Object.keys(reviewPlan).length===2&&[1,2].includes(reviewPlan.rounds)&&
@@ -316,20 +357,23 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     ok(Array.isArray(who)&&who.every(a=>agents[a]?.vision===true),'所选成员的图片连接尚未就绪，请查看使用指南或改选已支持图片的成员。未派发。')
    }
    if(data.relayIds!==undefined)ok(Array.isArray(who)&&who.every(a=>agents[a]?.relay===true),'所选成员的工作区连接尚未就绪，未派发。');
-   const out=rt.create({title,topic,toolMode:data.toolMode,agents:who,instructions,fileIds,lead:data.lead,persona:data.persona,relayIds:data.relayIds,receipt:r,reviewPlan,...(withImages?{imageMode:'original'}:{})});
+   ok(data.requireFull===undefined||typeof data.requireFull==='boolean','请明确选择是否要求全文核验。');
+   ok(!data.requireFull||(!reviewPlan&&!withImages&&!data.imageMode&&data.toolMode!=='image'&&(fileIds?.length||data.relayIds?.length)),'全文校验需要已选的文本附件。图片、生图及评审不适用。');
+   const out=rt.create({title,topic,...(data.requireFull?{requireFull:true}:{}),toolMode:data.toolMode,agents:who,instructions,fileIds,lead:data.lead,persona:data.persona,relayIds:data.relayIds,receipt:r,reviewPlan,...(withImages?{imageMode:'original'}:{})});
    if(reviewPlan)reviews.plan(out.id,reviewPlan);
-   changed();return reply(201,out)
+   changed();return reply(201,usage.task(out))
   }
   if(url==='/api/action'){
    const {id,action,agent,runId}=data;
+   ok(action!=='supplement','请通过补料入口指定原任务。');
    let r;
    if(action==='retry'&&data.nonce!==undefined){
     r=receipt('retry',data,files);
     const earlier=queue.request(r.nonce,r);
-    if(earlier)return reply(200,earlier);
+    if(earlier)return reply(200,usage.task(earlier));
    }
    ok(!rt.summary().archived,'项目已归档，请先恢复。');
-   const out=rt.control({id,action,agent,runId,receipt:r});changed();return reply(200,out)
+   const out=rt.control({id,action,agent,runId,receipt:r});changed();return reply(200,out.jobs?usage.task(out):out)
   }
   if(url==='/api/remove'){
    ok(rt.canRemove(data.id),'这份文件还有任务或评审在使用。');

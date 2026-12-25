@@ -92,6 +92,17 @@ const tHarnessUi=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.
   return issueText
  }
  function label(j,image){
+  if(j.agent==='codex'&&(j.toolCounts||j.pageReads)){
+   const labels=globalThis.HubLocale?.en?['Calculation','Text lookup','File pages']:['计算','原文定位','原件分页'];
+   const totals=['hub_calculate','hub_find','hub_read_page'].map((k,i)=>Number.isSafeInteger(j.toolCounts?.[k])&&j.toolCounts[k]>0?labels[i]+' × '+j.toolCounts[k]:'').filter(Boolean);
+   const en=globalThis.HubLocale?.en;
+   const info=totals.length?[(en?'Verified calls':'已核验调用')+' · '+totals.join(' · ')]:[];
+   for(const {index,size,through} of j.pageReads||[]){
+    const status=through===size?(en?'all pages returned':'分页已取全'):through?(en?'partial':'分页未取全'):(en?'preview only':'仅首尾预览');
+    info.push((en?'File ':'原件 ')+'#'+index+' · '+status+' · '+through+'/'+size+(en?' bytes from start':' 字节（从头计）'))
+   }
+   if(info.length)return info.join(' · ')
+  }
   const r=j.toolReceipt;
   if(!r)return !image?'':live(j.status)?tHarnessUi('已要求原生生图 · 等待工具回执'):tHarnessUi('原生生图 · 未收到工具回执');
   const states={verified:tHarnessUi('原图已核验'),reported:tHarnessUi('成员自报'),unavailable:tHarnessUi('工具不可用'),missing:tHarnessUi('缺少回执')};

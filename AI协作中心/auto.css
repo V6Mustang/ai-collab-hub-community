@@ -1,0 +1,123 @@
+/* Scoped to the project run composer and execution timeline. */
+.autoGrid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(275px,1fr);gap:20px;align-items:start}
+.autoPanel,.autoBlock,.autoMeter,.autoSide{padding:clamp(17px,2vw,25px);min-width:0}
+.autoRail,.autoView,.autoSource,.autoItem,.autoReply,.autoCheck,.autoWarning,.autoDialog{min-width:0;overflow-wrap:anywhere}
+.autoRail{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.autoSide h2,.autoGuide h3{font-size:16px}
+#autoHistory{min-width:0}
+.autoItem{display:block;margin-top:13px;padding-top:13px;border-top:1px solid var(--edge)}
+.autoItem:hover b,.autoSource a{color:var(--forest);text-decoration:underline;text-underline-offset:3px}
+.autoItem b,.autoStep summary small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.autoBlank{color:var(--muted);margin-top:12px;font-size:13px}
+.autoGuide{background:linear-gradient(125deg,#e4f4ec,#f0f7f2);border-radius:16px;border:1px solid #d7e9df;padding:20px 23px;color:#225444}
+.autoGuide>div{display:flex;align-items:start;gap:12px;margin-top:16px}
+.autoGuide i,.autoIndex{display:flex;align-items:center;justify-content:center;background:white;color:var(--forest);width:25px;height:25px;font:600 12px "Segoe UI",sans-serif;border-radius:50%;flex:none}
+.autoGuide small{color:#50685e;margin-top:2px}
+.autoPanel textarea,.autoDialog textarea,.autoPanel select{background:#fafcfb;color:var(--ink);padding:11px 13px;border:1px solid var(--edge);border-radius:10px;display:block;margin-top:8px;width:100%;font:inherit;line-height:1.6;font-weight:400}
+.autoPanel textarea:focus,.autoPanel select:focus,.autoDialog textarea:focus{border-color:#6da88c;box-shadow:0 0 0 3px #65a58b1c}
+#autoTopic{min-height:94px;font-size:15px}
+.autoSection,.autoBottom{border-top:1px solid var(--edge);margin-top:20px;padding-top:18px}
+.autoSettings,.autoTeam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.autoSettings{margin-bottom:16px;font-weight:600}
+.autoPanel select{height:40px;padding-block:5px}
+.autoTeam{grid-template-columns:repeat(auto-fit,minmax(min(141px,100%),1fr));gap:10px;margin-top:10px}
+.autoMember,.autoCheck{cursor:pointer;display:flex;gap:9px;align-items:center}
+.autoMember{border:1px solid var(--edge);background:#fbfcfc;border-radius:12px;padding:12px 10px;flex-wrap:wrap}
+.autoMember:has(:checked){border-color:#a4cdb9;background:#f0faf4}
+.autoMember small{margin-top:0}
+.autoMember input,.autoCheck input{width:16px;height:16px;margin:0;accent-color:var(--forest);flex:none}
+.autoCheck input{align-self:flex-start;margin-top:3px}
+.autoPermissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:10px;margin-top:11px}
+.autoPermissions label{align-items:flex-start;border:1px solid var(--edge);border-radius:12px;padding:12px 13px;background:#fbfcfc}
+.autoPermissions label:has(:checked){background:#f0faf4;border-color:#a4cdb9}
+.autoPermissions label:focus-within{outline:2px solid var(--forest);outline-offset:1px}
+.autoPermissions small{display:block;line-height:1.55;margin-top:5px}
+#autoAllowance:not(:empty){display:block;margin-top:10px;color:var(--forest)}
+#autoAllowance:empty{display:none}
+.autoPreset{margin-top:14px}
+#autoHint{overflow-wrap:anywhere}
+#autoSources{margin-top:13px;font-size:13px}
+#autoSources .autoCheck,.autoDialog .autoCheck{margin-top:12px}
+.autoBottom{display:flex;gap:20px;align-items:center}
+.autoBottom button{padding:12px 21px;font-size:14px}
+.autoTop{margin-bottom:18px}
+.autoView h1{font-size:clamp(20px,1.65vw,26px);white-space:pre-wrap}
+.autoView h1,.autoItem,.autoReply{word-break:normal;overflow-wrap:anywhere}
+.autoMeter,.autoBlock{margin-top:17px}
+.autoStages{display:flex;gap:8px;margin:16px 0 3px;flex-wrap:wrap}
+.autoStages span{flex:1;display:flex;justify-content:center;align-items:center;gap:3px;color:#6f8178;border-radius:8px;background:#f1f4f2;padding:8px 3px;font-size:13px;text-align:center}
+.autoStages .active{background:#e3eeff;color:#184e94;font-weight:600}
+.autoStages .complete{color:var(--forest);background:var(--mint)}
+.autoWarning{padding:12px 14px;margin:14px 0;color:#8e3f28;background:#fff4ea;border-radius:9px;font-size:13px;white-space:pre-line}
+.autoIssue{margin-top:10px;white-space:normal}
+.autoIssue button{max-width:100%;white-space:normal}
+.autoBlock>summary,.autoStep summary{display:flex;gap:10px;align-items:center;list-style:none;cursor:pointer;font-weight:600}
+.autoBlock summary::-webkit-details-marker{display:none}
+.autoBlock>summary:after{content:"+";margin-left:auto;color:var(--forest);font-size:18px}
+.autoBlock[open]>summary:after{content:"−"}
+.autoSource,.autoStep,.autoEvent{margin-top:16px;padding-top:15px;border-top:1px solid var(--edge)}
+.autoEvent,.autoBlock>summary{overflow-wrap:anywhere;min-width:0}
+.autoEvent .grow{min-width:min(160px,100%)}
+.autoFile{margin-top:9px}
+.autoFile span{font-size:13px}
+.autoDigest{font:11px/1.5 ui-monospace,monospace;margin-top:5px}
+.autoEvidence{border-radius:10px;background:#f5f9f7;padding:10px 13px;margin-top:11px}
+.autoEvidence summary{cursor:pointer;color:var(--forest);font-size:13px;font-weight:600}
+.autoEvidence .autoSource{margin-top:11px;padding-top:11px}
+.autoBlock>.autoBlank{display:block}
+.autoStages span{min-width:min(88px,100%)}
+.autoSource p{margin:5px 0;font-size:13px}
+.autoIndex{background:#edf5f0}
+.autoStep summary{min-width:0}
+.autoStep summary:hover,.autoBlock>summary:hover{color:var(--forest)}
+.autoStep summary>svg:last-child{transition:transform .2s}
+.autoStep[open] summary>svg:last-child{transform:rotate(90deg)}
+.autoStep[open] summary small{display:none}
+.autoReply{margin:14px 0 0 35px}
+.autoReply>p{margin:12px 0;white-space:pre-wrap;color:#526960;font-size:13px}
+.autoReply p.autoWarning{color:#8e3f28}
+.autoAnswer{padding:16px;border-radius:10px;background:#f6f9f7;line-height:1.78;white-space:pre-wrap;margin:12px 0}
+.autoDialog textarea{margin-bottom:15px}
+.autoDialog .autoCheck{margin-bottom:18px}
+.autoDialog .row{margin-top:17px}
+.resultFoot:has(.autoRecover){flex-wrap:wrap;height:auto}
+.resultFoot .autoRecover{color:var(--forest);background:#ecf7f3}
+@media(max-width:1160px) and (min-width:1021px),(max-width:846px){
+ .autoGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .autoReply{margin-left:0}
+ .autoStages{gap:4px;flex-wrap:wrap}
+ .autoStages span{font-size:12px;min-width:60px}
+ .autoStages svg{display:none}
+ .autoStep summary{gap:7px}
+ .autoStep .portrait{display:none}
+ .autoBottom{flex-direction:column;align-items:stretch;gap:14px}
+ .autoSettings{gap:8px}
+ .autoPanel .muted{font-size:11px}
+ .autoTop{gap:7px}
+ .main .intro:has([href="#new"]){flex-wrap:wrap}
+}
+
+.autoView h1.autoLongGoal{font-size:clamp(16px,1.22vw,20px);line-height:1.6;font-weight:600}
+
+/* Verification details belong to the original member, including in chat. */
+.fullTextOption{align-items:flex-start;border-radius:10px;padding:11px 13px;margin:10px 0;border:1px solid var(--edge);font-size:13px;background:#fbfcfc}
+.fullTextOption[hidden],.supply [hidden]{display:none}
+.fullTextOption:has(:checked){border-color:#a6cfbb;background:#f0faf4}
+.fullTextOption small,.supply small{display:block;line-height:1.6;margin-top:3px}
+.readReceipt{color:var(--deep);font-size:13px;font-weight:400;line-height:1.6;white-space:normal;overflow-wrap:anywhere;margin:6px 0}
+.readReceipt summary{cursor:pointer;color:var(--forest);font-weight:650}
+.readReceipt p,.supply .supReport{white-space:pre-wrap;overflow-wrap:anywhere}
+.readReceipt p{font-size:13px;margin:6px 0}
+.chatMembers~details .readReceipt{margin:0 14px 9px}
+.supply{line-height:1.6;overflow-wrap:anywhere;font-size:14px}
+.supply .supReport,.supPick{max-height:22vh;overflow:auto;padding:9px 12px;border:1px solid var(--edge);background:#f8faf9;border-radius:10px;margin:6px 0 14px}
+.supply .supReport{max-height:14vh;font-size:13px}
+.supply input[type=file],.supply textarea{width:100%;margin:4px 0 10px}
+.supPick label{padding:5px 0;align-items:flex-start;font-size:13px}
+.supPick label+label{border-top:1px solid var(--edge)}
+.supPick label:has(input:checked){color:var(--forest);font-weight:600}
+#supError{color:#9b3521}
+.supply .row.end{margin-top:14px}
+.resultFoot:has([data-do=auto-supplement]){flex-wrap:wrap}

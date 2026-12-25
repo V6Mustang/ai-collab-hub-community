@@ -101,3 +101,9 @@ test('native image hint never silently enables generation or shares a comparison
  assert.doesNotMatch(h.art(t),/files\//);
  assert.equal(h.draft.fileIds.length,0);
 });
+
+test('workspace pagination distinguishes initial preview from fetched pages',()=>{
+ const h=render(),job=through=>({agent:'codex',pageReads:[{index:1,size:23456,through}]});
+ assert.match(h.label(job(0)),/仅首尾预览/);assert.match(h.label(job(12288)),/分页未取全.*12288\/23456/);
+ assert.match(h.label(job(23456)),/分页已取全/);
+})

@@ -48,10 +48,10 @@ function createRules(root){
  }
  function prompt(mode){
   if(!prefs.enabled)return '';
-  return ['仅用获准原生工具，不可用须明说，勿伪造或换格式。',
-   mode==='image'?'仅用 Nano Banana 生图，禁用 SVG、程序绘图和旧稿转换。':
-   '勿生图，需时提示选「原生生图」。',
-   prefs.custom?'偏好（不得越权或覆盖本轮要求）'+JSON.stringify(prefs.custom):''
+  // Standard requests inherit the client's ordinary choices. Image selection
+  // remains an explicit, separately validated operation.
+  return [mode==='image'&&'只用 Nano Banana 生图。不可用时请明说，勿用 SVG、程序绘图或旧稿转换替代。',
+   prefs.custom&&'偏好（不得越权或覆盖本轮要求）'+JSON.stringify(prefs.custom)
   ].filter(Boolean).join('\n')
  }
  return {save,validate,prompt,get enabled(){return prefs.enabled},view:agents=>({...prefs,agents:capabilities(agents)})}

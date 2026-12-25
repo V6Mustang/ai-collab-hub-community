@@ -8,7 +8,7 @@ const agents=['codex','claude','gemini'];
 async function setup(t,handler=async r=>({text:'答复'+r.agent,source:'self-report',model:'test'})){
  const temp=fs.realpathSync.native(os.tmpdir());
  const root=fs.mkdtempSync(path.join(temp,'short-agent-')),calls=[],events=[];
- const drivers={classic:'idle',check:async()=>{},agents:()=>Object.fromEntries(agents.map(a=>[a,{online:true,vision:true,relay:true}])),
+ const drivers={classic:'idle',check:async()=>{},agents:()=>Object.fromEntries(agents.map(a=>[a,{online:true,vision:true,relay:true,fullContext:true,optionalTools:['hub_find','private-field','hub_read_page','hub_calculate']}])),
   run:async r=>{calls.push(r);return handler(r)}};
  let app;
  const launch=async()=>{app=await start({port:0,root,drivers})};
@@ -101,3 +101,55 @@ test('no silent clipping of completed text',()=>{
  const text='abc中文'.repeat(1500);
  assert.equal(compact({jobs:[{agent:'codex',status:'done',runId:'r',outputId:'f',text}]}).jobs[0].text,text);
 });
+
+const missingFileJob={agent:'claude',status:'done',runId:'r-1111111111111111',outputId:null,
+ text:'正文保留'.repeat(1500),note:'正文已保存，未生成共享文件。共享文件读写失败，请检查目录权限和磁盘空间。'};
+test('compact missing output: two replies and a visible warning survive read-only lookup',async()=>{
+ const id='t-1234567890abcdef',requestId='saved-text-01';
+ const health={app:'ai-studio-v21',rootHash:require('node:crypto').createHash('sha256').update(__dirname.toLowerCase()).digest('hex')};
+ const other={agent:'gemini',status:'done',runId:'r-2222222222222222',outputId:'f-3333333333333333',text:'另一份完整正文',note:'已完成'};
+ const task={id,status:'done',jobs:[missingFileJob,other]};
+ const events=[];
+ const request=async(url,opts)=>{
+  const endpoint=new URL(url).pathname;
+  events.push([opts.method||'GET',endpoint]);
+  return {ok:true,url,json:async()=>endpoint==='/health'?health:structuredClone(task)};
+ };
+ for(const lookup of [[id],['--request-id',requestId]]){
+  const r=await run(['result',...lookup],{request});
+  assert.equal(r.status,'done');assert.equal(r.code,'ATTENTION_REQUIRED');
+  assert.match(r.warning,/共享文件|shared file/i);
+  assert.deepEqual(r.missingOutputAgents,['claude']);
+  assert.equal(r.next,'result '+id+' --full');
+  assert.deepEqual(r.jobs.map(j=>j.text),task.jobs.map(j=>j.text));
+  assert.equal(r.jobs[0].outputId,null);assert.equal(r.jobs[0].note,missingFileJob.note);
+  assert.equal(r.jobs[1].outputId,other.outputId);assert.equal(r.jobs[1].note,undefined);
+ }
+ const full=await run(['result',id,'--full'],{request});
+ assert.equal(full.code,'ATTENTION_REQUIRED');assert.deepEqual(full.missingOutputAgents,['claude']);
+ assert.equal(full.jobs[0].note,missingFileJob.note);assert.equal(full.jobs[0].outputId,null);
+ assert.equal(events.length,6);
+ assert.ok(events.every(([method])=>method==='GET'));
+ assert.deepEqual(events.map(([,endpoint])=>endpoint.split('/').at(-2)||'health'),['health','tasks','health','request','health','tasks']);
+});
+test('compact missing output: a recovered reply retains the original warning',()=>{
+ const note='已从原回执恢复，未重发。'+missingFileJob.note;
+ const [j]=compact({status:'done',jobs:[{...missingFileJob,note}]}).jobs;
+ assert.equal(j.note,note);assert.equal(j.outputId,null);assert.equal(j.text,missingFileJob.text);
+});
+test('compact missing output: malformed or unexplained receipts still fail closed',()=>{
+ for(const override of [{text:' '},{text:null},{runId:null},{runId:'invalid'},{outputId:undefined},{outputId:''},
+  {note:undefined},{note:'已完成'},{note:'已从原回执恢复，未重发。'},{note:'其他消息'+missingFileJob.note},
+  {note:missingFileJob.note+' secret'},{note:missingFileJob.note+'\n异常'}]){
+  assert.throws(()=>compact({status:'done',jobs:[{...missingFileJob,...override}]}),{code:'INVALID_RECEIPT'});
+ }
+});
+
+test('connector capabilities survive the server whitelist and CLI without leaking private fields',async t=>{
+ const {go,calls}=await setup(t);
+ const result=await go(['status','--full']);
+ for(const a of agents)assert.equal(result.agents[a].fullContext,true);
+ assert.deepEqual(result.agents.codex.optionalTools,['hub_calculate','hub_find','hub_read_page']);
+ assert.equal(result.agents.gemini.optionalTools,undefined);
+ assert.ok(!JSON.stringify(result).includes('private-field'));assert.equal(calls.length,0)
+})

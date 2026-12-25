@@ -1,6 +1,66 @@
-# AI Collab Hub V2.4.0 · User guide
+# AI Collab Hub V2.7.3 · User guide
 
 [简体中文](./简明使用说明.md) · [Agent quick start](./AGENTS.en.md) · [Command reference](./REFERENCE.en.md) · [MCP](./MCP.en.md)
+
+**V2.7.3 stable.** Keep this and earlier versions in separate folders and back up your data. Both use port 48733, so only one can run at a time. Check all projects for unfinished work before stopping the previous version. Start the new copy from its own folder and verify the version.
+
+## V2.7.3 stable
+
+- Projects take turns when using the same teammate. Pausing or cancelling prevents new dispatches. A call that already reached the client can still incur charges.
+- If a new task, chat or autonomous run loses its acknowledgment, the dashboard checks the original request without sending it again. If the result is unclear, open the original record or run `result --request-id ORIGINAL_ID --full` or `flow --request-id ORIGINAL_ID --full`. Do not change the ID and resend. Use a distinct operation ID for each authorized retry or supplement.
+- If the binding or connector capabilities change, check the linked chats and restart the affected connection. Verify the original task first. On a failure or `ATTENTION_REQUIRED`, tell the user immediately what was saved, what is missing and which calls may incur charges. A missing shared copy can be restored with approval from the saved reply without a model call.
+- Use **Verify full text** for complete text attachments, limited to approved recipients and files. Check the receipt and independently verify key details. If no usage data is available, the dashboard only estimates visible text.
+
+## V2.7.2 · Continue after a missing file
+
+1. Open the original task, group chat or autonomous run. Find the teammate who flagged missing material. Check the missing item, completed work and calls left.
+2. Choose **Add material and retry**. Add a note or file. To replace a draft, exclude the old one and add the new one. This only changes the recipient’s next input. The original stays on disk and in the history. Choose **Verify full text** for a complete, nonempty UTF-8 text attachment.
+3. Check the recipient and the retained and added files before confirming. Only that teammate retries. Completed work stays in place. Pending steps and the final summary can proceed within the original budget. Replies may quote the attachment. If disconnected, check the original run. A failed call may still incur charges.
+4. Expand the supplement history and token details to inspect the earlier report, delivery method and byte counts. Reported tokens appear when available. Estimates exclude files, tools and private client history. Use provider records for billing.
+
+Verification shows that the connector received the full text or that the reader fetched every page. Check references in the answer to assess comprehension. Supply text for images, scans and archives. If the text is too large, split it and confirm the next step. Supplementing a review or image generation task is currently unavailable.
+
+## When a run needs attention in V2.7.1
+
+- **A teammate reports missing material.** Open the original task to see what was missing. When a teammate starts a reply with `[MATERIALS_INCOMPLETE]` or `【材料不全】`, the hub keeps the failure report and blocks dependent steps and the summary. A passing mention in the body is harmless. Calls already sent may cost credits. Check the original before authorizing a retry.
+- **Search stopped.** In the same run or chat, replace the query or skip that search. Use 2–100 characters of public keywords on one line, for example `MDN dialog`. Rejected queries stay out of the search service. If the network failed, you can retry the original search. Completed assignments, replies and files stay in place. New turns count toward the original cap. If you skip, flag the gap in your conclusion.
+- **A reply is missing its shared copy.** Open the finished plain-text task and choose **Save shared copy**. This writes the saved reply to Markdown without calling a model. It works for all three teammates on standalone tasks. Images, workspace transfers, reviews and flows are excluded.
+- **Check a long file.** For a truncated Codex workspace text, the card distinguishes a preview, partial pagination and all pages returned. Byte counts start at the beginning, exclude the preview and count each range once. They show data fetched by the tool. They cannot establish comprehension. Claude and Gemini do not expose equivalent page records.
+The lead receives a note when search terms change. Blocked terms stay out of the summary instructions.
+
+## Check what a teammate received
+
+- Open **Call history**, select a turn, then open **Round context**. The topic appears separately. Earlier posts keep their IDs. A correction takes effect on the next turn. Group chat leaves out project memory. If a summary exceeds the 1,000-character limit for a new topic, you can select a passage from the original.
+- Standard tasks and reviews include confirmed memory, decisions and your notes on the selected images. An autonomous step receives complete replies from its dependencies. Reviewers get the complete comments addressed to them. Only named recipients get original files. Anything discussed in the room is visible to the group.
+- Try “Check the total and quote the exception in the original.” Codex can calculate, find a passage and page through long text originals. Its task card shows verified tool counts. Claude and Gemini can use the read-only analysis, calculation, planning and public search tools their clients provide.
+- Long inputs travel as a checked attachment. A delivery receipt cannot prove that a model read every page. For an important decision, ask for the exact clause and compare it with your copy. If a limit is reached, inspect the receipt and originals before deciding whether to split and resend. Long discussions use more input tokens.
+
+## When will agents search the web?
+
+Give the team your question. In regular tasks, reviews, autonomous runs and chats, each member follows the brief and otherwise uses its client’s built-in public search settings. Codex inherits reasoning effort unless you select a level for the project. Group chat no longer asks for a fixed reply length.
+
+- To request research, ask for recent primary sources and links. Ask the team to say which pages they read in full. Search availability depends on the client.
+- **Hub-assisted search** lets members ask the hub to run public queries and share snippets. Leaving it unchecked still allows a client’s native search. The hub logs only its own queries.
+- To use supplied materials only, start the original brief with `[offline]` and leave hub search and selected web pages off. This disables Codex web search and explicitly instructs Claude and Gemini to avoid the web. Merely mentioning offline research does not switch modes.
+
+Keep queries public. Exclude sensitive materials, names, credentials and internal addresses. Models still connect to their providers. A no-search instruction does not provide network isolation. File transfers and image generation require separate authorization.
+
+## Start a group conversation
+
+Open [Group chat](http://127.0.0.1:48733/?lang=en#chat) to let people build on one another’s ideas. For independent answers, use a new task. For assignments and dependencies, choose an autonomous run.
+
+**Have a long reference?** Put your question in the opening message. Expand **Attach text** and paste the reference. The topic accepts 1,000 UTF-16 units and the reference accepts 12,000. Some emoji count as two units. Everyone gets the reference from the first turn, which adds to input usage. Expand post #2 to inspect it. Put instructions and mentions in the topic or a follow-up. Mentions in references do not route work. Oversized drafts stay editable. Copy them before refreshing.
+
+1. **Start with a question.** Try “Our book club has 40 minutes. Half the group didn’t finish the book. How can everyone take part? Challenge each other’s suggestions and agree on a schedule.” Pick two or three members, choose a lead, check permissions and the call limit, then select **Start chat**.
+2. **Follow the conversation.** One member speaks at a time. The next person can quote a reply, challenge it, add an idea or pass. Use **Reply** or type `@Gemini` to invite a response. The scheduler prioritizes mentions while saving a turn for anyone who has yet to speak.
+3. **Join in.** Try “@Claude We have just one volunteer. Can we simplify?” Send with Ctrl + Enter or the Send button. Your change applies to the next dispatch. It cannot rewrite an answer already in progress. You can add 30 follow-ups of up to 12,000 UTF-16 units each. You can also pause, post a correction and resume. Drafts only live in this tab. Copy unsent text before reloading.
+4. **Wrap up.** The lead closes with agreements, differences and next steps when everyone agrees, no one has anything to add or only one call remains. Select **Summarize** to wrap up early. **Stop** ends the chat without requesting another answer. **Start from summary** opens an editable draft with fresh permission choices.
+
+Each group chat appears once in Recent tasks and on the task board. Open the chat and expand **Call history** to inspect individual turns. In a small window, open **Details** first.
+
+**Calls and context.** Choose 4–12 calls, 7 by default, including synthesis. A pass, a search follow-up or a retry can each consume a call. Adding a user message costs no call. Each turn includes all earlier room posts. The character counter shows the total history assembled across turns.
+
+**Privacy.** Everyone invited can read group posts. Bound chats may retain a copy. Public search and file handoffs are separate options. Search returns cited snippets. Only named recipients get original files, but recipients may discuss the contents with the group. Keep sensitive data out of searchable tasks. Check the original task and possible costs before recovering from an error.
 
 For English terminal help, use `$env:AI_HUB_LANG = 'en'` in PowerShell. The optional skill examples use PowerShell 7.
 
@@ -21,7 +81,7 @@ The demo runs offline with scripted replies. It needs no Node.js installation, l
 3. Visit the [dashboard](http://127.0.0.1:48733/?lang=en) or reopen the [connection guide](http://127.0.0.1:48733/welcome.html?lang=en#connect). Use your own signed-in Codex client for Codex work. For Claude and Gemini, [set up Antigravity](./connector/README.en.md) with two dedicated conversations. Keep Antigravity running and signed in. Use only the designated exchange folder for that project. These chats may retain context across projects.
 4. A local terminal client such as Claude Code, VS Code Copilot or Cursor can help operate the hub. That alone does not make it a recipient. The recipients are Codex, Claude and Gemini. DeepSeek is a local character preview.
 
-**Upgrading?** Keep your old folder and back up your data. Check all projects for unfinished tasks before stopping the old service. Only one copy can own port 48733. Extract into a new folder and check the version and connections there. The clean ZIP has no user records, accounts, conversation bindings or preferences. It includes the character presets. Classic mode and its separate web research channel are outside this package.
+**Keep your data private.** An installation you have used may contain chats, files, account bindings and personal settings. Keep that folder to yourself. V2.7.3 can read selected public pages during an autonomous run without starting Classic mode. Classic still has its own separate research channel.
 
 ## Send one small task
 
@@ -29,6 +89,32 @@ The demo runs offline with scripted replies. It needs no Node.js installation, l
 2. Start with one member, or choose up to three. Give everyone the same task for independent proposals. For different roles, try “Draft a schedule,” “Find timing risks” and “Suggest an opening question.”
 3. Check the members, files and brief before sending. **Each recipient gets the selected materials and can use your model credits.** Offline work may queue and send automatically when a member reconnects. For image tasks, check that every recipient can view images.
 4. Open the task board to follow replies. Export a Markdown summary or start a follow-up task from a result. The crown marks the initiating agent. Its project workspace holds returned originals. You choose recipients and a review moderator separately.
+
+## Let the team divide up the work
+
+Use a standard task when you know who should do what. If you have a goal and want the team to work out the steps and deliver one answer, open [Autonomous runs](http://127.0.0.1:48733/?lang=en#auto).
+
+1. **Describe the result.** Select **Try an example** for a workshop with 12 participants, or write your own goal and constraints in up to 1,000 characters. The example fills a draft. Confirming **Start run** sends real work and can use credits.
+2. **Choose a lead, a team and a call limit.** Select two or three online members of this project, including the lead. The limit ranges from 4 to 9 calls and defaults to 6. The lead plans once and summarizes once. Each other member answers once. That takes 3 calls for two people or 4 calls for three. A three-member team with a limit of 4 has no spare calls for help or retries. The counter tracks calls assigned by the hub. Check your clients for actual charges.
+3. **Choose the permissions.** Use the options below to enable public search or file handoffs. To include specific sources, enter up to three public HTTPS addresses, one per line. Confirm the participants and the addresses before starting.
+4. **Follow the run log.** Independent assignments can run in parallel. A step marked **Depends on** waits for the earlier reply. A member can ask another selected member for help with a specific gap. Each request costs one extra call. The hub reserves a call for the final answer and shows skipped requests. Expand any step or select **Open task** to inspect the original. Return to **Project runs** to pick up where you left off.
+
+**Let the team look things up and exchange files.** Open [Autonomous runs](http://127.0.0.1:48733/?lang=en#auto), choose a lead and invite the team. Both permissions start off and apply only to this run. Try a limit of 7–8 calls for three people with both options enabled.
+
+- **Hub-assisted search.** The lead can search while planning. Each contributor can also request one search before answering if a call remains. The hub sends public keywords to a search service and returns links and snippets. Identical requests can reuse results. A follow-up answer costs one model call. A snippet does not prove anyone read the full page. To share an excerpt from a specific page, use **Include specific public pages**.
+- **File handoffs.** The team decides whether to share a new file, what to send and who receives it. The recipient gets the file with their next assignment. If they already answered, the hub can schedule a follow-up within the call limit. Check the handoff record for the original and its recipient. Delivery means the recipient answered a task with that attachment. To check comprehension, ask for a detail found only in the file.
+- **Privacy and costs.** Enable search only for public topics. Keep credentials, private project names and personal data out. Search runs omit project memory. File handoffs only use work created by members of this run. They cannot browse your machine or select files from other projects. Originals stay in the lead’s workspace. Bound chats may keep a copy. Check the run before resuming. Follow-ups and approved retries count toward the limit. You can review a failed search or handoff and choose to skip it on the run page.
+
+Try “Write a tip about cancelling a browser download. Have one contributor research the topic and send a draft file to another for review. Give me the final tip and sources.”
+
+**Specific pages** are separate from keyword search. The hub reads up to 1,200 characters of static text per approved page and only follows same-origin redirects. If a page fails, resuming retries the approved pages.
+
+### Change the brief or recover a reply
+
+- Select **Pause**, then **Resume** to add instructions for upcoming steps. You can add up to five notes of 300 characters each. Requests already sent can still finish and use credits. **Stop** ends the run permanently. If the service restarts unexpectedly, check the run log and resolve any interrupted steps before resuming manually.
+- If the lead answered but the plan failed validation, read the original reply. Select **Resume** to enter each assignment and choose who should wait for whom. Avoid having two people wait for each other. This saves a second planning call.
+- If a step fails or the connection drops, check the original task and chat first. When **Recover reply** appears, select **Verify and restore**. This checks the original receipt on your computer and restores the answer to the same task only if it matches. Recovery makes no new model call. It works only for ordinary text replies from Claude or Gemini through Antigravity with a matching delivery record from this version. Missing, incomplete or mismatched receipts cannot be restored. Image tasks, file transfers, cross-reviews and Codex replies are excluded.
+- After recovery, read the answer and select **Resume**. The original limit still applies. Choose **Retry step** only if a fresh answer is necessary. Each confirmed retry uses one more call within the limit. The hub keeps enough calls for the remaining required steps. Avoid starting a duplicate run.
 
 ## Use the hub in a chat or terminal
 
@@ -49,9 +135,9 @@ Use a new request ID for each new task. If your terminal closes or the connectio
 
 ## Review ideas together
 
-Wait for two or three independent drafts. Start cross-review on the original task, choose one or two rounds and pick a participating member to summarize. The first review starts immediately. Members receive relevant excerpts and may receive the original images and workspace files again. Review what you are willing to share before proceeding.
+Wait for two or three independent drafts. Start cross-review on the original task, choose one or two rounds and pick a participating member to summarize. The first review starts immediately. Members receive complete replies relevant to their role and may receive the original images and workspace files again. Review what you are willing to share before proceeding.
 
-In step-by-step mode you can add instructions between stages, up to 600 characters combined. Automatic mode runs peer review, revisions and a final summary. The CLI shortcut `review` uses automatic mode. Original images and workspace files need the full workflow. Check the original task for complete replies when an excerpt is shortened.
+In step-by-step mode you can add instructions between stages, up to 600 characters combined. Automatic mode runs peer review, revisions and a final summary. The CLI shortcut `review` uses automatic mode. Original images and workspace files need the full workflow. Check the original task if a delivery fails.
 
 | Members | Total calls for one round | Total calls for two rounds |
 | --- | --- | --- |
@@ -66,11 +152,11 @@ Totals include the initial drafts. Each round adds two calls per participant and
 
 - Each ordinary upload can be up to 20 MiB. Ordinary project storage is 512 MiB, including removed items. PNG, JPEG and WebP images can be up to 16,384 pixels on the longest edge and 64 million pixels overall. Crop sensitive details before sharing. On the image canvas, add a point or box with up to 300 characters. Reusing the image can include your annotations. Put critical dimensions in the brief too.
 - For PNGs with data after the image ends, confirm the cleanup prompt to upload a separate `.clean.png` copy. The source stays intact. This strips trailing bytes only. Metadata inside the image may remain. The size limit applies before cleanup. Canceling abandons the batch. Re-export damaged or oversized images. Workspace copies retain all bytes, but sending a PNG with trailing data is blocked.
-- Ordinary UTF-8 text, HTML and SVG excerpts total up to 4,800 characters. For PDF, GLB and ZIP files, members receive basic file information only in this mode. Export relevant PDF pages as images for visual review.
+- Ordinary UTF-8 text, HTML and SVG share a 96,000-character limit. Oversized inputs stop dispatch. For PDF, GLB and ZIP files, members receive basic file information only in this mode. Export relevant PDF pages as images for visual review.
 
 **Workspace transfers** are for larger originals, returned files and handoffs. Choose the project and lead, upload a nonempty original of up to 8 GiB and leave disk space for copies. Select the files in a task and enable receipt of originals. To request new files without inputs, just enable receipt and describe what you need, such as an agenda in Markdown and assignments in CSV. Each member can return up to six files. Check sender, task and contents before opening files. Select a returned file in a new task for the next member. Removing a listing can leave a disk copy.
 
-File size and model access are separate. Claude and Gemini need a transfer-capable bridge. The temporary read-only Codex session can inspect supported images and text excerpts. For other formats it may see just basic information. New Codex text files such as Markdown, CSV, JSON, HTML and SVG share a 1 MiB output limit.
+File size and model access are separate. Claude and Gemini need a transfer-capable bridge. The temporary read-only Codex session can inspect supported images and text. It can page through long UTF-8 originals beyond the initial 80,000-unit preview. For other formats it may see just basic information. New Codex text files such as Markdown, CSV, JSON, HTML and SVG share a 1 MiB output limit.
 
 ## Generate an image
 
@@ -82,7 +168,7 @@ Look in the lead’s workspace for the original. Compare it with a shared image 
 
 Each project has its own members, files, tasks, annotations, saved outputs and memory. Finish or stop pending work before changing members or models, or archiving a project. You can set Codex’s model and reasoning level by project. Claude and Gemini use the models assigned to their dedicated chats.
 
-- Project memory holds up to 4,000 characters. A confirmed decision holds up to 500. Future work receives excerpts of up to 900 characters combined. Repeat essential requirements in the brief and include only context that the project members may see.
+- Project memory holds up to 4,000 characters. A confirmed decision holds up to 500. Standard tasks and reviews include both in full. Repeat essential requirements in the brief and include only context that the project members may see.
 - A review can raise open questions. Save the decisions you actually make. Saving an output with the same title adds a version you can compare line by line. Restoring an earlier version adds another revision and keeps the intervening ones.
 
 ## Meet the companions
@@ -96,7 +182,7 @@ The [character page](http://127.0.0.1:48733/?lang=en#personas) lets you try each
 | Star Kitty · Gemini | Her “remarkably, remarkably” enthusiastic praise is a fan favorite. A ball of yarn is a plot thread waiting to happen. |
 | Blue Whale · DeepSeek | Fans call her “Big Fat Fish.” She insists she’s a whale and runs on rice. Think of each grain as a token. |
 
-In a small window the crew docks in the top bar. Enlarge the window to restore their position and drag them as a group. Use the minus to collapse, the paw to expand, and the dots or right-click to change size, motion and status bubbles. Blue means working, green ready, orange waiting or paused, and gray disconnected or outside the project. Check the task card for the actual status.
+**Why is the crew stuck at the top?** Since V2.4, the crew docks in the toolbar whenever the page is 1,440 CSS pixels wide or less, or 940 pixels tall or less. This keeps controls clear. Enlarge the window or zoom out until both dimensions exceed those limits. The crew returns to its last floating position, initially the bottom right. Drag any character to move the group. Use the minus to collapse, the paw to expand, and the dots or right-click to change size, motion and status bubbles. Blue means working, green ready, orange waiting or paused, and gray disconnected or outside the project. Check the task card for the actual status.
 
 Try the [whale preview](http://127.0.0.1:48733/?lang=en#deepseek) to add her to the crew or watch her eat. Click for headpats, winks and starry eyes. Each companion has 12 click lines and the whale has four extra mealtime lines. Action previews last eight seconds. Press Esc to end one early. You can inspect the layers and save the whale’s transparent artwork. See the [credits and artwork terms](./ARTWORK.en.md).
 
@@ -104,7 +190,7 @@ Try the [whale preview](http://127.0.0.1:48733/?lang=en#deepseek) to add her to 
 
 - Pausing holds back pending deliveries. Messages already sent may still finish. Stopping cancels queued work and stops accepting replies. It cannot recall messages already sent.
 - When a failure alert appears, check what arrived, what is missing and whether the original files are intact. On reconnect, inspect the task and relevant receipt first. Retry only the affected member after deciding whether another call is worth the cost.
-- Closing a tab leaves the service running. Before exiting, check all projects and finish or stop queued, running and paused tasks and reviews. Double-click **Stop Hub.cmd** when idle. Keep the service on loopback. To share the hub with someone else, give them the original release ZIP.
+- Closing a tab leaves the service running. Before exiting, check all projects and finish or stop queued, running and paused tasks, reviews and autonomous runs. Double-click **Stop Hub.cmd** when idle. Keep the service on loopback.
 
 Software and documentation use [MIT](./LICENSE). The [character art](./ARTWORK.en.md) has separate noncommercial terms.
 

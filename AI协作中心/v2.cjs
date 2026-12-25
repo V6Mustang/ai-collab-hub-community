@@ -52,12 +52,13 @@ async function createInput(input,leadHint){
   let x;
   try { x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))) }
   catch { throw new ClientError('请从标准输入传入一个 UTF-8 JSON 对象。') }
-  check(object(x) && Object.keys(x).every(k=>['title','topic','agents','fileIds','instructions','imageMode','toolMode','lead','persona','relayIds'].includes(k)),
-    '仅接受 title、topic、agents、fileIds、imageMode、toolMode、instructions、lead、persona 和 relayIds。请求编号由工具生成。');
+  check(object(x) && Object.keys(x).every(k=>['title','topic','agents','fileIds','instructions','imageMode','toolMode','lead','persona','relayIds','requireFull'].includes(k)),
+    '仅接受 title、topic、agents、fileIds、imageMode、toolMode、instructions、lead、persona、relayIds 和 requireFull。请求编号由工具生成。');
   check(x.toolMode===undefined||['standard','image'].includes(x.toolMode),'toolMode 只支持 standard 或 image。');
   if(x.toolMode==='image'&&x.relayIds===undefined)x.relayIds=[];
   const lead=x.lead===undefined?(leadHint||'codex'):x.lead;
   check(names.includes(lead),'主 Agent 仅支持 codex、claude 或 gemini。');
+  check(x.requireFull===undefined||typeof x.requireFull==='boolean','requireFull 只能为 true 或 false。');
   check(x.persona===undefined||typeof x.persona==='boolean','persona 只能为 true 或 false。');
   check(x.imageMode===undefined||x.imageMode==='original','确认发送原图时，将 imageMode 设为 original。');
   check(field(x.title??'',100) && field(x.topic,1200) && x.topic.trim(),
@@ -119,6 +120,7 @@ function summary(task,details=false){
   const tasks=pick(task,['id','title','status','archived','createdAt','updatedAt']);
   check((task.lead===undefined||names.includes(task.lead))&&(task.persona===undefined||typeof task.persona==='boolean'));
   tasks.lead=task.lead||'codex';
+  if(task.requireFull===true)tasks.requireFull=true;
   tasks.persona=task.persona===true;
   if(task.relayIds!==undefined){
     check(unique(task.relayIds,6,f=>relayId.test(f))&&(task.fileIds?.length||0)+task.relayIds.length<=6);
@@ -132,6 +134,24 @@ function summary(task,details=false){
     const item=pick(j,['agent','status','runId','outputId']);
     if(details){
       Object.assign(item,pick(j,['model','source','startedAt','endedAt','text']));
+      if(j.requireFull===true)item.requireFull=true;
+      if(j.blockedBeforeDispatch===true)item.blockedBeforeDispatch=true;
+      if(Array.isArray(j.readEvidence)&&j.readEvidence.length<=6&&j.readEvidence.every(e=>e&&['file','workspace'].includes(e.source)&&['inline','pages','full-v1'].includes(e.mode)&&Number.isSafeInteger(e.index)&&e.index>0&&e.index<=6&&Number.isSafeInteger(e.bytes)&&e.bytes>0))
+        item.readEvidence=j.readEvidence.map(({source,index,bytes,mode})=>({source,index,bytes,mode}));
+      for(const [k,keys] of [['usage',['input','output','cached']],['textEstimate',['input','output','context','repeat']]]){
+        if(object(j[k])&&keys.every(key=>Number.isSafeInteger(j[k][key])&&j[k][key]>=0))item[k]=pick(j[k],keys)
+      }
+      if(Array.isArray(j.supplements)&&j.supplements.length){
+       item.supplements=j.supplements.map(s=>pick(s,['runId','report','time','note','fileIds','relayIds','removeFileIds','removeRelayIds','requireFull','usage']));
+       item.effectiveFileIds=j.effectiveFileIds;item.effectiveRelayIds=j.effectiveRelayIds;
+      }
+      if(j.agent==='codex'&&object(j.toolCounts)){
+        const counts=Object.entries(j.toolCounts).filter(([k,n])=>['hub_calculate','hub_find','hub_read_page'].includes(k)&&Number.isSafeInteger(n)&&n>0);
+        if(counts.length)item.toolCounts=Object.fromEntries(counts)
+      }
+      if(j.agent==='codex'&&Array.isArray(j.pageReads)&&j.pageReads.length<=6&&j.pageReads.every(r=>r&&Number.isSafeInteger(r.index)&&r.index>=1&&r.index<=6&&
+        Number.isSafeInteger(r.size)&&r.size>0&&Number.isSafeInteger(r.through)&&r.through>=0&&r.through<=r.size))
+        item.pageReads=j.pageReads.map(({index,size,through})=>({index,size,through}));
       if(j.toolReceipt)item.toolReceipt={name:safeNote(j.toolReceipt.name),status:safeNote(j.toolReceipt.status),detail:safeNote(j.toolReceipt.detail)};
       item.note=safeNote(j.note);item.error=j.error?safeNote(j.error):'';
     }

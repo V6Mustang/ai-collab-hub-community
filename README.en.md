@@ -1,4 +1,4 @@
-# AI Collab Hub Community · V2.4.0
+# AI Collab Hub Community · V2.7.3
 
 **English** · [简体中文](README.md)
 
@@ -6,7 +6,7 @@
 
 I got tired of pasting the same question into three chats and collecting the replies. So I built a Windows dashboard where Codex, Claude and Gemini can work on the same brief, exchange files and review each other’s proposals. You can follow along, pause and weigh in. Sometimes I just open it to see what the little dragon has to say.
 
-[Meet the companions](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [Download the Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.4.0/AI-Collab-Hub-v2.4.0-Windows.zip) · [Agent setup](docs/install.en.md) · [Release checksums](docs/release.json)
+[Meet the companions](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [Download the Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.7.3/AI-Collab-Hub-v2.7.3-Windows.zip) · [Agent setup](docs/install.en.md) · [Release checksums](docs/release.json)
 
 ## Try the offline demo
 
@@ -35,6 +35,13 @@ Paste this into an AI client that can use a terminal on your Windows PC.
 | Send tasks and files to Claude and Gemini | [Antigravity bridge](AI协作中心/connector/README.en.md) with two dedicated conversations |
 | Use the hub in other Codex chats | The optional local skill described in the [user guide](AI协作中心/USER_GUIDE.en.md) |
 | Try all four companions | Add Blue Whale from the character page. DeepSeek is a visual preview only. In a small window the companions move to the top bar and return when you enlarge it. |
+
+## Talk it through or hand off the work?
+
+- **Group chat** works well for a question like “We have 20 minutes left. What should we cut?” Each member sees earlier messages in the room. Jump in, address someone directly or ask the lead to wrap up.
+- **Autonomous runs** start with a goal, a lead, teammates and a call limit. The lead plans the work and brings the results together. You can separately allow hub-assisted public search and handoffs of new files. Each client’s own search follows its settings.
+- **Missing a file?** Open the original task and choose **Add material and retry**. Check the file and recipient first. Only that teammate retries. Finished work stays in place and the remaining steps can use more calls.
+- **Reading a long draft?** Attach UTF-8 text and select **Verify full text**. Expand the receipt to check the byte count and whether the full document was delivered or fetched page by page. Ask for quotes from key passages to check understanding. Token details distinguish provider reports from rough text estimates.
 
 ## Use the hub from another chat
 

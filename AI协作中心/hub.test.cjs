@@ -348,3 +348,15 @@ test('SSE publishes revision counters without task text or credentials',async t=
   }
   assert(numbers[1]>numbers[0]);assert(!data.includes(token));assert(!data.includes(spec.topic));
 });
+
+test('project creation accepts JSON with an explicit UTF-8 charset only, without starting work',async t=>{
+ const {request,calls}=await fixture(t);
+ for(const type of ['application/json; charset=utf-8','application/json;charset="UTF-8"']){
+  const result=await request('/api/project',{action:'create',name:'测试项目🍚'},{'content-type':type});
+  assert.equal(result.code,200);assert.match(result.body.id,/^p-[a-f0-9]{16}$/)
+ }
+ for(const type of ['text/plain; charset=utf-8','application/json; charset=gbk','application/json; charset=utf-8; bad=1']){
+  assert.equal((await request('/api/project',{action:'create',name:'不应创建'},{'content-type':type})).code,400)
+ }
+ assert.equal(calls.length,0)
+});

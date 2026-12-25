@@ -2,10 +2,11 @@
 // stdio only. Never relay a client-provided command, path, environment or URL.
 const {once}=require('node:events');
 const {available,argv}=require('./schema.cjs');
+const locale=require('./cli-en.cjs');
 const legacy=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
 const modern='2026-07-28',prefix='io.modelcontextprotocol/';
-const info={capabilities:{tools:{}},serverInfo:{name:'ai-collab-hub',version:'2.4.0'}};
-const INPUT=32768,OUTPUT=262144,CONCURRENT=8;
+const info={capabilities:{tools:{}},serverInfo:{name:'ai-collab-hub',version:'2.7.3'}};
+const INPUT=98304,OUTPUT=262144,CONCURRENT=8;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const validId=x=>Number.isSafeInteger(x)||typeof x==='string'&&x.length<=256&&x.isWellFormed();
 const identity=x=>object(x)&&typeof x.name==='string'&&typeof x.version==='string';
@@ -21,18 +22,18 @@ async function execute(args,requestId,run,signal){
   if(!object(output))throw Error('No receipt');
   // Use a single JSON text block for all clients, with no second copy of answers.
   const text=JSON.stringify(output);
-  if(Buffer.byteLength(text)>OUTPUT)return fail('TOO_LARGE','回执过大，未节选。请查原任务或使用命令行。',details);
+  if(Buffer.byteLength(text)>OUTPUT)return fail('TOO_LARGE',locale.ui('回执过大，未节选。请查原任务或使用命令行。','Receipt too large to return in full. Check the original task or use the CLI.'),details);
   return {content:[{type:'text',text}],...(output.code||output.ok===false||['error','partial','interrupted'].includes(output.status)?{isError:true}:{})};
  }catch(e){
   if(e?.public===true){
    const result=fail(e.code||'HUB_ERROR',e.message,{...details,next:e.next,dispatchKnown:e.dispatchKnown});
    if(Buffer.byteLength(result.content[0].text)<=4096)return result;
   }
-  return fail('RECEIPT_UNKNOWN','未确认结果。请立即告知用户，先查原任务，勿重发。',details);
+  return fail('RECEIPT_UNKNOWN',locale.ui('未确认结果。请立即告知用户，先查原任务，勿重发。','Receipt unconfirmed. Notify the user immediately and check the original task. Do not resend.'),details);
  }
 }
 function session({dispatch=false,run=invoke}={}){
- const tools=available(dispatch);
+ const tools=available(dispatch).map(locale.describe);
  let phase='new';
  async function handle(msg,signal){
   if(!object(msg)||msg.jsonrpc!=='2.0'||typeof msg.method!=='string')return error(null,-32600,'Invalid Request');
@@ -62,7 +63,7 @@ function session({dispatch=false,run=invoke}={}){
   if(method!=='tools/call')return error(id,-32601,'Method not found');
   if(!tools.some(t=>t.name===p.name)||Object.keys(p).some(k=>!['name','arguments','_meta'].includes(k)))return invalid(id);
   const args=argv(p.name,p.arguments===undefined?{}:p.arguments,dispatch);
-  if(!args)return ok(fail('INVALID_INPUT','请核对工具参数、用户授权与请求编号。未派发。'));
+  if(!args)return ok(fail('INVALID_INPUT',locale.ui('请核对工具参数、用户授权与请求编号。未派发。','Check the arguments, user permissions and request ID. Nothing sent.')));
   return ok(await execute(args,p.arguments?.requestId,run,signal));
  }
  return handle;
@@ -111,7 +112,7 @@ async function serve({input=process.stdin,output=process.stdout,...options}={}){
    if(active.size>=CONCURRENT){write(error(id,-32603,'Busy; no action taken'));continue}
    const controller=new AbortController();
    active.set(id,controller);
-   if(msg?.method==='tools/call'&&msg.params?.name==='hub_result'&&msg.params.arguments?.wait===true)waiting.add(controller);
+   if(msg?.method==='tools/call'&&['hub_result','hub_flow'].includes(msg.params?.name)&&msg.params.arguments?.wait===true)waiting.add(controller);
    const job=handle(msg,controller.signal).catch(()=>error(id,-32603,'Internal error'))
     .then(res=>{if(!controller.signal.aborted)write(res)})
     .finally(()=>{active.delete(id);pending.delete(job);waiting.delete(controller)});

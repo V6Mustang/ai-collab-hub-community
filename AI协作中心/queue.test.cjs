@@ -260,3 +260,65 @@ test('ignore corrupt history, fail closed on a changed persistence path before d
   assert.equal(calls.length,0);
   assert.throws(()=>fresh.create(solo),e=>e.public);
 });
+
+test('incomplete materials stop all three adapters before delivery and persist the report across restart',async t=>{
+  const {queue:q,calls,saved,disk,open}=fixture(t);
+  const original=q.create(proposal);
+  const reports=[
+    '\uFEFF #3 **【材料不全】** 缺失第 8 页。',
+    '【已看图】\n[REPLY:#3] > [AGREE] [MATERIALS_INCOMPLETE] no audio',
+    '## [incomplete materials] missing row 2'
+  ];
+  calls[0].onDelta('partial');
+  calls.forEach((c,i)=>c.resolve({text:reports[i]}));
+  await next();
+  assert.equal(saved.length,0);assert.equal(calls.length,3);
+  const checkState=task=>{
+    assert.equal(task.status,'error');
+    task.jobs.forEach((j,i)=>{
+      assert.equal(j.status,'error');assert.equal(j.outputId,null);
+      assert.equal(j.text,reports[i]);assert.match(j.error,/材料不全.*未重发/);
+    });
+  };
+  checkState(q.get(original.id));checkState(disk(original.id));q.shutdown();
+  const restarted=open();checkState(restarted.get(original.id));assert.equal(calls.length,3);
+});
+test('incomplete materials mentions inside normal answers remain ordinary content',async t=>{
+  const {queue:q,calls,saved}=fixture(t);
+  const item=q.create(proposal);
+  ['说明中出现【材料不全】，仅作示例。','Footer: [MISSING_MATERIALS]','[AGREE] All documents are now available.']
+    .forEach((text,i)=>calls[i].resolve({text}));
+  await next();
+  assert.equal(q.get(item.id).status,'done');assert.equal(saved.length,3);
+});
+
+test('page facts are whitelisted by index, retained on failure and reload, reset on retry',async t=>{
+ const {queue:q,open,calls}=fixture(t);
+ const task=q.create(solo),pages=[{index:1,size:240000,through:12288}];
+ calls[0].onPages(pages);
+ calls[0].onPages([{...pages[0],path:'secret'}]);
+ calls[0].onPages([{...pages[0],through:240001}]);
+ calls[0].resolve({text:'【材料不全】没有后半部分'});await next();
+ const j=q.get(task.id).jobs[0];
+ assert.equal(j.status,'error');assert.deepEqual(j.pageReads,pages);
+ q.shutdown();const other=open();
+ assert.deepEqual(other.get(task.id).jobs[0].pageReads,pages);
+ other.act({action:'retry',id:task.id,agent:'codex',runId:j.runId});
+ assert.equal(other.get(task.id).jobs[0].pageReads,undefined);
+});
+test('restore a missing shared text copy locally, once and bound to the exact completed run',async t=>{
+ const {queue:q,calls,files,saved,open}=fixture(t);
+ const create=files.add,task=q.create(solo);
+ files.add=()=>{throw Error('store full')};
+ calls[0].resolve({text:'原回复'});await next();
+ const j=q.get(task.id).jobs[0];assert.equal(j.status,'done');assert.equal(j.outputId,null);
+ assert.equal(q.summaries(task.id)[0].jobs[0].copyMissing,true);
+ assert.throws(()=>q.restoreCopy(task.id,'codex','r-'+'0'.repeat(16)));
+ assert.throws(()=>q.restoreCopy(task.id,'gemini',j.runId));
+ assert.throws(()=>q.restoreCopy(task.id,'codex',j.runId));
+ files.add=create;
+ const first=q.restoreCopy(task.id,'codex',j.runId);assert.ok(first.jobs[0].outputId);
+ q.shutdown();const q2=open();
+ assert.equal(q2.restoreCopy(task.id,'codex',j.runId).jobs[0].outputId,first.jobs[0].outputId);
+ assert.equal(calls.length,1);assert.equal(saved.length,1);assert.equal(saved[0].body,'原回复');
+})

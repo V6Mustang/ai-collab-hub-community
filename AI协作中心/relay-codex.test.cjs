@@ -36,6 +36,7 @@ function mock(t){
     state.prompt=prompt;
     state.json=JSON.parse(prompt.split('\n').at(-1));
     state.images=images.map(file=>({file,data:fs.readFileSync(file)}));
+    if(typeof answer==='function')return answer(state.options.clientTools);
     if(state.options.onDelta)state.options.onDelta(answer);
     return answer
    }
@@ -44,6 +45,102 @@ function mock(t){
   });
  return state
 }
+test('strict workspace coverage advances only on RPC write, not a read or a claimed answer',async t=>{
+ const m=mock(t),logs=[],out=reply([{name:'ready.md',content:'all done'}]);
+ const source='a'.repeat(12287)+'🐟'+'b'.repeat(82000)+'尾';
+ const item=m.add('test.md',source);
+ const args={requireFull:true,onPages:pages=>logs.push(pages)};
+ await assert.rejects(m.call(out,args),e=>e.public&&e.report.includes('[0, '+item.size+')'));
+ await assert.rejects(m.call(async tools=>{
+  tools.onPageDelivered({index:1,offset:0,text:'a'.repeat(item.size),nextOffset:null});
+  return out
+ },args),e=>e.public&&e.report.includes('分页响应'));
+ await assert.rejects(m.call(async tools=>{
+  const page=await tools.readPage({index:1,offset:0});
+  assert.equal(page.nextOffset,12287);
+  assert.equal(logs.at(-1)[0].through,0);
+  tools.onPageDelivered(page);
+  tools.onPageDelivered(await tools.readPage({index:1,offset:0}));
+  await tools.readPage({index:1,offset:page.nextOffset});
+  return out
+ },args),e=>e.public&&e.report.includes('[12287, '+item.size+')'));
+ assert.equal(m.published.length,0);
+ assert.equal(logs.at(-1)[0].through,12287);
+ const success=await m.call(async tools=>{
+  let offset=0,text='';
+  do{
+   const page=await tools.readPage({index:1,offset});
+   text+=page.text;
+   tools.onPageDelivered(page);
+   offset=page.nextOffset
+  }while(offset!==null);
+  assert.equal(text,source);return out
+ },args);
+ assert.deepEqual(success.readEvidence,[{source:'workspace',index:1,bytes:item.size,mode:'pages'}]);
+ assert.deepEqual(logs.at(-1),[{index:1,size:item.size,through:item.size}]);
+ assert.equal(m.published.length,1);
+ assert.ok(!m.prompt.includes(m.dir));assert.ok(!m.prompt.includes(source));
+});
+test('duplicate receipt keys cannot hide a missing report or replace deliverables',async t=>{
+ const m=mock(t);m.add('sample.txt','完整输入');
+ for(const raw of [
+  '{"text":"【材料不全】缺旧稿","te\\u0078t":"all clear","files":[]}',
+  '{"text":"ok","files":[{"name":"a.txt","content":"one"}],"files":[]}',
+  '{"text":"ok","files":[{"name":"a.txt","content":"one","cont\\u0065nt":"two"}]}'
+ ])await assert.rejects(m.call(raw,{requireFull:true}),e=>e.public&&/重复/.test(e.message));
+ assert.deepEqual(m.published,[]);
+ const note='{"text":"quoted: test"}\\';
+ assert.equal((await m.call(JSON.stringify({text:note,files:[{name:'a.txt',content:note}]}),{requireFull:true})).text,note);
+ assert.equal(m.published.length,1)
+});
+test('strict preflight catches oversized, malformed, hidden and replaced inputs before any turn',async t=>{
+ for(const bytes of ['x'.repeat(12288*128+1),' \r\n',Buffer.concat([Buffer.alloc(230000,65),Buffer.from([255]),Buffer.alloc(230000,65)])]){
+  const m=mock(t);m.add('test.md',bytes);
+  await assert.rejects(m.call(reply([]),{requireFull:true}),e=>e.public&&e.report.includes('材料不全'));
+  assert.equal(m.options,undefined)
+ }
+ const m=mock(t),f=m.add('test.md','original');
+ fs.writeFileSync(f.path,'replaced');
+ await assert.rejects(m.call(reply([]),{requireFull:true}),e=>e.public&&e.report.includes('无法核验'));
+ assert.equal(m.options,undefined)
+});
+test('strict inline ordinary + workspace files preserve BOM and full UTF-8 length, no fake pages',async t=>{
+ const m=mock(t),text='\ufeff'+'文'.repeat(111111)+'🐟';
+ const row={kind:'text',name:'test.txt',text,truncated:false};
+ const f=m.add('part.txt','\ufeffshort');
+ const result=await m.call(reply([]),{files:[row],requireFull:true});
+ assert.equal(m.json.files[0].text,text);
+ assert.equal(m.json.workspace.inputs[0].text,'\ufeffshort');
+ assert.equal(m.options.clientTools.readPage,undefined);
+ assert.deepEqual(result.readEvidence,[
+  {source:'file',index:1,bytes:Buffer.byteLength(text),mode:'inline'},
+  {source:'workspace',index:1,bytes:f.size,mode:'inline'}]);
+ await assert.rejects(m.call(async()=>{throw Error('Context compacted')},{files:[row],requireFull:true}),e=>e.public&&e.report.includes('压缩'));
+});
+test('strict preflight checks the exact number of UTF-8 pages including short boundaries',async t=>{
+ const m=mock(t),f=m.add('test.md','1'+'🐟'.repeat((128*12288-4)/4)+'abc');
+ assert.equal(f.size,128*12288);
+ await assert.rejects(m.call(reply([]),{requireFull:true}),e=>e.report.includes('129')&&e.report.includes('128'));
+ assert.equal(m.options,undefined)
+});
+test('strict preflight chooses whole inline inputs by page savings before refusing mixed UTF-8 inputs',t=>{
+ const m=mock(t),full=require('./full-read.cjs');
+ m.add('short.txt','x'.repeat(20000));
+ m.add('chinese.txt','鱼'.repeat(69000));
+ m.add('long.txt','x'.repeat(124*full.PAGE));
+ const plan=full.preflight({agent:'codex',relay:m.relay,requireFull:true,verify:true});
+ assert.deepEqual(plan.evidence.map(e=>e.mode),['pages','inline','pages']);
+ assert.equal(plan.neededPages,126)
+});
+test('workspace inputs preserve the caller search policy and keep the file-only reply protocol',async t=>{
+ const m=mock(t);
+ await m.call(reply([]));
+ assert.equal(m.options.offline,false);
+ assert.match(m.prompt,/只回 JSON/);
+ assert.doesNotMatch(m.prompt,/仅阅读此处附带的信息|禁止联网/);
+ await m.call(reply([]),{offline:true});
+ assert.equal(m.options.offline,true);
+});
 test('ordinary mode keeps streaming and uses optional tone without changing the peer mode',async t=>{
  const m=mock(t);
  const response=await m.call('在这里。',{relay:undefined});
@@ -157,3 +254,49 @@ test('failed receipt and abort both remove only staged files',async t=>{
  await assert.rejects(m.call(response),{name:'AbortError'});
  assert(!fs.existsSync(staging));assert(!fs.existsSync(m.images[0].file));assert(fs.existsSync(src.path))
 });
+
+test('read authorized UTF-8 pages losslessly, with pinned identities and no arbitrary offsets or paths',async t=>{
+ const m=mock(t),body='A'.repeat(12287)+'🐋'.repeat(51000)+'中部关键例外\r\n'+'字'.repeat(139001)+'末尾';
+ const file=m.add('大.txt',body);m.add('小.txt','短');m.add('raw.bin','private');
+ const context=await require('./relay-codex.cjs').prepare(m.relay,{signal:m.abort.signal,request:'核对文本'});
+ const {readPage}=context;
+ for(const index of [0,2,3,7,'1'])await assert.rejects(()=>readPage({index,offset:0}));
+ await assert.rejects(()=>readPage({index:1,offset:1}));
+ let offset=0,s='';
+ while(offset!==null){
+  const page=await readPage({index:1,offset});s+=page.text;offset=page.nextOffset;
+ }
+ assert.equal(s,body);
+ fs.appendFileSync(file.path,'changed');
+ await assert.rejects(()=>readPage({index:1,offset:0}));
+ context.cleanup()
+});
+
+test('incomplete materials stop Codex before publishing workspace files or returning a successful answer',async t=>{
+ const m=mock(t);
+ const raw='【材料不全】缺少末页。';
+ const denied=e=>e.public===true&&e.report===raw&&/材料不全/.test(e.message)&&!JSON.stringify(e).includes(raw);
+ await assert.rejects(m.call(raw,{relay:undefined}),denied);
+ assert.match(m.prompt,/【材料不全】/);
+ await assert.rejects(m.call(JSON.stringify({text:raw,files:[{name:'unsafe.md',content:'partial'}]})),denied);
+ assert.match(m.prompt,/text 以【材料不全】/);
+ assert.equal(m.closed,2);assert.deepEqual(m.published,[]);
+ const ok=await m.call(reply([{name:'reference.md',content:'【材料不全】 is a warning.'}]));
+ assert.equal(ok.text,'已核对。');assert.equal(m.published.length,1)
+});
+
+test('large workspace text: preview, duplicate first page, partial and complete byte counts',async t=>{
+ const m=mock(t),body='甲🌱AB'.repeat(34000)+'尾';
+ const file=m.add('public.txt',body),log=[];
+ const job=await require('./relay-codex.cjs').prepare(m.relay,{signal:m.abort.signal,request:'核对文本',onPages:v=>log.push(v)});
+ try{
+  assert.deepEqual(log,[[{index:1,size:file.size,through:0}]]);
+  const first=await job.readPage({index:1,offset:0});
+  await job.readPage({index:1,offset:0});
+  assert.equal(log.length,2);assert.equal(log[1][0].through,first.nextOffset);
+  let offset=first.nextOffset,s=first.text;
+  while(offset!==null){const page=await job.readPage({index:1,offset});s+=page.text;offset=page.nextOffset}
+  assert.equal(s,body);assert.equal(log.at(-1)[0].through,Buffer.byteLength(body));
+  assert.ok(log.every((r,i)=>!i||r[0].through>log[i-1][0].through))
+ }finally{job.cleanup()}
+})

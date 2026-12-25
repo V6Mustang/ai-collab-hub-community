@@ -4,6 +4,8 @@
 
 适用于 Windows 本机初装。请先安装标准版 Node.js 到 Program Files，并使用当前用户的 Antigravity 桌面客户端。客户端需要支持本地项目、后台连接和 `agentapi send-message --as-user`。以下命令均在解压后的协作中心根目录运行。
 
+V2.7 本机修正版需新版 relay-ag.cjs。重启后核对心跳标记 `preferences=agent-default-v1`、`materials=full-v1` 及脚本摘要。普通文字、图片和工作区原件任务按本轮有校验的标记投递。专用连接过旧时请更新，勿改用旧离线投递。切回旧版前恢复对应脚本并重启。
+
 ## 准备专用项目
 
 1. 运行 `node connector/installer.cjs init`，生成 `connector/exchange`、`connector/reports` 和空白的 `connector/routes.local.json`。重复执行保留现有内容。

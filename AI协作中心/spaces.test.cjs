@@ -76,18 +76,18 @@ test('confirmed memory is restorable and distinct from decisions, projects and u
   assert.doesNotMatch(JSON.stringify(s.list()),/未确认|保留入口|明亮|新增天窗/);
   assert.deepEqual(new Spaces({root}).get(id),s.get(id));
 });
-test('context has a strict Unicode-safe budget and marks excerpts without dropping recent decisions',t=>{
+test('context preserves full memory and every decision including emoji',t=>{
   const {s}=fixture(t),id='home';
   s.act({id,action:'memory',text:'甲'+'🥥'.repeat(1999)});
   const verify=()=>{
     const out=s.context(id);
-    assert(out.length<=900&&out.isWellFormed());
-    assert.match(out,/节选/);
+    assert(out.length>2000&&out.isWellFormed());
+    assert.doesNotMatch(out,/节选/);
     return out;
   };
   assert.match(verify(),/甲/);
   for(let n=0;n<5;n++)s.act({id,action:'decision',text:n+'🥥'.repeat(249)});
-  assert.match(verify(),/甲[\s\S]*4🥥/);
+  assert.match(verify(),/甲🥥{1999}[\s\S]*4🥥[\s\S]*0🥥{249}/u);
   s.act({id,action:'memory',text:''});
   assert.doesNotMatch(verify(),/甲/);
 });

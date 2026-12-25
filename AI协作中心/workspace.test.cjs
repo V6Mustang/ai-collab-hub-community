@@ -11,9 +11,9 @@ function fixture(t){
  const temp=fs.realpathSync.native(os.tmpdir());
  const root=fs.mkdtempSync(path.join(temp,'hub-workspace-'));
  const calls=[],offline=new Set();
- const drivers={run:args=>new Promise(resolve=>{
+ const drivers={agents:()=>Object.fromEntries(agents.map(a=>[a,{vision:true,relay:true}])),run:args=>new Promise(resolve=>{
   const c={...args};
-  c.finish=text=>{c.finished=true;resolve({text,source:'stub',model:'synthetic'})};
+  c.finish=(text,extra={})=>{c.finished=true;resolve({text,...extra,source:'stub',model:'synthetic'})};
   if(c.files.some(f=>f.kind==='image'))c.imageBytes=fs.readFileSync(c.files.find(f=>f.kind==='image').imagePath);
   calls.push(c);
  })};
@@ -180,4 +180,222 @@ test('membership checks precede review intent writes, including post-summary dir
  assert.deepEqual(r.reviews.get(id),done);assert.equal(f.calls.length,7);assert(!f.w.busy());
  members(agents);r.reviews.act(edit);await f.settle();
  assert.equal(f.calls.length,8);assert.equal(r.reviews.get(id).status,'done');
+});
+
+test('agent defaults are inherited unless explicitly overridden, without treating a reference as the brief',async t=>{
+ const f=fixture(t),rt=f.home;
+ assert.deepEqual(rt.models.get(),{model:'',effort:''});
+ rt.create({topic:'分析为什么会出现离线调研，比较 online vs offline',agents,contexts:{gemini:'[offline] only attached data'}});
+ f.w.pump();await flush();
+ assert.equal(f.calls.length,3);
+ for(const c of f.calls){assert.equal(c.offline,false);assert.equal(c.modelChoice.effort,'');assert.equal(c.policy,'')}
+ await f.settle();
+ rt.changed({action:'model',model:'',effort:'low'});
+ f.restart();
+ assert.equal(f.home.models.get().effort,'low');
+ f.home.changed({action:'model',model:'',effort:''});
+ f.restart();assert.equal(f.home.models.get().effort,'');
+ for(const topic of [' [OFFLINE] Read the brief','【禁止联网】只看附件']){
+  f.home.create({topic,agents});f.w.pump();await flush();
+  assert.ok(f.calls.slice(-3).every(x=>x.offline===true&&x.topic===topic.trim()));await f.settle()
+ }
+ for(const mode of ['chat','auto']){
+  assert.throws(()=>f.home.flows.start({nonce:'checkoffline',mode,topic:'[offline] demo',agents,lead:'codex',budget:7,search:true}),/禁止联网/)
+ }
+ assert.equal(f.calls.length,9)
+})
+
+test('full UTF-16 histories, project decisions, and attachments survive queue reload with verified tool counts',async t=>{
+ const f=fixture(t),rt=f.home,prior='甲'.repeat(119994)+'\n关键例外🥥\n'+'乙'.repeat(119994);
+ const attachment='首'+'中'.repeat(95996)+'🥥尾';
+ const fileIds=[rt.files.add('原文.txt',Buffer.from(attachment)).id];
+ rt.changed({action:'memory',text:'记'.repeat(3997)+'尾条款'});
+ const task=rt.create({topic:'检查',agents,contexts:Object.fromEntries(agents.map(a=>[a,prior])),fileIds});
+ assert.equal(f.calls.length,3);
+ for(const c of f.calls){
+  assert.ok(c.context.includes('尾条款'));assert.ok(c.context.endsWith(prior));
+  assert.equal(c.files[0].text,attachment);assert.equal(c.files[0].truncated,false);
+  c.finish('已收到',c.agent==='codex'?{toolCounts:{hub_calculate:2}}:{});
+ }
+ await f.settle();f.restart();
+ const saved=f.home.queue.get(task.id);
+ assert.ok(saved.inputs.claude.endsWith(prior));assert.equal(f.home.queue.unreadable,0);
+ assert.deepEqual(saved.jobs[0].toolCounts,{hub_calculate:2});
+ assert.ok(!saved.jobs[1].toolCounts)
+});
+test('context or material overflow refuses the entire batch before the first dispatch',async t=>{
+ const f=fixture(t),rt=f.home;
+ assert.throws(()=>rt.create({topic:'核对',agents,contexts:{gemini:'a'.repeat(240001)}}),/240,000/);
+ const fileIds=[rt.files.add('长.txt',Buffer.from('x'.repeat(96001))).id];
+ assert.throws(()=>rt.create({topic:'核对',agents,fileIds}),/96,000/);
+ assert.equal(f.calls.length,0);assert.equal(rt.queue.list().length,0)
+});
+
+
+const {randomUUID}=require('node:crypto');
+const missing='【材料不全】缺少支持文件';
+const patchFor=(c,note='补充信息')=>({id:c.taskId,taskId:c.taskId,agent:c.agent,runId:c.runId,nonce:randomUUID(),note});
+const proofFor=c=>require('./full-read.cjs').preflight({...c,verify:true}).evidence;
+const upload=async(rt,name,body,lead='codex')=>{
+ const bytes=Buffer.from(body);
+ const {id}=await rt.relay.action({action:'begin',name,size:bytes.length,lead},rt);
+ await rt.relay.chunk(lead,id,0,bytes);
+ await rt.relay.action({action:'finish',id,lead},rt);
+ return id
+};
+test('member supplement is bound to one failed run, its original inputs, current project and one durable nonce',async t=>{
+ const f=fixture(t),a=f.home,b=f.w.get(a.changed({action:'create',name:'elsewhere',members:agents}).id);
+ const old=a.files.add('initial.md',Buffer.from('primary'));
+ const addition=a.files.add('extra.txt',Buffer.from('peer-private material'));
+ const foreign=b.files.add('extra.txt',Buffer.from('different project'));
+ const privateRelay=await upload(b,'other.txt','outside');
+ const {id}=a.create({topic:'topic',agents,fileIds:[old.id],contexts:{claude:'context-v1'},instructions:{claude:'original brief'}});
+ const [codex,claude,gemini]=f.calls;
+ codex.finish('completed');claude.finish(missing);gemini.finish(missing);await flush();
+ const before=a.queue.get(id),patch={...patchFor(claude,'补充资料甲'),fileIds:[addition.id],requireFull:true};
+ for(const changes of [{fileIds:[foreign.id]},{fileIds:[before.jobs[0].outputId]},{relayIds:[privateRelay]},{agent:'gemini'},{runId:codex.runId},{instruction:'bad'},{id:'a-'+id.slice(2)},
+  {lead:'claude'},{requireFull:'true'},{fileIds:[old.id]},{removeFileIds:[addition.id]},{fileIds:null},{fileIds:[],note:' ',removeFileIds:[old.id]},
+  {note:'x'.repeat(12001)},{nonce:'one'},{id:'other'},patchFor(codex)]){
+  rejected(()=>a.supplement({...patch,...changes}));
+ }
+ rejected(()=>a.control({...patch,action:'supplement'}));
+ assert.deepEqual(a.queue.get(id),before);assert.equal(f.calls.length,3);
+ const started=a.supplement(patch);
+ assert.equal(started.id,id);assert.equal(f.calls.length,4);
+ assert.deepEqual(a.supplement({...patch,action:'supplement'}),started);
+ rejected(()=>a.supplement({...patch,note:'changed'}));rejected(()=>a.supplement({...patch,nonce:randomUUID()}));
+ const c=f.calls[3];assert.equal(c.agent,'claude');assert.notEqual(c.runId,claude.runId);
+ assert.equal(c.instruction,'original brief');assert.equal(c.topic,'topic');assert.equal(c.requireFull,true);
+ assert.match(c.context,/context-v1[\s\S]*补充资料甲/);assert.doesNotMatch(c.context,/缺少支持文件/);
+ assert.deepEqual(c.files.map(row=>row.text),['primary','peer-private material']);
+ assert.deepEqual(started.fileIds,[old.id]);assert.deepEqual(started.jobs[0],before.jobs[0]);
+ assert.deepEqual(started.jobs[2],before.jobs[2]);assert.equal(a.canRemove(addition.id),false);
+ assert.equal(started.jobs[1].supplements[0].report,missing);
+ c.finish('verified',{readEvidence:proofFor(c)});await flush();
+ const next=a.supplement(patchFor(gemini,'仅乙'));
+ assert.equal(f.calls.length,5);assert.deepEqual(f.calls[4].files.map(f=>f.id),[old.id]);
+ assert.doesNotMatch(f.calls[4].context,/补充资料甲|peer-private|context-v1/);assert.equal(f.calls[4].requireFull,false);
+ assert.equal(next.jobs[1].status,'done');assert.deepEqual(next.jobs[1].readEvidence,proofFor(c));
+ await f.settle();f.restart();assert.equal(f.home.queue.unreadable,0);
+ assert.equal(f.home.supplement(patch).status,'done');assert.equal(f.calls.length,5);
+ assert.deepEqual(f.home.queue.get(id).jobs[1].supplements,started.jobs[1].supplements);
+});
+test('strict input and proof are verified before success; repeated supplements and ordinary retry retain strictness and original usage',async t=>{
+ const f=fixture(t),rt=f.home,photo=rt.files.add('photo.png',pixel);
+ const text='a'.repeat(98000)+'尾声',doc=rt.files.add('long.txt',Buffer.from(text));
+ const bin=await upload(rt,'broken.txt',Buffer.from([0x80,0xff]));
+ const req={agents:['codex'],topic:'review',requireFull:true};
+ for(const data of [{},{fileIds:[photo.id]},{relayIds:[bin]},{requireFull:1},{fileIds:[doc.id],imageMode:'original'}])rejected(()=>rt.create({...req,...data}));
+ assert.equal(f.calls.length,0);
+ const {id}=rt.create({...req,fileIds:[doc.id]});const first=f.calls[0];
+ assert.equal(first.files[0].text,text);assert.equal(first.onRecovery,undefined);
+ const usage={input:30,output:12,cached:17};
+ first.onUsage({...usage,cached:77});assert.equal(rt.queue.get(id).jobs[0].usage,undefined);
+ first.onUsage(usage);first.finish('unsupported');await flush();
+ assert.match(rt.queue.get(id).jobs[0].error,/材料不全/);assert.equal(rt.queue.get(id).jobs[0].outputId,null);
+ rejected(()=>rt.supplement({...patchFor(first),requireFull:false}));
+ rejected(()=>rt.supplement({...patchFor(first),removeFileIds:[doc.id]}));
+ const second=rt.supplement(patchFor(first,'read all')).jobs[0];
+ assert.deepEqual(second.supplements[0].usage,usage);assert.equal(second.requireFull,true);
+ const fake=proofFor(f.calls[1]);fake[0].bytes--;f.calls[1].finish('wrong byte count',{readEvidence:fake});await flush();
+ assert.equal(rt.queue.get(id).jobs[0].status,'error');
+ const third=rt.supplement(patchFor(f.calls[1],'double check')).jobs[0];
+ f.calls[2].finish('');await flush();
+ assert.equal(rt.queue.get(id).jobs[0].status,'error');
+ rejected(()=>rt.supplement(patchFor(f.calls[2])));
+ rt.control({id,agent:'codex',runId:third.runId,action:'retry'});
+ const fourth=f.calls[3];assert.equal(fourth.requireFull,true);assert.deepEqual(fourth.files,first.files);
+ assert.equal(fourth.context,f.calls[2].context);assert.match(fourth.context,/read all[\s\S]*double check/);
+ fourth.finish('repaired',{readEvidence:proofFor(fourth)});await flush();f.restart();
+ const t2=f.home.queue.get(id);assert.equal(t2.status,'done');assert.equal(t2.jobs[0].supplements.length,2);
+ assert.equal(t2.jobs[0].requireFull,true);assert.deepEqual(t2.jobs[0].readEvidence,proofFor(fourth))
+});
+test('unavailable originals can be explicitly replaced for this job; images require fresh consent, and used originals are pinned',async t=>{
+ const f=fixture(t),rt=f.home,image=rt.files.add('photo.png',pixel);
+ const old=rt.files.add('old.md',Buffer.from('old'));
+ const oldRelay=await upload(rt,'old.md','stale'),relayId=await upload(rt,'new.md','ready');
+ const {id}=rt.create({topic:'check',agents:['gemini'],fileIds:[old.id],relayIds:[oldRelay]});
+ for(let i=0;i<50&&!f.calls.length;i++)await new Promise(r=>setTimeout(r,4));
+ await f.settle(()=>missing);rt.files.remove(old.id);
+ await rt.relay.action({action:'remove',id:oldRelay,lead:'codex'},rt);
+ const patch={...patchFor(f.calls[0],''),fileIds:[image.id],relayIds:[relayId],removeFileIds:[old.id],removeRelayIds:[oldRelay],imageMode:'original'};
+ for(const extra of [{removeFileIds:[]},{removeRelayIds:[]},{imageMode:undefined},{requireFull:true}]){
+  rejected(()=>rt.supplement({...patch,...extra}));
+ }
+ rt.supplement(patch);assert.equal(rt.canRemove(image.id),false);
+ await assert.rejects(rt.relay.action({action:'remove',id:relayId,lead:'codex'},rt),/仍有任务/);
+ for(let i=0;i<50&&f.calls.length<2;i++)await new Promise(r=>setTimeout(r,4));
+ const c=f.calls[1];assert.equal(c.taskId,id);assert.deepEqual(c.imageBytes,pixel);assert.equal(c.imageMode,'original');
+ assert.deepEqual(c.relay.inputs.map(f=>f.id),[relayId]);assert.equal(c.onRecovery,undefined);
+ await f.settle();assert.equal(fs.existsSync(c.files[0].imagePath),false);f.restart();
+ const next=f.home.queue.get(id);assert.equal(next.status,'done');assert.deepEqual(next.fileIds,[old.id]);assert.deepEqual(next.relayIds,[oldRelay]);
+ assert.deepEqual(next.jobs[0].effectiveFileIds,[image.id]);assert.deepEqual(next.jobs[0].effectiveRelayIds,[relayId]);
+});
+
+test('a preflight refusal preserves safe PNG diagnostics and accepts a clean replacement with no earlier driver call',async t=>{
+ const f=fixture(t),rt=f.home,old=await upload(rt,'frame.PNG',Buffer.concat([pixel,Buffer.from('private')]));
+ const {id}=rt.create({topic:'verify',agents:['codex'],relayIds:[old]});
+ for(let i=0;i<60&&rt.queue.get(id).status!=='error';i++)await new Promise(r=>setTimeout(r,4));
+ const j=rt.queue.get(id).jobs[0];assert.match(j.error,/7 字节/);assert.doesNotMatch(j.error,/private/);
+ assert.equal(j.blockedBeforeDispatch,true);assert.equal(f.calls.length,0);
+ f.restart();assert.equal(f.home.queue.unreadable,0);
+ const ok=await upload(f.home,'fixed.png',pixel);
+ f.home.supplement({...patchFor({...j,taskId:id},''),removeRelayIds:[old],relayIds:[ok]});
+ for(let i=0;i<60&&!f.calls.length;i++)await new Promise(r=>setTimeout(r,4));
+ assert.equal(f.calls.length,1);assert.equal(f.calls[0].relay.inputs[0].id,ok);
+ await f.settle();assert.equal(f.home.queue.get(id).status,'done')
+});
+test('busy projects take turns per member under sustained load, never leaking memory or losing FIFO on reconnection',async t=>{
+ const f=fixture(t),count=5,turns=8,projects=[f.home];
+ for(let i=1;i<count;i++)projects.push(f.w.get(f.home.changed({action:'create',name:'Round '+i,members:agents}).id));
+ const ids=new Map();
+ f.offline.add('gemini');
+ for(const [i,rt] of projects.entries()){
+  rt.changed({action:'memory',text:'Project '+i});
+  for(let n=0;n<turns;n++){
+   const topic=i+'.'+n;
+   ids.set(topic,rt.create({topic,agents}).id)
+  }
+ }
+ assert.deepEqual(f.calls.map(x=>x.agent),['codex','claude']);
+ f.offline.clear();f.w.pump();
+ for(let turn=0;turn<count*turns;turn++){
+  const inflight=f.calls.filter(c=>!c.finished);
+  assert.deepEqual(inflight.map(x=>x.agent).sort(),[...agents].sort());
+  const expected=(turn%count)+'.'+Math.floor(turn/count);
+  for(const c of inflight){
+   assert.equal(c.topic,expected);assert.equal(c.taskId,ids.get(expected));
+   const markers=c.context.match(/Project \d+/g);
+   assert.deepEqual(markers,['Project '+turn%count])
+  }
+  await f.settle(c=>c.agent+' project '+c.topic)
+ }
+ assert.equal(f.calls.length,turns*count*agents.length);
+ f.restart();
+ for(const rt of projects){
+  const tasks=f.w.get(rt.id).queue.list();
+  assert.equal(tasks.length,turns);
+  for(const task of tasks)assert.equal(task.status,'done')
+ }
+ assert.equal(f.calls.length,turns*count*agents.length)
+});
+test('pausing one waiter never stalls the next eligible project',async t=>{
+ const f=fixture(t),a=f.home;
+ const [b,c]=['B','C'].map(name=>f.w.get(a.changed({action:'create',name,members:agents}).id));
+ const enqueue=(rt,topic)=>rt.create({topic,agents:['codex']}).id;
+ enqueue(a,'A');enqueue(a,'A2');const id=enqueue(b,'B');enqueue(c,'C');
+ b.control({id,action:'pause'});
+ await f.settle();assert.equal(f.calls[1].topic,'C');
+ b.control({id,action:'resume'});await f.settle();assert.equal(f.calls[2].topic,'A2');
+ await f.settle();assert.equal(f.calls[3].topic,'B');
+ await f.settle();assert(!f.w.busy())
+});
+test('a stop while workspace preparation settles cannot enter the driver afterwards',async t=>{
+ const f=fixture(t),rt=f.home;
+ const {id}=rt.create({topic:'Cancel before dispatch',agents:['codex'],relayIds:[]});
+ assert.equal(f.calls.length,0);
+ rt.control({id,action:'stop'});await flush();f.w.pump();
+ assert.equal(f.calls.length,0);assert.equal(rt.queue.get(id).status,'stopped');
+ rt.create({topic:'Next',agents:['codex']});assert.equal(f.calls[0].topic,'Next');
+ await f.settle();
 });
