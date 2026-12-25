@@ -14,7 +14,8 @@
   "bytes": 19605797,
   "sha256": "8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7",
   "installer": {
-    "url": "https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs",
+    "url": "https://v6mustang.github.io/ai-collab-hub-community/installers/v2.8.4/install.cjs",
+    "source_url": "https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs",
     "sha256": "3b3297eb21b65ae788c9acf6039bb590c598c23f24f32b3b42b354fbe8eb01d6"
   },
   "client_mode": "local terminal",

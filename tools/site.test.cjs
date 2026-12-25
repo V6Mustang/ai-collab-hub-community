@@ -38,3 +38,23 @@ test('Pages artwork guide points at the published user manual and license', () =
   assert.ok(artwork.includes('](./LICENSE.txt)'));
   assert.match(read('LICENSE.txt'), /MIT License/);
 });
+
+test('both guides and the public installer mirror agree with the tagged file',()=>{
+  const meta=JSON.parse(read('release.json')), {version,installer}=meta;
+  const name='installers/'+version+'/install.cjs';
+  assert.equal(installer.url,pages+name);
+  assert.equal(installer.source_url,'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/'+version+'/tools/install.cjs');
+  const source=fs.readFileSync(path.join(__dirname,'install.cjs'));
+  assert.deepEqual(fs.readFileSync(path.join(docs,name)),source);
+  assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),installer.sha256);
+  for(const doc of ['install.md','install.en.md']){
+    const guide=read(doc);
+    const at=guide.indexOf(installer.url),secondary=guide.indexOf(installer.source_url);
+    assert.ok(at>0&&secondary>at);
+    const verify=guide.indexOf('Get-FileHash',secondary);
+    assert.ok(verify>secondary&&guide.indexOf(installer.sha256,verify)>verify);
+    assert.ok(guide.indexOf('--check --version '+version+' --sha256 '+meta.sha256)>verify);
+    assert.match(guide.slice(verify,verify+240),/throw 'Installer mismatch'/);
+  }
+  assert.ok(read('llms.txt').includes(installer.url));
+});

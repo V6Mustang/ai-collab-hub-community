@@ -11,6 +11,14 @@ for(const image of ['white-dragon','claude-amber','gemini','gemini-base','costum
 }
 fs.writeFileSync(path.join(docs,'.nojekyll'),'');
 const release=JSON.parse(fs.readFileSync(path.join(docs,'release.json'),'utf8'));
+// Ship the reviewed installer through Pages as well as the tagged source.
+if(!/^v\d+\.\d+\.\d+$/.test(release.version))throw Error('Invalid version');
+const installer=fs.readFileSync(path.join(root,'tools','install.cjs'));
+const digest=require('node:crypto').createHash('sha256').update(installer).digest('hex');
+if(digest!==release.installer.sha256)throw Error('Installer differs from the pinned release');
+const mirror=path.join(docs,'installers',release.version);
+fs.mkdirSync(mirror,{recursive:true});
+fs.writeFileSync(path.join(mirror,'install.cjs'),installer);
 const guide=release.source+'/blob/'+release.version+'/AI协作中心/USER_GUIDE.en.md';
 for (const file of ['ARTWORK.md','ARTWORK.en.md']) {
  const markdown=fs.readFileSync(path.join(app,file),'utf8')

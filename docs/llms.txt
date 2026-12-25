@@ -32,6 +32,7 @@
 - [自己动手改](https://v6mustang.github.io/ai-collab-hub-community/make.html) Interactive Chinese tutorial for beginners. Use a clean main-branch source copy and the simulated preview described in the repository's AGENTS.md. No access to daily data or real dispatch is needed.
 - [Source repository](https://github.com/V6Mustang/ai-collab-hub-community): Maintainer and community issues.
 - [Agent installation guide](https://v6mustang.github.io/ai-collab-hub-community/install.en.md) and [中文安装指南](https://v6mustang.github.io/ai-collab-hub-community/install.md) Windows Node.js 24+ installation with preflight. Requires user authorization.
+- [Installer v2.8.4](https://v6mustang.github.io/ai-collab-hub-community/installers/v2.8.4/install.cjs) · SHA-256 `3b3297eb21b65ae788c9acf6039bb590c598c23f24f32b3b42b354fbe8eb01d6`. If the transfer fails, use the tagged source_url in the manifest. Always verify the bytes before running. Stop on any mismatch.
 - [Release manifest](https://v6mustang.github.io/ai-collab-hub-community/release.json): Version, install script, archive and checksums.
 - [Latest stable release](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest): Download the Windows asset.
 - [User FAQ](https://v6mustang.github.io/ai-collab-hub-community/FAQ.md): Privacy, permissions, accounts and desktop pets.

@@ -2,6 +2,7 @@
 /AI协作中心/** -text
 /tools/** -text
 /docs/art/** -text
+/docs/installers/** -text
 /docs/*.md text eol=lf
 /*.md text eol=lf
 *.cmd whitespace=cr-at-eol

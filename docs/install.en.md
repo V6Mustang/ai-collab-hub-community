@@ -22,11 +22,17 @@ This guide grants no permissions. Follow the user's actual request. Install on t
 2. **Verify sources.** Use the latest stable, published release of `V6Mustang/ai-collab-hub-community`. Match the manifest's `version`, `file`, `bytes` and `sha256` to the release's `tag_name` and Windows asset `name`, `size` and `digest` after stripping the `sha256:` prefix. If GitHub explicitly rate-limits anonymous API requests, the installer accepts only the official Pages manifest matching its pinned v2.8.4 digest, size, owner and URL and reports `source=verified-pages-manifest`. Verify the [stable release page](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) separately. No token is required. Resolve mismatches before proceeding. Use the Windows asset rather than the automatically generated source archives.
 3. **Preflight.** Use a new empty working directory. This guide pins v2.8.4. Confirm that version, verify the installer digest and inspect the source before executing it. Never pipe an HTTP response into an interpreter.
 
+Download the installer from the versioned Pages directory first. If the download fails, use the same tagged file on GitHub. Stop on any checksum mismatch and do not run the script.
+
 ~~~powershell
 $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath '.\tools') { throw 'Choose a new empty directory.' }
 New-Item -ItemType Directory -Path '.\tools' | Out-Null
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs' -OutFile '.\tools\install.cjs'
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://v6mustang.github.io/ai-collab-hub-community/installers/v2.8.4/install.cjs' -TimeoutSec 30 -OutFile '.\tools\install.cjs' -ErrorAction Stop
+} catch {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs' -TimeoutSec 30 -OutFile '.\tools\install.cjs' -ErrorAction Stop
+}
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '3b3297eb21b65ae788c9acf6039bb590c598c23f24f32b3b42b354fbe8eb01d6') { throw 'Installer mismatch' }
 Get-Content -LiteralPath '.\tools\install.cjs'
 ~~~

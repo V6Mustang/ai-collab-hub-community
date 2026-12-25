@@ -24,11 +24,17 @@ This page grants no permissions. Follow the user's actual request. Install only 
 2. **确定来源**　仅使用 `V6Mustang/ai-collab-hub-community` 的最新非草稿、非预发行 Release。对照上方清单的 `version`、`file`、`bytes`、`sha256` 与稳定版 API 的 `tag_name`、Windows 资产 `name`、`size`、`digest`（去掉 `sha256:` 前缀）。若匿名 API 明确限流，安装器只接受与内置 v2.8.4 摘要、文件大小、作者和下载地址全部匹配的官网清单，返回 source=verified-pages-manifest。此时可从 [稳定发行页](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest) 核对版本，不需要提供令牌。发现页面与 Release 版本不同，先查看匹配版本的说明，避免混装。不要下载自动生成的源码 ZIP 作为运行包。
 3. **预检**　在一个新建的空工作目录使用下列 PowerShell。检查安装器源码和校验值后再运行。这里固定到 v2.8.4，先确保它是用户要的版本。不要把网络响应直接传给解释器。
 
+安装脚本优先从官方 Pages 的版本目录下载。遇到下载错误才改用 GitHub 同一标签的源码。如果任一下载完成后摘要不符，立即停止，不得运行。
+
 ~~~powershell
 $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath '.\tools') { throw 'Choose a new empty directory.' }
 New-Item -ItemType Directory -Path '.\tools' | Out-Null
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs' -OutFile '.\tools\install.cjs'
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://v6mustang.github.io/ai-collab-hub-community/installers/v2.8.4/install.cjs' -TimeoutSec 30 -OutFile '.\tools\install.cjs' -ErrorAction Stop
+} catch {
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/V6Mustang/ai-collab-hub-community/v2.8.4/tools/install.cjs' -TimeoutSec 30 -OutFile '.\tools\install.cjs' -ErrorAction Stop
+}
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath '.\tools\install.cjs').Hash -ne '3b3297eb21b65ae788c9acf6039bb590c598c23f24f32b3b42b354fbe8eb01d6') { throw 'Installer mismatch' }
 Get-Content -LiteralPath '.\tools\install.cjs'
 ~~~
