@@ -6,6 +6,12 @@
 
 下载并完整解压 [V2.8.4 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip)，双击「第一次使用.html」或英文入口「Start Here.html」。点「开始体验」，让三位成员一起筹办读书会。中途选「只剩 20 分钟」或「免自我介绍」，看看时间表怎么变。示范使用内置内容，离线可玩，不需要安装 Node.js，不写入任务历史。
 
+## 喜欢 B 站的 AI娘日常，能先玩玩 AI桌宠吗？
+
+可以。[点开网页桌宠](https://v6mustang.github.io/ai-collab-hub-community/#companions)，戳戳抱着白饭的蓝色大肥鱼，看看她肯不肯承认自己是鱼。每位 AI伙伴都有预设台词，点按不消耗模型额度。她们只在网页里活动，切到别的软件时不会跟过去。
+
+这些二次元桌宠的灵感来自 B 站的 AI娘化、AI拟人二创。这里用 GPT龙娘的白龙形象代表 Codex。你可以请 Claude大小姐写代码、让 Gemini猫娘做评审，分工由你定。DeepSeek娘目前只负责捧碗，不能参加 AI群聊或接任务。想改一版开源桌宠？代码采用 MIT，改绘或分享形象前请看[角色出处和美术许可](https://v6mustang.github.io/ai-collab-hub-community/credits.html)。
+
 ## 「体验示范」和「填入示例」有什么区别？
 
 在「新建任务」页点「体验示范」会另开页面，保留你正在写的草稿。「填入示例」会把示例写进真实任务草稿。核对收件人、内容和材料，决定好再点派发。真实派发可能消耗账号额度。

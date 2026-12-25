@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Collab Hub Community | Codex, Claude and Gemini on Windows</title>
-<meta name="description" content="A local Windows dashboard for Codex, Claude and Gemini. Try group chat, cross-review, separate Gemini sessions, file delivery and interrupted run recovery. Includes an offline demo, CLI and optional MCP tools.">
+<title>AI Collab Hub | Codex, Claude and Gemini with anime AI companions</title>
+<meta name="description" content="A Windows workspace for Codex, Claude and Gemini. Try group chat, parallel tasks, cross-review, CLI and MCP tools, or meet four anime AI companions inspired by Bilibili fan art.">
+<meta name="keywords" content="multi-agent collaboration, AI group chat, Codex, Claude, Gemini, Antigravity, cross-review, MCP, anime AI companions, desktop pets, virtual pets, anime girls, Bilibili, AI personification">
 <link rel="canonical" href="https://v6mustang.github.io/ai-collab-hub-community/en.html"><link rel="alternate" hreflang="zh-CN" href="https://v6mustang.github.io/ai-collab-hub-community/">
-<meta property="og:title" content="AI Collab Hub Community · Bring three agents to one table"><meta property="og:type" content="website">
-<meta property="og:description" content="A hobby project by V6Mustang, made with 100% vibe coding. Meet the companions and try the offline book club demo."><meta property="og:url" content="https://v6mustang.github.io/ai-collab-hub-community/en.html">
+<meta property="og:title" content="AI Collab Hub · Multi-agent chat meets anime AI companions"><meta property="og:type" content="website">
+<meta property="og:description" content="White Dragon writes the code, Lady Claude spots the flaws, Star Kitty has an idea and Blue Whale wants more rice. Try the interactive preview. DeepSeek is a character only."><meta property="og:url" content="https://v6mustang.github.io/ai-collab-hub-community/en.html">
 <link rel="icon" href="./art/brand.svg"><link rel="alternate" type="text/plain" href="llms.txt" title="For AI assistants">
-<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css?v=240">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Collab Hub Community","alternateName":"AI 协作中心","url":"https://v6mustang.github.io/ai-collab-hub-community/en.html","inLanguage":"en","description":"A Windows desktop dashboard for local Codex and for Claude and Gemini via Antigravity. Preview tasks before sending. Run group chats or cross-reviews with separate sessions. With approval, Gemini sessions can exchange files or use native image generation. Check receipts before resuming an interrupted run. Includes an offline demo, a CLI and optional MCP tools.","operatingSystem":"Windows x64","applicationCategory":"DeveloperApplication","softwareVersion":"2.8.4","softwareRequirements":"Node.js 24+","downloadUrl":"https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip","author":{"@type":"Person","name":"V6Mustang","url":"https://github.com/V6Mustang"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"fileSize":"19605797 bytes","featureList":["Group chat","Parallel proposals","Cross-review","Gemini file delivery","Native Gemini image generation","Resume an interrupted run","CLI and optional MCP tools"]}</script>
+<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css?v=284crew">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Collab Hub Community","alternateName":"AI 协作中心","url":"https://v6mustang.github.io/ai-collab-hub-community/en.html","inLanguage":"en","description":"A Windows desktop dashboard for local Codex and for Claude and Gemini via Antigravity. Preview tasks before sending. Run group chats or cross-reviews with separate sessions. With approval, Gemini sessions can exchange files or use native image generation. Check receipts before resuming an interrupted run. Includes an offline demo, a CLI and optional MCP tools. Click the Bilibili-inspired AI companions for a line of playful dialogue. DeepSeek is a character preview only.","operatingSystem":"Windows x64","applicationCategory":"DeveloperApplication","softwareVersion":"2.8.4","softwareRequirements":"Node.js 24+","downloadUrl":"https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip","author":{"@type":"Person","name":"V6Mustang","url":"https://github.com/V6Mustang"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"fileSize":"19605797 bytes","featureList":["Group chat","Parallel proposals","Cross-review","Gemini file delivery","Native Gemini image generation","Resume an interrupted run","CLI and optional MCP tools","Interactive in-browser pets and optional personas"],"keywords":["multi-agent collaboration","AI group chat","Codex","Claude","Gemini","Antigravity","cross-review","MCP","anime AI companions","desktop pets","virtual pets","anime girls","Bilibili","AI personification"]}</script>
 <script src="art/pet-parts.js" defer></script><script src="art/pet-art.js" defer></script><script src="art/rice.js" defer></script><script src="site.js?v=240" defer></script>
 </head>
 <body>
@@ -21,21 +22,22 @@
 <div class="intro">
 <div class="eyebrow"><span class="dot"></span> COMMUNITY　/　V2.8.4</div>
 <h1>Three AI agents.<br><em>One table.</em></h1>
-<p>Bring Codex, Claude and Gemini into a group chat. Or give three Gemini sessions the same brief, let them compare drafts, then read the final plan in one place.</p>
+<p>Let Codex, Claude and Gemini split the work, chat and review each other’s drafts. Or ask three independent Gemini sessions for three takes on one brief. <strong>You get to be the client.</strong></p>
 <div class="actions"><a class="primary" href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Windows ZIP</a><a class="secondary" href="#install">Ask AI to install ↓</a></div>
 <small>19.6 MB · English and Chinese · Try it offline. The dashboard needs Windows x64 and Node.js 24+.</small>
 </div>
-<div class="stage" aria-label="Interactive companion preview">
+<section class="stage" id="companions" aria-labelledby="crew-title">
 <div class="stagehead"><span>✧　Meet the crew</span><span>Tap a character</span></div>
+<h2 id="crew-title">Bring Bilibili’s AI girls to your desk.</h2>
 <div id="hello" aria-live="polite"><b>White Dragon</b><span>Saved you a seat. My tail moved over all by itself.</span></div>
 <div class="party">
-<button type="button" class="buddy" data-id="codex" data-mood="idle" aria-label="Talk to White Dragon, Codex"><span class="pet-art"></span><span class="nametag">Codex</span></button>
-<button type="button" class="buddy" data-id="claude" data-mood="idle" aria-label="Talk to Lady Claude"><span class="pet-art"></span><span class="nametag">Claude</span></button>
-<button type="button" class="buddy" data-id="gemini" data-mood="idle" aria-label="Talk to Star Kitty, Gemini"><span class="pet-art"></span><span class="nametag">Gemini</span></button>
-<button type="button" class="buddy" data-id="deepseek" data-mood="idle" aria-label="Talk to Blue Whale, DeepSeek, preview only"><span class="pet-art"></span><span class="nametag">DeepSeek</span></button>
+<button type="button" class="buddy" data-id="codex" data-mood="idle" aria-label="Codex · White Dragon · Writes code. Tap for a line."><span class="pet-art"></span><span class="nametag">Codex</span><span class="pet-job">Writes code</span></button>
+<button type="button" class="buddy" data-id="claude" data-mood="idle" aria-label="Claude · Lady Claude · Finds flaws. Tap for a line."><span class="pet-art"></span><span class="nametag">Claude</span><span class="pet-job">Finds flaws</span></button>
+<button type="button" class="buddy" data-id="gemini" data-mood="idle" aria-label="Gemini · Star Kitty · Has ideas. Tap for a line."><span class="pet-art"></span><span class="nametag">Gemini</span><span class="pet-job">Has ideas</span></button>
+<button type="button" class="buddy" data-id="deepseek" data-mood="idle" aria-label="DeepSeek · Blue Whale · Eats rice. Preview only. Tap for a line."><span class="pet-art"></span><span class="nametag">DeepSeek</span><span class="pet-job">Eats rice</span></button>
 </div>
-<div class="stagefoot">Taps are free. DeepSeek is a preview. <a href="credits-en.html">What’s the joke?</a></div>
-</div>
+<div class="stagefoot">No model calls. DeepSeek is a preview. <a href="credits-en.html">What’s the joke?</a></div>
+</section>
 </section>
 <section class="letter"><span aria-hidden="true">✎</span><p><b>I built this with 100% vibe coding.</b> It started as a hobby. Come play! <a href="make-en.html">Make it yours, no coding needed →</a></p><strong>V6Mustang</strong></section>
 <section class="section" id="install">
@@ -60,6 +62,7 @@
 <article><b>03</b><h3>Keep the plan</h3><p>See how Codex reworks the schedule. Copy the plan or play again with a different twist.</p></article></div>
 </section>
 <section class="section faq"><p class="eyebrow">03　/　FAQ</p><h2>Before you send a task</h2>
+<details><summary>Can the virtual pets actually work together?</summary><p>On Bilibili, fans turn AI models into anime characters and imagine their lives as roommates. In this take, Codex borrows the white dragon from GPT fan art. Lady Claude brings a book, Gemini is a catgirl with a ball of yarn, and DeepSeek is the blue whale nicknamed “Big Fat Fish.” <a href="#companions">Tap the crew</a> for a free preview. The pets live inside the browser. Connect the first three agents and assign any of them a role. DeepSeek only appears as a character. <a href="credits-en.html">Explore the fan art, jokes and credits</a></p></details>
 <details open><summary>Which clients can help me install it?</summary><p>Codex, Antigravity, Claude Code, VS Code Copilot, Cursor, Gemini CLI and OpenCode can help where available with permission to use your local terminal. A browser chat alone usually can’t reach your computer.</p></details>
 <details open><summary>Do I need three subscriptions?</summary><p>Try the demo for free, or start with your own signed-in Codex client. Claude and Gemini need <a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/connector/README.en.md">two dedicated conversations in Antigravity</a> to receive work. Real tasks use your accounts and may incur charges. DeepSeek is a visual preview only.</p></details>
 <details open><summary>Can three Gemini sessions review each other’s work?</summary><p>Yes. Open Members &amp; sessions, choose three fresh Gemini conversations and enable review. Check the recipients and call limit first. An autonomous run with review takes 11 calls. Conversations have separate context but share the host project. If a run stops, check the original receipt before resuming. Replacing an expired conversation requires approval.</p></details>

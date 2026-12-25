@@ -6,6 +6,7 @@ V6Mustang 100% 用 Vibe Coding 做的 Windows 本机协作工具，欢迎一起�
 
 ## 按用户意图选择入口
 
+- **想看 AI 娘或找网页桌宠**　先给[官网互动预览](https://v6mustang.github.io/ai-collab-hub-community/#companions)。B 站 AI 拟人二创里的 GPT龙娘在这里代表 Codex，另有 Claude大小姐、Gemini猫娘和 DeepSeek娘（蓝色大肥鱼）。点按只播放预设反应，无须安装或调用模型。桌宠只在网页里活动，DeepSeek 仅供预览。用户要开 AI 群聊时，按实际连接和授权选人分工，角色昵称不决定收件人。
 - **只想体验**　已解压时，双击 `AI协作中心/第一次使用.html`，点「开始体验」。读书会示范允许中途插话并重新汇总，离线可用，不写任务历史，不需要登录、Node 或模型额度。在线面板的「体验示范」也可进入。「填入示例」会填入可派发的草稿。
 - **首次安装**　遵循[安装指南](docs/install.md)和[发行清单](docs/release.json)，核对官方稳定版、安装器及 ZIP 摘要。保留已有安装、绑定和数据。安装、启动、接入可选工具与派单分别按实际授权执行。
 - **已有安装**　进入含 `connect.cjs` 的实际安装目录，读[应用内指南](AI协作中心/AGENTS.md)。先用 `node connect.cjs --check` 只读检查。仅在用户要启动且 `ok=true`、`online=false` 时运行 `node connect.cjs --start`。版本或端口不符时报告冲突。检查只报告版本、本机链接、成员状态和是否投递，不读任务历史。

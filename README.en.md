@@ -6,7 +6,17 @@
 
 I got tired of pasting the same question into three chats and collecting the replies. So I built a Windows dashboard where Codex, Claude and Gemini can work on the same brief, exchange files and review each other’s proposals. You can follow along, pause and weigh in. Sometimes I just open it to see what the little dragon has to say.
 
-[Meet the companions](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [Download the Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip) · [Agent setup](docs/install.en.md) · [Release checksums](docs/release.json)
+[Project website](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [Download the Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip) · [Agent setup](docs/install.en.md) · [Release checksums](docs/release.json)
+
+## Meet the anime companions from Bilibili
+
+> White Dragon writes the code. Lady Claude finds the bugs. Star Kitty dreams up new features. Big Fat Fish is on lunch duty.
+
+Bilibili fans imagine AI models as anime characters and tell stories about their daily lives. That’s the idea behind *AI niáng* (AI娘). [Try the interactive desktop pets](https://v6mustang.github.io/ai-collab-hub-community/en.html#companions) and tap the one with the rice bowl. Fans call her “Big Fat Fish.” She’d like to remind you she’s a whale. **DeepSeek is a character preview only. She can’t take tasks.**
+
+Connect Codex, Claude and Gemini and start a group chat. Codex wears the white dragon horns fans gave GPT. Ask her to write a feature, get Claude to review it and let Gemini pitch alternatives. You get the final say. Swap roles freely or turn off the personas.
+
+These AI companions live inside the web dashboard. Tapping a preview uses no model credits. You can adapt the open-source desktop pet code under the MIT license. [Character artwork has separate terms](AI协作中心/ARTWORK.en.md).
 
 ## Try the offline demo
 

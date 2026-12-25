@@ -10,6 +10,16 @@
 
 **[官网和桌宠预览](https://v6mustang.github.io/ai-collab-hub-community/)**　·　**[下载 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/latest)**　·　[让 AI 帮你安装](docs/install.md)　·　[English](https://v6mustang.github.io/ai-collab-hub-community/en.html)
 
+## 把 B 站的 AI 娘们搬进你的工作台
+
+> 白龙娘负责写代码，大小姐负责挑毛病，猫娘负责出点子，大肥鱼负责干饭。
+
+喜欢看 B 站的「AI娘日常」？那些「AI拟人」「AI娘化」二创里的熟面孔，现在成了会接梗的二次元桌宠。去[AI桌宠见面会](https://v6mustang.github.io/ai-collab-hub-community/#companions)点点抱着饭碗的 DeepSeek娘，看看这位「蓝色大肥鱼」怎么为自己正名。**DeepSeek 目前仅供角色预览，不接任务。**
+
+想让 AI伙伴一起开工？接好模型，开一场 AI群聊。可以请 Codex（灵感来自 GPT龙娘）写代码，Claude大小姐挑漏洞，Gemini猫娘想新招。让她们互相评审，你只需要当甲方。分工随你换，人设也可以关。
+
+这四位网页桌宠只在协作中心页面里活动，点按预览不调用模型。想动手改改这套开源桌宠？代码可以按 MIT 许可复用，[角色图与署名](AI协作中心/ARTWORK.md)另有使用条件。
+
 ## 先试一场读书会，连账号都不用
 
 [下载 V2.8.4 Windows 运行包](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip)，完整解压，双击 **AI协作中心 → 第一次使用.html**（英文入口为 **Start Here.html**），点「开始体验」。

@@ -58,3 +58,32 @@ html[lang=en] .intro p,html[lang=en] .sheet p,html[lang=en] .steps p,html[lang=e
 }
 @media(max-width:365px){.bar .logo{font-size:15px}.bar .repo{font-size:12px;padding:5px 7px}.bar{gap:6px}.bar nav{gap:7px}}
 @media(max-width:540px){.bar nav .make-link{display:none}}
+
+/* The job titles are the cast's running joke. Keep every name aligned. */
+#companions{scroll-margin-top:24px}
+#companions .stagehead,#companions .stagefoot{color:#645773}
+#crew-title{margin:13px 0 0;font-size:clamp(19px,1.75vw,24px);letter-spacing:-.02em;color:#46395d;line-height:1.35;text-wrap:balance}
+#companions #hello{margin-top:14px}
+#companions .party{align-items:end}
+#companions .party::before{height:39%}
+#companions .nametag,.pet-job{display:block}
+.pet-job{font-size:12px;line-height:1.55;color:#635773;font-weight:500;margin-top:1px}
+#companions .stagefoot{margin-top:20px;letter-spacing:0}
+#companions .stagefoot a{display:inline-block}
+.intro strong{color:var(--green);white-space:nowrap}
+@media(min-width:821px) and (max-width:948px),(max-width:475px){
+ .pet-job .chores{display:block}
+ #companions .party::before{height:45%}
+}
+@media(max-width:590px){
+ #crew-title{margin-top:9px;font-size:clamp(16px,4.7vw,20px)}
+ .pet-job{font-size:clamp(10px,2.92vw,12px);line-height:1.42}
+ #companions .stagefoot{font-size:11px;margin-top:16px}
+ #companions .stagehead{font-size:12px}
+ #companions #hello{margin-top:11px}
+}
+@media(max-width:350px){
+ #companions .party::before{height:49%}
+ #companions .nametag{font-size:10px}
+ html[lang=en] #companions .pet-job{font-size:9px}
+}

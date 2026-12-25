@@ -6,6 +6,8 @@
 
 ## Try the demo or use your own AI
 
+Here for the Bilibili-inspired anime AI companions? [Meet the four desktop pets in your browser](https://v6mustang.github.io/ai-collab-hub-community/en.html#companions). Their lines are scripted. You can try them without installing anything or calling a model. DeepSeek is a character preview only.
+
 **Try it offline.** Download the Windows ZIP above. Check its length of `19605797` bytes and SHA-256 of `8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7`. Extract the whole archive and open `AI协作中心/Start Here.html`. Watch three members plan a book club, then tell them they only have 20 minutes. This simulation needs no login or Node.js, consumes no model quota and creates no task history.
 
 **Connect your own AI.** Follow the white dragon's setup guide to choose a client. The new task page lets you replay the demo or fill in a draft that can be dispatched. To start manually, install [Node.js 24+](https://nodejs.org/en/download) in the standard location and double-click `Start Hub.cmd`. Closing the browser leaves the backend running. When idle, use `Stop Hub.cmd` to exit.

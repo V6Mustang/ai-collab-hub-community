@@ -6,6 +6,12 @@
 
 Yes. Extract the entire [V2.8.4 Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip) and open **Start Here.html**. Try planning a book club for eight strangers, then cut the meeting to 20 minutes. The demo works offline without Node.js, a login or model credits. It uses scripted replies and stays out of your task history.
 
+## Can I meet the anime-style AI companions first?
+
+Yes. [Try the desktop pets in your browser](https://v6mustang.github.io/ai-collab-hub-community/en.html#companions). Click the one holding a bowl of rice. Fans call her “Big Fat Fish,” but she insists she’s a whale. Each character has a few scripted lines. Clicks cost no model credits, and the pets stay inside the page.
+
+Bilibili fans imagine AI models as anime characters. In this project, the white dragon from GPT fan art represents Codex. For a real group chat, you choose who does what. Lady Claude could write the code and Gemini’s Star Kitty could review it. DeepSeek’s Blue Whale is here for the rice and is preview-only. If you want to remix these open-source desktop pets, MIT covers the code. Check the [separate artwork terms](https://v6mustang.github.io/ai-collab-hub-community/credits-en.html) before adapting or sharing the designs.
+
 ## What’s the difference between the demo and a sample brief?
 
 The demo opens in a separate tab and leaves your draft alone. The sample brief fills a real draft. Check the recipients, files and text before sending. Real tasks use your accounts and may incur charges.

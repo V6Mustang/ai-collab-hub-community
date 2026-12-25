@@ -58,3 +58,30 @@ test('both guides and the public installer mirror agree with the tagged file',()
   }
   assert.ok(read('llms.txt').includes(installer.url));
 });
+
+test('both companion previews retain the developer download and identify preview-only roles', () => {
+  const release = JSON.parse(read('release.json'));
+  for (const [page, suffix, topic, note] of [
+    ['index.html', '', 'AI娘化', /不调用模型.*DeepSeek 仅供预览/],
+    ['en.html', '.en', 'anime AI companions', /No model calls.*DeepSeek is a preview/i]
+  ]) {
+    const html = read(page);
+    const app = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(app['@type'], 'SoftwareApplication');
+    assert.equal(app.applicationCategory, 'DeveloperApplication');
+    assert.equal(app.downloadUrl, release.url);
+    for (const word of ['Codex', 'Claude', 'Gemini', 'Antigravity', topic]) {
+      assert.ok(app.keywords.includes(word), page + ' missing ' + word);
+    }
+    assert.equal(html.match(/id="companions"/g)?.length, 1);
+    const stage = html.match(/<section\b[^>]*id="companions"[^>]*>([\s\S]*?)<\/section>/)[1];
+    const ids = [...stage.matchAll(/<button\b[^>]*data-id="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(ids, ['codex', 'claude', 'gemini', ...release.preview_only]);
+    assert.match(stage, note);
+    const url = pages + (suffix ? page : '') + '#companions';
+    for (const file of ['llms.txt', 'FAQ' + suffix + '.md', 'install' + suffix + '.md',
+      '../README' + suffix + '.md', '../AGENTS' + suffix + '.md']) {
+      assert.ok(read(file).includes(url), file + ' missing ' + url);
+    }
+  }
+});

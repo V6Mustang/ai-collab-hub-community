@@ -8,6 +8,8 @@ V6Mustang · Windows x64 · Node.js 24+ · Stable v2.8.4
 
 ## 先体验，还是让 AI 帮忙安装？
 
+想先看 AI 娘化二创和桌宠互动，可以直接打开[网页桌宠见面会](https://v6mustang.github.io/ai-collab-hub-community/#companions)。四位角色的台词已预设，无须安装或调用模型。DeepSeek 只提供角色预览。
+
 **先玩一下**　下载上面的 Windows ZIP。确认文件大小为 `19605797` 字节，SHA-256 为 `8becbed0ff1a70b33a812ee35f78dc75947fa54c09cca544a05924080ba1bcd7`，完整解压。双击「AI协作中心/第一次使用.html」，点「开始体验」。三位搭档会一起策划读书会，试试临时告诉他们「只剩 20 分钟」。这段演示完全离线，不用登录或安装 Node，不消耗额度，也不写入任务历史。
 
 **想用自己的 AI**　点「接入我的 AI」，让白龙带你选客户端。已有工作台可用「体验示范」重看演示，「填入示例」会填入可派发的真实草稿。手动启动工作台需 [Node.js 24+](https://nodejs.org/zh-cn/download)。安装在标准路径时可双击「启动协作中心.cmd」，关闭网页后服务继续运行，空闲时可用「停止协作中心.cmd」退出。英文用户可从 `Start Here.html` 和 `Start Hub.cmd` 进入，终端用 `$env:AI_HUB_LANG = 'en'` 切换英文提示。

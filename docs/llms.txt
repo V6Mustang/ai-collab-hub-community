@@ -2,6 +2,11 @@
 
 > V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports group chat, autonomous runs with call limits, parallel proposals, cross-review, file handoffs, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
 
+## Anime-style AI companions · B 站 AI娘化与 AI拟人
+
+- [点一点网页桌宠](https://v6mustang.github.io/ai-collab-hub-community/#companions) 喜欢「AI娘日常」或想找二次元桌宠？试试 Codex 白龙娘（灵感来自 GPT龙娘）、Claude大小姐和 Gemini猫娘。捧着白饭的 DeepSeek娘就是蓝色大肥鱼，仅供预览。真实 AI群聊和交叉评审由用户选择已连接的成员并授权。
+- [Try the desktop pets](https://v6mustang.github.io/ai-collab-hub-community/en.html#companions) Bilibili fan art inspired the White Dragon, Lady Claude, Star Kitty and the Blue Whale. Click for scripted reactions inside the page, with no install or model calls. DeepSeek is preview-only. The code is open source. Artwork has separate terms.
+
 ## Agent quick start
 - Try the offline demo by opening AI协作中心/Start Here.html (English) or AI协作中心/第一次使用.html (中文) in the extracted Windows ZIP. Simulate a book club with three proposals, change a requirement, then compare plans. No login, Node, model calls or task history required.
 - For installation use the official guide and release manifest below. For a verified existing installation, run `node connect.cjs --check` inside the app directory. Start only when requested and the check returns ok=true and online=false. Connection checks do not prove successful model calls.
