@@ -15,7 +15,7 @@ function verify(dir){
   const data=fs.readFileSync(file);
   A.equal(createHash('sha256').update(data).digest('hex'),asset.sha256,asset.name);
   if(file.endsWith('.mp4'))A.ok(data.toString('ascii',4,8)==='ftyp'&&data.includes('moov')&&data.includes('mdat'));
-  if(file.endsWith('.srt'))A.equal((data.toString('utf8').match(/ --> /g)||[]).length,17);
+  if(file.endsWith('.srt'))A.equal((data.toString('utf8').match(/ --> /g)||[]).length,20);
   return data
  });
  const [installer,kit]=checked;

@@ -3,8 +3,9 @@
 这是 V6Mustang 自己做着玩的项目，100% 使用 Vibe Coding 制作。欢迎大家一起玩。
 A hobby project by V6Mustang, built entirely through vibe coding. Have fun making it your own.
 
-## V2.8.4 · v2.8.4-town.10 · 公开小镇预览 / Public town preview
+## V2.8.4 · v2.8.4-town.10.1 · 公开小镇预览 / Public town preview
 
+- 中英文短片末尾加入夜间串门与盖毯彩蛋。两个版本共用 76.8 秒时间线。Both walkthroughs end with a quiet visit to Gemini’s home.
 - 把 [同一个公开链接](https://github.com/V6Mustang/ai-collab-hub-community) 给本机助手即可安装、连接或接手源码。安装器核对文件后按用户安装，复用完整副本，遇到修改就停。只安装或查看进度不会派单。
 - 用同一份任务记录切换列表与小镇。点角色看回复，在工作桌确认待办、取成稿，右键写私信或项目公开消息。公开手记可回放，采纳成项目记忆前须人工核对。
 - 可选三人文字协作由 Codex 主理，Claude 和 Gemini 需要另行授权的 Google Antigravity CLI、账号与模型权限。社区版使用独立数据目录与随机本机端口。旧版 V2.8.4 仍可按原标签获取。

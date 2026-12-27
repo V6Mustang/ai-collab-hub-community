@@ -28,8 +28,8 @@ function run(mode){
  const state=JSON.parse(read('PROJECT_STATE.json')),pins=JSON.parse(read('qa/town-files.json'));
  A.equal(state.source,source);
  A.equal(state.branch,'main');
- A.match(state.tag,/^v\d+\.\d+\.\d+-town\.\d+$/);
- A.equal(state.tag,'v'+state.baseVersion+'-town.'+state.preview);
+ A.match(state.tag,/^v\d+\.\d+\.\d+-town\.\d+\.\d+$/);
+ A.equal(state.tag,'v'+state.baseVersion+'-town.'+state.preview+'.'+state.revision);
  A.equal(state.release,source+'/releases/tag/'+state.tag);
  A.equal(state.share.dispatchOnInstall,false);
  const {installer}=state.share,media=Object.values(state.tutorials).flatMap(t=>[t.video,t.subtitles]);

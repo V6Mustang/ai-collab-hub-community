@@ -21,7 +21,7 @@ Already set up? Open [Quick start](./快速开始.html#en) and choose **Start a 
 Extract the whole package into a separate folder. Open **打开协作小镇.exe** on Windows with an existing Node.js 24 or newer. The launcher opens a browser and a control window. Review pending work and mail before closing it.
 
 - The launcher uses a random loopback port and separate data in `%LOCALAPPDATA%\CollabTownCommunity\Town\hub`. This folder is exclusive to the community town. Codex connects locally. With no optional client you can choose manual text relay for Claude and Gemini. A fresh install has an empty project. The setup and default port described under “Moving to another computer” apply to the regular installation.
-- Watch the [English walkthrough](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4). It shows the package route. You can now just send the public link. Never share your own working folder.
+- Watch the [English walkthrough](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.mp4). Watch all the way to the end. It shows the package route. You can now just send the public link. Never share your own working folder.
 - Open a task and select **Watch in town**. Select the colored table in the square or **Desk**. The wooden sign in front opens the noticeboard. Escape closes the menu, drawer, room or recording before exiting.
 - Watching sends no work. The desk offers actions depending on the task. Pause future dispatches, confirm a resume, clarify requirements, check receipts, save decisions, supply missing material, retry a step or restore a copy. A retry can consume credits. Check the original if a required action is unavailable.
 

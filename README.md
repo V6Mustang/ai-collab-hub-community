@@ -1,6 +1,6 @@
 # AI 协作中心 · 协作小镇
 
-**简体中文** · [English](README.en.md)　|　Windows x64 · [小镇公开预览 10](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10)
+**简体中文** · [English](README.en.md)　|　Windows x64 · [小镇公开预览 10](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1)
 
 让 Codex 带着 Claude 和 Gemini 做一件事。你可以在任务页看进度，也可以走进同一份任务的小镇，看谁来广场接活、谁回了信、谁交了文件。
 
@@ -17,13 +17,13 @@ https://github.com/V6Mustang/ai-collab-hub-community
 
 **给接到链接的 Agent**　[安装、连接或继续开发](SHARE.md) · [当前版本和校验值](PROJECT_STATE.json) · [接手指南](TOWN_HANDOFF.md)。默认使用上面的小镇版本。常规版有独立入口。
 
-## 67 秒看一遍
+## 77 秒看一遍
 
-[![协作小镇里的夜市邀请函示例，点击下载中文视频](docs/art/town-zh.jpg)](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4)
+[![协作小镇里的夜市邀请函示例，点击下载中文视频](docs/art/town-zh.jpg)](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.mp4)
 
-[中文视频 MP4](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4) · [中文字幕](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.srt)　|　[English video](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4) · [English captions](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.srt)
+[中文视频 MP4](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.mp4) · [中文字幕](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.srt)　|　[English video](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.mp4) · [English captions](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.srt)
 
-片中用虚构的夜市邀请函演示分工、进度和交付。视频开头发送了安装包，现在直接发上面的公开链接就行。
+片尾还有一位在家打盹的伙伴。片中用虚构的夜市邀请函演示分工、进度和交付。视频开头发送了安装包，现在直接发上面的公开链接就行。
 
 ## 进镇能做什么
 
@@ -35,7 +35,7 @@ https://github.com/V6Mustang/ai-collab-hub-community
 
 使用自己的模型账号。运行需要 Windows x64 和 Node.js 24+。仅看视频无需安装。可先用 Codex，三人自动文字协作另需 Google Antigravity CLI 和对应的账号权限。真实任务可能消耗模型额度。DeepSeek 只供形象预览。任务、私信和文件可在本机明文保存。使用可信的个人电脑，勿把端口开放到网络。
 
-[小镇安装器与 ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10) · [本机使用说明](AI协作中心/简明使用说明.md) · [安全与隐私](SECURITY.md) · [更新记录](AI协作中心/CHANGELOG.md)
+[小镇安装器与 ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1) · [本机使用说明](AI协作中心/简明使用说明.md) · [安全与隐私](SECURITY.md) · [更新记录](AI协作中心/CHANGELOG.md)
 
 ## 继续做自己的版本
 

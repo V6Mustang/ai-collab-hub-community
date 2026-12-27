@@ -3,10 +3,11 @@
   "project": "AI Collab Hub Community",
   "source": "https://github.com/V6Mustang/ai-collab-hub-community",
   "branch": "main",
-  "tag": "v2.8.4-town.10",
-  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10",
+  "tag": "v2.8.4-town.10.1",
+  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1",
   "channel": "community-town-preview",
   "preview": 10,
+  "revision": 1,
   "baseVersion": "2.8.4",
   "platform": "Windows x64",
   "node": ">=24",
@@ -14,9 +15,9 @@
     "instructions": "SHARE.md",
     "installer": {
       "name": "TownLink.exe",
-      "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/TownLink.exe",
-      "bytes": 23745536,
-      "sha256": "ce4590560a2607f1ae5c8253f3099215e4eed2eb76a3dce0b07ee696a3b69c11"
+      "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/TownLink.exe",
+      "bytes": 23746048,
+      "sha256": "04534a152cd35baf1a34b833ba5a4c0e509bc0715c84b82ad8b9f2f5586eb5d9"
     },
     "plan": [
       "plan"
@@ -28,9 +29,9 @@
   },
   "kit": {
     "name": "AI-Collab-Hub-v2.8.4-Town-Windows.zip",
-    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/AI-Collab-Hub-v2.8.4-Town-Windows.zip",
-    "bytes": 23710281,
-    "sha256": "0929b214072c395712c4fba7de2e85bacb48e1e1f3727b4f6a53440cbcab4310",
+    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/AI-Collab-Hub-v2.8.4-Town-Windows.zip",
+    "bytes": 23710430,
+    "sha256": "20f25db220a313868936897d204408be32a60994f2e4368f34e62eb494a5abeb",
     "entries": 205
   },
   "launcher": {
@@ -38,41 +39,42 @@
     "bytes": 28672,
     "sha256": "54e95ecd241ddf8d17933c2dc1126bbdffa5c8a01c40a78ac5c34fce9e8efd09"
   },
+  "tutorialSeconds": 76.8,
   "tutorials": {
     "zh-CN": {
       "video": {
         "name": "Town-Guide-zh-CN.mp4",
-        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4",
-        "bytes": 25491048,
-        "sha256": "05311bb3d23c802054b99110bbddcd08a0fa66bfa31bca82279870e3b34229fc"
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.mp4",
+        "bytes": 29732616,
+        "sha256": "bfe036c88f5ffccf62668a7cae3521ff892a0b97d3632ddb50c0f993e0120f8f"
       },
       "subtitles": {
         "name": "Town-Guide-zh-CN.srt",
-        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.srt",
-        "bytes": 1258,
-        "sha256": "c8b27a6771d824b1937b2ff50bcf894f4aff1605c7821502bf553a79052536c3"
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.srt",
+        "bytes": 1434,
+        "sha256": "cc96bd5d69fcaaee0d9faee7b592acef4d4cc86561b55c5c79df2e989fd08eab"
       }
     },
     "en": {
       "video": {
         "name": "Town-Guide-en.mp4",
-        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4",
-        "bytes": 25470041,
-        "sha256": "81ef9a7bdfad4b50592bba6de2e85141b84d66da26190d73ab4eb896e44574ba"
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.mp4",
+        "bytes": 29676828,
+        "sha256": "9dcbea16a69230b06b5e1b4d0dd5ec6823a88f9b9762b54232846ede34fcc53f"
       },
       "subtitles": {
         "name": "Town-Guide-en.srt",
-        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.srt",
-        "bytes": 1254,
-        "sha256": "0af7178160b6a18030e3520b1d91815aa497e2727c018a8872d138be58502a2b"
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.srt",
+        "bytes": 1426,
+        "sha256": "f0a0917defd99572530942862a1ad89bbd5b1bbf23f34c1f1ae90a23c2982e71"
       }
     }
   },
   "checksums": {
     "name": "SHA256SUMS.txt",
-    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/SHA256SUMS.txt",
+    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/SHA256SUMS.txt",
     "bytes": 525,
-    "sha256": "b3c37fdb571ccea880faa69437fe97f82818dd419a4e2716815eac9bb535172a"
+    "sha256": "c7f0dd00ee29e2d6bd93cd723eeafd5f956e6f614857e9572ffd01e99d153e1b"
   },
   "local": {
     "service": "127.0.0.1",

@@ -4,7 +4,7 @@
 
 ## 小镇公开预览
 
-- 请从[官方社区仓库](https://github.com/V6Mustang/ai-collab-hub-community)进入[小镇发行版](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10)，核对 [PROJECT_STATE.json](PROJECT_STATE.json) 和 [SHA256SUMS.txt](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/SHA256SUMS.txt)。TownLink 和本机启动器没有代码签名。校验值可以发现字节变化，不能独立证明发布者身份。请保留 Windows 的安全检查。不要把下载内容直接传给命令解释器。
+- 请从[官方社区仓库](https://github.com/V6Mustang/ai-collab-hub-community)进入[小镇发行版](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1)，核对 [PROJECT_STATE.json](PROJECT_STATE.json) 和 [SHA256SUMS.txt](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/SHA256SUMS.txt)。TownLink 和本机启动器没有代码签名。校验值可以发现字节变化，不能独立证明发布者身份。请保留 Windows 的安全检查。不要把下载内容直接传给命令解释器。
 - 先用 `plan` 检查本机环境。缺少运行时先征求同意。程序按版本放在当前用户目录中，遇到额外文件、文件差异或目录链接会停下。请只使用受信任的本机 Node.js 与 Codex 程序。安装不会要求提供密钥、修改系统 PATH 或派发模型任务。
 - 小镇仅在 127.0.0.1 的随机端口上运行。社区版数据存放在 `%LOCALAPPDATA%\CollabTownCommunity\Town\hub`。本机服务只适合个人可信电脑，同一系统账户中的其他进程仍能读取本地资料。请勿开放端口或公开本机任务链接。
 - 私信的收件规则与公开手记分开。私信仍会由所选模型提供方处理。日常记录可在本机明文保存，私聊备份的口令仅保护导出的文件。公开手记可能含姓名、文件名、对话和回复引用，分享前逐条检查。不要把数据库、私信、截图、绑定、账号状态或原始日志提交到 GitHub。

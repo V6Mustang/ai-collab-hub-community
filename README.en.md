@@ -1,6 +1,6 @@
 # AI Collab Hub Community · Town
 
-[简体中文](README.md) · **English**　|　Windows x64 · [Public town preview 10](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10)
+[简体中文](README.md) · **English**　|　Windows x64 · [Public town preview 10](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1)
 
 Give Codex a brief and let Claude and Gemini join in. Read the task as a list or visit the same task in a little town. See who has arrived at the square, who replied and which files are ready.
 
@@ -17,13 +17,13 @@ Use a local assistant such as Codex with permission to work on this PC. It check
 
 **For the assistant receiving this link**　[Install, reconnect or develop](SHARE.md) · [Version and file pins](PROJECT_STATE.json) · [Handoff](TOWN_HANDOFF.md). Use the town by default. The classic release has its own instructions.
 
-## Watch in 67 seconds
+## Watch in 77 seconds
 
-[![A night market invitation made in town. Download the English video.](docs/art/town-en.jpg)](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4)
+[![A night market invitation made in town. Download the English video.](docs/art/town-en.jpg)](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.mp4)
 
-[English video · MP4](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4) · [English captions](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.srt)　|　[中文视频](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4) · [中文字幕](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.srt)
+[English video · MP4](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.mp4) · [English captions](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-en.srt)　|　[中文视频](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.mp4) · [中文字幕](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/Town-Guide-zh-CN.srt)
 
-Follow a fictional night market invitation from assignment to delivery. The video shows attaching a package. Today you can send the public link above.
+Stay for a sleepy surprise at the end. Follow a fictional night market invitation from assignment to delivery. The video shows attaching a package. Today you can send the public link above.
 
 ## What to try
 
@@ -35,7 +35,7 @@ Follow a fictional night market invitation from assignment to delivery. The vide
 
 Use your own accounts on a trusted Windows x64 PC with Node.js 24+. Videos require no installation. You can start with Codex. Automatic three-member text work needs the optional Google Antigravity CLI and eligible model access. Real work may consume credits. DeepSeek is a visual preview only. Local messages and files can be stored in plain text. Keep the service on loopback.
 
-[Installer and ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10) · [User guide](AI协作中心/USER_GUIDE.en.md) · [Security and privacy](SECURITY.en.md) · [Changelog](AI协作中心/CHANGELOG.md)
+[Installer and ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1) · [User guide](AI协作中心/USER_GUIDE.en.md) · [Security and privacy](SECURITY.en.md) · [Changelog](AI协作中心/CHANGELOG.md)
 
 ## Make it yours
 

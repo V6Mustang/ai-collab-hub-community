@@ -42,7 +42,7 @@ node qa/takeover.cjs --release
 
 - `--release` 是版本核对。它比对 205 个运行文件、打包结果、公开链接和启动器。若主动改了源码，应先阅读差异。提交候选版时同步更新版本、校验值、文档和清单。只有已核对的新版本才更新 `qa/town-files.json`。生成候选清单可在根目录运行 `node qa/takeover.cjs --snapshot`，将 UTF-8 输出先保存到独立目录并审查。不要用更新摘要掩盖未知的改动。
 - `node tools/preview.cjs` 可在临时项目看模拟界面。用虚构数据，输入 q 回车关闭。仅测试会话绝不派真实任务。已装 Playwright 和 Chrome 的开发者还可运行 `node --require ./qa/local-only.cjs qa/invite-welcome.cjs`、`qa/invite-shortcuts.cjs` 和 `qa/invite-share.cjs`，检查两种语言及窄屏。
-- 发布前，在单独文件夹备齐 [发行版](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10) 中的七个附件。用 `node qa/verify-release.cjs <文件夹>` 查摘要、大小、视频、字幕和内嵌 ZIP。再用 `node qa/check-town-link.cjs <TownLink.exe的路径>` 测试安装器，临时用户目录必须与日用版分离。
+- 发布前，在单独文件夹备齐 [发行版](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1) 中的七个附件。用 `node qa/verify-release.cjs <文件夹>` 查摘要、大小、视频、字幕和内嵌 ZIP。再用 `node qa/check-town-link.cjs <TownLink.exe的路径>` 测试安装器，临时用户目录必须与日用版分离。
 
 The release check is strict. Edits belong in your workspace until reviewed. The preview tool has mock agents. Exit with q. Browser checks need a local Playwright and Chrome setup. To verify downloaded release assets, point `qa/verify-release.cjs` at a separate directory containing all seven files. Use `qa/check-town-link.cjs` with the verified installer path for isolated Windows setup tests.
 

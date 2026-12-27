@@ -1,6 +1,6 @@
 # 一个公开链接，两种请求 · One project link
 
-[AI Collab Hub Community](https://github.com/V6Mustang/ai-collab-hub-community) · [v2.8.4-town.10](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10) · [发布清单 / Manifest](PROJECT_STATE.json)
+[AI Collab Hub Community](https://github.com/V6Mustang/ai-collab-hub-community) · [v2.8.4-town.10.1](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10.1) · [发布清单 / Manifest](PROJECT_STATE.json)
 
 > https://github.com/V6Mustang/ai-collab-hub-community
 >
@@ -16,7 +16,7 @@ Send the same link with “Install AI Collab Hub on this PC, connect it and give
 
 **For assistants**　For an install request, perform the steps locally through the connection check. For reconnection only, use `node town-go.cjs connect` in the verified existing app. Preserve other versions, ports, client bindings and services. Setup never authorizes model work.
 
-1. 确认 Windows x64。核对上方公开仓库、同一可信版本里的说明、清单和 [SHA256SUMS.txt](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/SHA256SUMS.txt)。安装器为本项目编译的未签名程序，校验摘要可以发现文件差异，不能证明作者身份。遇到信任警告停下说明，保留系统安全设置。不需要 GitHub 登录或管理员权限。其他系统可先看视频或阅读源码。
+1. 确认 Windows x64。核对上方公开仓库、同一可信版本里的说明、清单和 [SHA256SUMS.txt](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/SHA256SUMS.txt)。安装器为本项目编译的未签名程序，校验摘要可以发现文件差异，不能证明作者身份。遇到信任警告停下说明，保留系统安全设置。不需要 GitHub 登录或管理员权限。其他系统可先看视频或阅读源码。
 2. 在本机 PowerShell 用下列命令下载固定版本。保留下载标记和系统防护。请勿执行网页返回的脚本文本，勿向下载地址附带凭据。第一次检查只检查本机环境和内嵌包。
 
 Confirm Windows x64, the exact public owner, this trusted revision and its file pins. The installer is unsigned. A matching digest identifies bytes only. Keep OS protections on and report any block. No GitHub login, administrator rights or system PATH changes are needed. Use a local PowerShell session. Do not send credentials to download endpoints.
@@ -27,11 +27,11 @@ $ErrorActionPreference = 'Stop'
 $dir = Join-Path ([IO.Path]::GetTempPath()) ('TownLink-' + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir
 $exe = Join-Path $dir 'TownLink.exe'
-$url = 'https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/TownLink.exe'
-$pin = 'ce4590560a2607f1ae5c8253f3099215e4eed2eb76a3dce0b07ee696a3b69c11'
+$url = 'https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10.1/TownLink.exe'
+$pin = '04534a152cd35baf1a34b833ba5a4c0e509bc0715c84b82ad8b9f2f5586eb5d9'
 Invoke-WebRequest -Uri $url -UseBasicParsing -OutFile $exe -MaximumRedirection 3 -TimeoutSec 180
 function Test-TownReleaseFile {
-  if ((Get-Item -LiteralPath $exe).Length -ne 23745536 -or
+  if ((Get-Item -LiteralPath $exe).Length -ne 23746048 -or
       (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $pin) {
     throw 'Stop. Unexpected TownLink download.'
   }
@@ -39,7 +39,7 @@ function Test-TownReleaseFile {
 Test-TownReleaseFile
 $plan = & $exe plan | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or !$plan.ok -or $plan.dispatches -ne 0 -or
-    $plan.verifiedKit -ne '0929b214072c395712c4fba7de2e85bacb48e1e1f3727b4f6a53440cbcab4310' -or
+    $plan.verifiedKit -ne '20f25db220a313868936897d204408be32a60994f2e4368f34e62eb494a5abeb' -or
     $plan.entries -ne 205) { throw "Plan failed. $($plan.error)" }
 $plan | Select-Object next, installed, node, appDir, googleToolPresent
 ```
