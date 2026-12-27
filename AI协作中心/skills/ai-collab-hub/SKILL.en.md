@@ -5,6 +5,14 @@ description: "Use for explicit AI Collab Hub requests about setup, features, gro
 
 [简体中文](./SKILL.md)
 
+## Check for Town first
+
+When the user shares [the integration link](https://github.com/V6Mustang/ai-collab-hub-community), follow SHARE.md at the trusted root. Install via the verified TownLink.exe for setup, or read the full source with `node qa/takeover.cjs --resume` for development. For an existing app use TOWN_START.md and `node town-go.cjs connect`. No dispatch during setup.
+
+If the specified app folder contains `TOWN_START.md` and `town-go.cjs`, use its local `AGENTS.en.md` and `TOWN_START.md`. For development, start with the full source tree's root AGENTS.md and PROJECT_STATE.json. Open 快速开始.html for a preview. Use that folder's town-setup.cjs and town-go.cjs only with authorization. Skip all regular installation steps below, including global bindings and existing desktop clients. Confirm the target folder when it is ambiguous.
+
+## Regular installations only
+
 With just the extracted ZIP, start in the folder containing `connect.cjs`. Read `AGENTS.en.md` and run `node connect.cjs --check` before connecting. The optional skill installer binds only that directory by default. On a new machine, verify the binding again.
 
 Use PowerShell 7. Keep the caller's working directory. Resolve the bound version through the helper. Never guess paths or downgrade.

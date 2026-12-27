@@ -1,5 +1,7 @@
 # AI Collab Hub Community · FAQ
 
+> **Town edition**　Use the [single project link](https://github.com/V6Mustang/ai-collab-hub-community) for setup or development. This page is for classic v2.8.4.
+
 [简体中文](./FAQ.md) · [Home](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [User guide](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/AI协作中心/USER_GUIDE.en.md)
 
 ## Can I try it without an account?

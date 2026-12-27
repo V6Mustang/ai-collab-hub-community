@@ -49,6 +49,10 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   const dir=spaces.directory(id),files=new Files(dir),models=modelSettings(dir);
   const relay=createRelay({dir,id,bases,onChange});
   const marks=new Marks({root:dir,files,onChange});
+  const handoff=drivers.manualHandoff?require('./town-handoff.cjs').createHandoff(id,onChange):null;
+  let desk;
+  const town=()=>desk??=require('./town-desk.cjs').createDesk({rt:api,spaces,dir,notify:onChange,online,drivers,handoff});
+  const publication=(scope,english=false)=>(desk||fs.existsSync(p.join(dir,'town-mail.sqlite')))?town().feed(scope,english):'';
   const run=async arg=>{
    let staged;
    locks.add(arg.agent);previous.set(arg.agent,id);
@@ -68,6 +72,11 @@ function createWorkspace({root,onChange,drivers,online,bases}){
     }
     arg.signal.throwIfAborted();
     const cue=arg.persona?voiceCue(arg.agent):'';
+    if(arg.taskId){
+      const ref=flows.owner(arg.taskId)||queue.summaries(arg.taskId)[0]?.review?.rootId||arg.taskId;
+      const mail=publication(ref);
+      if(mail)arg={...arg,context:[arg.context,mail].filter(Boolean).join('\n')};
+    }
     const result=await drivers.run({...arg,offline:offlineRequest(arg.topic),policy,files:sent,modelChoice:models.get(),relay:transfer,voice:cue});
     if(hasImages&&!arg.signal.aborted&&result?.text){
      try{marks.ingest({agent:arg.agent,taskId:arg.taskId,runId:arg.runId,files:arg.files,text:result.text})}
@@ -80,6 +89,8 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   // stores; no caller-supplied path, instruction, permission or driver option.
   const validate=(t,j,{files:rows,relayIds,requireFull,imageMode,context},patch)=>{
    const caps=drivers.agents?.()[j.agent];
+   if(caps?.textOnly)fail(!rows.length&&relayIds===undefined&&!requireFull&&!imageMode&&!t.toolMode,
+    '此自动连接仅收发文字。请选择纯文字任务。Text only. Remove attachments and tools.');
    const photos=rows.filter(f=>f.kind==='image');
    if(photos.length){
     fail(imageMode==='original'&&caps?.vision===true,'看图连接未就绪或未明确授权原图。');
@@ -147,19 +158,22 @@ function createWorkspace({root,onChange,drivers,online,bases}){
   let twins,pool;
   function sessionService(){
    if(!pool){
-    const adapters=drivers.sessionAdapters||{
+    const adapters={
+     ...handoff?.adapters,
      ...(drivers.twins?{gemini:{...drivers.twins,name:'Gemini',max:6}}:{}),
-     ...(drivers.sessionCodex?{codex:require('./sessions-codex.cjs').adapter(drivers.sessionCodex,models.get)}:{})
+     ...(drivers.sessionCodex&&!drivers.sessionAdapters?.codex?{codex:require('./sessions-codex.cjs').adapter(drivers.sessionCodex,models.get)}:{}),
+     ...drivers.sessionAdapters
     };
-    pool=require('./sessions.cjs').createSessions({dir,project:id,adapters,changed:onChange,
+    pool=require('./sessions.cjs').createSessions({dir,project:id,adapters,changed:onChange,publication,
+     saveFinal:drivers.townDelivery?r=>require('./town-delivery.cjs').deliver(files,r):undefined,
      transfers:require('./session-files.cjs').createTransfers({files,rules}),beforeDispatch:drivers.beforeDispatch,
      summary:()=>spaces.get(id,{summary:true}),memory:()=>spaces.context(id),preference:()=>rules.prompt('standard')})
    }
    return pool
   }
   const pairService=()=>twins??=require('./twins.cjs').createTwins({dir,project:id,changed:onChange,driver:drivers.twins||{status:()=>({online:false}),run:async()=>{throw Error('No twin adapter')}}});
-  const busy=()=>!!pool?.busy()||!!twins?.busy()||flows.busy()||queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
-  const api={id,sessions:sessionService,twins:pairService,closeTwins(){pool?.close();twins?.close()},flows,files,relay,queue,marks,reviews,models,create,busy,
+  const busy=()=>!!desk?.busy()||!!pool?.busy()||!!twins?.busy()||flows.busy()||queue.active()||reviews.pendingPlan||reviews.list().some(r=>['running','paused'].includes(r.status));
+  const api={id,town,sessions:sessionService,twins:pairService,closeTwins(){desk?.close();pool?.close();twins?.close();handoff?.close()},flows,files,relay,queue,marks,reviews,models,create,busy,
    summary:()=>spaces.get(id,{summary:true}),
    changed(data){
     const {action}=data;

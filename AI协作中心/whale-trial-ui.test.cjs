@@ -37,7 +37,7 @@ function setup(prefs={}){
  root.querySelector('.pet-config').hidden=true;
  const state={project:{id:'project',members:ids},agents:{codex:{online:true}},relay:{items:[]},
   presets:{deepseek:{name:'DeepSeek'}},tasks:[{id:'work',jobs:[{agent:'codex',status:'running'}]}]};
- const document={body,addEventListener:noop,createElement:()=>new Element(),createTextNode:v=>v,getElementById:()=>root,
+ const document={body,addEventListener:noop,createElement:()=>new Element(),createTextNode:v=>v,getElementById:id=>id==='pet-dock'?root:id==='townPortal'?body.children.find(el=>el.id===id)||null:null,
   querySelector:s=>s==='.ws-role .buddy[data-id="deepseek"]'?pet:null};
  const ctx=vm.createContext({document,addEventListener:noop,matchMedia:()=>({addEventListener:noop,matches:false}),
   innerWidth:1024,innerHeight:768,requestAnimationFrame:()=>1,clearTimeout:noop,setTimeout:noop,setInterval(fn){ctx.pulse=fn},
@@ -48,7 +48,10 @@ function setup(prefs={}){
  ctx.window=ctx;
  for(const file of ['rice.js','pet-state.js','pet-parts.js','pet-art.js','pets.js','relay-ui.js'])vm.runInContext(read(file),ctx,{filename:file});
  const panel=read('panel.js');
- vm.runInContext(panel.match(/^const tPanel=.*$/m)[0]+'\n'+panel.match(/^const person=.*$/m)[0]+'\n'+panel.match(/^function render\(\)\{[\s\S]*?^\}/m)[0],ctx);
+ // Exercise the same list restoration helpers as the dashboard on route changes.
+ const transitions=panel.slice(panel.indexOf('let returnList=null;'),panel.indexOf('function render(){'));
+ assert.match(transitions,/function prepareRoute/);
+ vm.runInContext(panel.match(/^const tPanel=.*$/m)[0]+'\n'+panel.match(/^const person=.*$/m)[0]+'\n'+transitions+'\n'+panel.match(/^function render\(\)\{[\s\S]*?^\}/m)[0],ctx);
  ctx.RelayUI.update=noop;
  return {root,body,group,state,prefs,stage,pet,dialogs,$,act:ctx.RelayUI.act,dock:ctx.DeskPets,ctx}
 }
@@ -173,4 +176,19 @@ test('all voice cues fit the connection and cite the clips only in the UI',()=>{
    assert.ok(name&&Number.isInteger(t)&&t>=0)
   }
  }
+});
+test('town pauses the pinned whale idle clock and resumes without changing its working companion',()=>{
+ const {body,group,root,dock,state,ctx}=setup({whale:true});
+ dock.sync(state,true);
+ const fish=group.children[0],portal=new Element();
+ portal.id='townPortal';body.append(portal);
+ for(let n=0;n<15;n++)ctx.pulse();
+ assert.ok(!fish.classList.has('fidget'));
+ assert.equal(root.members[0].dataset.mood,'working');
+ body.replaceChildren();
+ for(let n=0;n<12;n++)ctx.pulse();
+ assert.ok(!fish.classList.has('fidget'));
+ ctx.pulse();
+ assert.ok(fish.classList.has('fidget'));
+ assert.equal(root.members[0].dataset.mood,'working');
 });

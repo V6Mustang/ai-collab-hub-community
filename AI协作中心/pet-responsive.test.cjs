@@ -42,8 +42,9 @@ function setup(width,height,prefs={x:0.25,y:0.5}){
  group.append(root.querySelector('.pet-shelf'));
  root.members=['codex','claude','gemini'].map(id=>new Element({id}));
  body.append(root);bar.append(anchor);panel.hidden=true;
- const doc={body,addEventListener:noop,createElement:()=>new Element(),
-  getElementById:id=>({'pet-dock':root,connection:anchor})[id],
+ const listeners={},portal=new Element();let covered=false;
+ const doc={body,addEventListener:(k,fn)=>{listeners[k]=fn},createElement:()=>new Element(),
+  getElementById:id=>({'pet-dock':root,connection:anchor,townPortal:covered?portal:null})[id],
   querySelector:s=>({'.main > header':bar,'main .foot':foot})[s]||null};
  const events={},frames=[],queries=[],writes=[];
  function matchMedia(query){
@@ -78,7 +79,8 @@ function setup(width,height,prefs={x:0.25,y:0.5}){
   assert.equal(foot.style['--dock-space'],undefined);
   assert.doesNotMatch(root.members[0]['aria-label'],/拖动/);
  }
- return {root,body,bar,resize,click,docked,writes};
+ const move=(x,y,pointerType='mouse')=>listeners.pointermove({clientX:x,clientY:y,pointerType});
+ return {root,body,bar,resize,click,docked,writes,cover:value=>{covered=value},move,flush,frames};
 }
 test('saved free position survives narrow, short and phone layouts and returns on desktop',()=>{
  const {root,body,resize,docked,writes}=setup(1920,1080);
@@ -111,4 +113,27 @@ test('first render at 1265×712, drag guard, fold and restore with four companio
  assert.ok(writes.every(p=>p.x===0.25&&p.y===0.5&&p.whale&&p.size==='big'));
  resize(1920,1080);
  assert.equal(root.parentNode,body);assert.equal(root.style.right,'409px');assert.equal(root.style.bottom,'470px');
+});
+test('town cover prevents queued or new gaze updates, then restores mouse tracking without writing preferences',()=>{
+ const {root,writes,cover,move,flush,frames}=setup(1920,1080);
+ const group=root.querySelector('.pet-group');
+ let reads=0;
+ group.getBoundingClientRect=()=>{reads++;return {x:200,y:100,width:120,height:90}};
+ move(10,10);assert.equal(frames.length,1);
+ cover(true);flush();
+ assert.equal(reads,0);assert.equal(root.style['--look-x'],undefined);
+ for(let i=0;i<20;i++)move(20+i,40);
+ assert.equal(frames.length,0);assert.equal(reads,0);
+ cover(false);move(150,50,'touch');assert.equal(frames.length,0);
+ move(1100,60);flush();
+ assert.equal(reads,1);assert.ok(parseFloat(root.style['--look-x'])>0);
+ assert.deepEqual(writes,[]);
+});
+test('returning from town respects a folded toolbar on a narrow display',()=>{
+ const {root,docked,cover,move,frames,writes}=setup(390,844,{fold:true,whale:true});
+ docked();
+ cover(true);move(55,60);cover(false);move(315,215);
+ assert.equal(frames.length,0);
+ assert.ok(root.classList.has('has-whale')&&root.classList.has('pet-folded'));
+ assert.deepEqual(writes,[]);
 });

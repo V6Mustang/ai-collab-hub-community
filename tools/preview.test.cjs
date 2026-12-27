@@ -44,6 +44,10 @@ test('the CLI serves an isolated loopback project, answers locally and exits wit
     assert.equal((await get('/health')).pid, child.pid);
     const state = await get('/api/state');
     assert.equal(state.hasClassic, false);
+    assert.equal(state.townCopy,true);
+    const invitation=await fetch(origin+'/welcome.html');
+    assert.equal(invitation.status,200);
+    assert.match(await invitation.text(),/github\.com\/V6Mustang\/ai-collab-hub-community<\/code>/);
     assert.equal(state.project.name, '仅预览 · 模拟回复');
     assert.deepEqual(state.tasks, []);
     assert.deepEqual(state.files, []);

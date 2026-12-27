@@ -154,6 +154,14 @@ class Flows {
   this.notify()
  }
  owner(id){for(const r of this.records.values())if(r.steps.some(s=>s.taskId===id))return r.id}
+ // Build a disposable reverse index for one whole dashboard snapshot. This
+ // also catches newly assigned steps without retaining any stale mapping.
+ owners(){
+  const out=new Map();
+  for(const r of this.records.values())for(const s of r.steps)
+   if(s.taskId&&!out.has(s.taskId))out.set(s.taskId,r.id);
+  return out
+ }
  usingFile(id){
   return [...this.records.values()].some(r=>!['stopped','done'].includes(r.status)&&(
    r.transfers?.some(t=>t.id===id&&t.status==='pending')||

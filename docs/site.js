@@ -1,6 +1,29 @@
 'use strict';
 (()=>{
  const en=document.documentElement.lang==='en';
+  const town=document.querySelector('#town-request'),feedback=document.querySelector('#town-status');
+  if(town&&feedback){
+  const [link,install]=town.value.split('\n');
+  const dev=en?'Continue developing AI Collab Hub. Check the handoff and my local changes first.':'接着开发这个协作中心，先核对公开进度和本机改动。';
+  const tabs=[...document.querySelectorAll('[data-town]')];
+  for(const tab of tabs)tab.addEventListener('click',()=>{
+    for(const item of tabs)item.setAttribute('aria-pressed',String(item===tab));
+    town.value=link+'\n'+(tab.dataset.town==='dev'?dev:install);
+    feedback.textContent=tab.dataset.town==='dev'?(en?'Add the change you want after pasting.':'粘贴后补上你想改的功能。'):(en?'Setup sends no tasks.':'安装和连接不会发起任务。')
+  });
+  async function copyTown(only){
+    const value=only?link:town.value;
+    try{
+      await navigator.clipboard.writeText(value);
+      feedback.textContent=en?'Copied. Paste into your local assistant.':'已复制，粘贴给本机助手就好。'
+    }catch{
+      town.focus();town.setSelectionRange(0,value.length);
+      feedback.textContent=en?'Press Ctrl+C to copy the selection.':'已选中文字，按 Ctrl+C 复制。'
+    }
+  }
+  document.querySelector('#town-copy').addEventListener('click',()=>copyTown(false));
+  document.querySelector('#town-link').addEventListener('click',()=>copyTown(true));
+  }
  const speakers=en?['White Dragon','Lady Claude','Star Kitty','Blue Whale']:['白龙','小克','小星','小鲸'];
  const field=document.querySelector('#prompt'), status=document.querySelector('#status');
  document.querySelector('#copy').addEventListener('click',async()=>{

@@ -2,6 +2,83 @@
 
 [简体中文](./简明使用说明.md) · [Agent quick start](./AGENTS.en.md) · [Command reference](./REFERENCE.en.md) · [MCP](./MCP.en.md)
 
+## Town preview 10 · One link to start
+
+Send [the project link](https://github.com/V6Mustang/ai-collab-hub-community) to your local assistant and say “Please install AI Collab Hub.” In New task or Help, choose **Share hub** to copy just the link or include a request. Use an assistant that can download files and run local commands. It checks the package, installs a separate copy for the current user and returns a local link. Approve missing components and sign in yourself if needed. Setup sends no task.
+
+Use **the same link** to say “Continue developing AI Collab Hub and change …”. The assistant reads the source, release state, outstanding work and test evidence. Accounts and private tasks remain on the original computer.
+
+Already set up? Open [Quick start](./快速开始.html#en) and choose **Start a task**. Replace the example with your own idea. Real requests can use model credits.
+
+- You can also open **打开协作小镇.exe**. With all three connected, enter a brief in New task and choose **Let Codex lead**. One confirmation starts a plan, three contributions and a final edit. The original task includes a downloadable Markdown file.
+- Choose **Watch in town** to see the same work. Click a resident to see received answers. Right-click or hold the name to write a private or public message. Public updates can inform later steps. Use the desk to check files and pending actions or export the public record.
+- Save the final file locally before closing. Check the original task after interruptions. If file saving failed, save the retained text from the desk without another model call.
+- Automatic collaboration here uses fresh text conversations. The assistant entry uses the default project. It requires Windows x64, Node.js 24+, Codex access and Google model access. With no portable CLI installed, manual relay is still an option.
+- For development on another computer, download the main branch of the public repository. Transfer public project journals separately. Only approved excerpts become shared memory. See [the handoff](./TOWN_START.md).
+
+## Working in town
+
+Extract the whole package into a separate folder. Open **打开协作小镇.exe** on Windows with an existing Node.js 24 or newer. The launcher opens a browser and a control window. Review pending work and mail before closing it.
+
+- The launcher uses a random loopback port and separate data in `%LOCALAPPDATA%\CollabTownCommunity\Town\hub`. This folder is exclusive to the community town. Codex connects locally. With no optional client you can choose manual text relay for Claude and Gemini. A fresh install has an empty project. The setup and default port described under “Moving to another computer” apply to the regular installation.
+- Watch the [English walkthrough](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4). It shows the package route. You can now just send the public link. Never share your own working folder.
+- Open a task and select **Watch in town**. Select the colored table in the square or **Desk**. The wooden sign in front opens the noticeboard. Escape closes the menu, drawer, room or recording before exiting.
+- Watching sends no work. The desk offers actions depending on the task. Pause future dispatches, confirm a resume, clarify requirements, check receipts, save decisions, supply missing material, retry a step or restore a copy. A retry can consume credits. Check the original if a required action is unavailable.
+
+### Sending mail
+
+Right-click a character or name, long-press it, or focus its name and press Shift+F10. Select **Send a message** and check the exact seat name, including its A or B suffix.
+
+- **Private** is the default. The addressee gets a separate isolated conversation for one extra call. Private text stays out of shared work, journals and handoffs. Delivery is disabled when an isolated conversation is unavailable.
+- **Project** addresses a named member in a public post on the current task. Turn off the reply request to post without an extra call. Future dispatches on that task receive recent posts, up to 12. Calls already sent remain unchanged. Use reviewed project memory for another task.
+- Delivery and reply animations follow actual receipts. Resolve any uncertain receipt before considering a resend. The mailbox supports search and pages of 50 messages.
+
+### Files, journals and memory
+
+1. Save a verified reply as Markdown in **Tasks**. A file tag shows the name and extension. Inspect the list to distinguish originals, automatic copies and your own saves.
+2. Under **Journal**, export a task or preview the project and export all chapters. Public `.town.json` includes public answers, messages, handoffs and file names. Private mail and attachment bytes are excluded. Review quoted material before sharing.
+3. Preview an import, optionally keep it on this computer and play a chapter. The arrows change chapters and **Back to live** restores the original town. Timing is compressed.
+4. Prepare a handoff from one chapter or the latest eight. Review and edit the extract before appending to the 4,000-character project memory. Enable confirmed memory and decisions for a new multi-session task.
+5. Under **Mail → Private → Archive**, save a separate `.townmail` with a passphrase of at least ten characters. Keep the passphrase elsewhere. Imported archives can be searched and retained as encrypted copies. They never supply model context. Live mail in the local database has no separate encryption.
+
+### Viewing tasks
+
+1. Choose **Watch in town** in a task, review, group chat, autonomous run or multi-session detail. The viewer follows the current task without sending work. Choose **Back to task** to return directly. Escape closes the drawer, leaves a room, then exits.
+2. Bubbles show progress. Select a person or **Replies** to read confirmed answers. User posts and reference materials stay out of the group log here. Members can still quote them in a reply. Older completed review text is retrieved on demand within the same project and review.
+3. Select a building or **Homes** to visit. A resident reported offline sleeps in an armchair and can be tucked in. Loss of the dashboard connection holds the last update. DeepSeek is a preview. A project chair need not have a work seat.
+4. Completed work can be replayed at different speeds. Replay timing is illustrative. Check original records for files, calls, charges, errors and permissions.
+5. Use **Replay this step** on a completed reply. A purple review card goes to the named reviewer’s partner. A green folder represents a completed receiving step for an original. General reviews use the shared tray. A microphone marks a group speaker.
+6. In **Replies**, choose **All** for dependencies, file handoffs, calls and outstanding decisions. Copy status, original files, reading evidence and saved versions are separate. Use the desk to record a pending decision. A complete inbox does not establish user approval.
+7. An original can go to several people. In a completed task, find the sender’s reply and choose **To Claude** or another recipient to replay a specific receipt. A late confirmation adds a green folder animation without increasing the reply count.
+8. The board, recent items and Ctrl+K share the latest project status. Each group chat or autonomous run occupies one row. Choose **Needs attention** or combine a seat name and status in search. A finished review can still have open decisions.
+9. Choose **Noticeboard** or the sign in the square. Follow parallel work, dependencies and changes. Independent workers have separate folders. Street numbers come from this project's session history. A replacement keeps its seat. A busy neighbor reveals no details of another task.
+10. The material view shows consecutive bytes read for each paged original. Check full-text evidence separately. **Show in task** returns to the relevant step or member. The desk handles eligible material requests and pending decisions. Earlier delivery attempts may still require checking.
+11. Explicit agreement, disagreement and open-question headings link to the source summary. Version numbers and restore markers apply to saves of that particular reply. Check the original work before approval.
+12. Open an item from a filtered board or archive and return to that list to resume at the same row. Clear filters if the item no longer matches. Reloading the page clears this state. Short numbers match visible text. Use an ID prefix or at least four hexadecimal characters to search internal IDs.
+13. From a child task, choose **Watch full run in town** to view the parent workflow's posted messages. Exit to the same child task. If verification fails, review that task before taking further action.
+14. While reading, use the new-replies button to jump to incoming answers. A member filter counts only that person's responses. After opening an original reply from the noticeboard, choose **Noticeboard** again to return to the same row. Group chats show new messages at the bottom. When a narrow panel fully covers the town, drawing pauses while the hub keeps working.
+15. Review journal entries before sharing them. Even a public task may contain sensitive information.
+16. If the town says **Reply received, copy not saved**, the reply is still readable. Open the desk and verify the sender before restoring their copy. Check the updated copy status in town. If the task record itself could not be saved, check the task and its receipts before dispatching anything else.
+17. While the town covers the workbench, the desk companions pause their animations and stop following the pointer. Replies still arrive. Return to the same task to see the latest status, with your existing docking and motion settings.
+
+### Run your first trio
+
+1. Sign in to local Codex and check that it is ready. Write a brief and select **Trio relay** on New task, or use **Members & sessions → Codex-led trio**. The shortcut opens an editable proposal. It copies the brief and visible assignments for selected members. Hidden roles, files, earlier replies, permissions and memory stay behind. Save unsent drafts before reloading.
+2. Put Codex A first to plan and edit. Give Claude B and Gemini C one text assignment each. The default budget covers one plan, three drafts and the final edit. The project chair is a separate badge. Review the audience, the five calls and any memory you want to include before confirming.
+3. Open **Watch in town** and select the colored table. In **Tasks**, open the handoff for one seat. Review it, copy the entire slip, open a fresh blank conversation with the right external model and send it. Start a new chat for every manual turn, including private mail. Never use a work chat to handle private mail.
+4. Mark the turn sent only after sending it. Paste the code and complete response. A folded first line is accepted. Empty, mixed, duplicate and mismatched replies are rejected. A draft survives returning to the queue in the same tab. A code matches a turn. It cannot verify the external model or delivery.
+5. Keep the launcher running while a handoff is pending. If interrupted, check the original receipt, the external conversation and possible cost before considering a retry. There is no automatic resend. Codex uses its own eligible thread to combine the drafts and public updates. Verify the final reply and file at the desk.
+6. This copy supports one manual seat each for Claude and Gemini. These seats are text-only. Use session modes for relayed collaboration. Standard group chats, autonomous runs, file transfers and image tools require the matching connections.
+
+### Check visibility during handoff
+
+- Match the name and seat letter before writing. Only pending mail for that recipient and channel appears in the manual mail queue. The two channels keep separate drafts. A public post without a reply request adds no model call.
+- Import is a preview. Keeping a journal on this device and appending memory are separate actions. Review the final files and latest public corrections before older replies. Edits to a chapter and the recent-project extract are kept separately. Opt in when dispatching a new session.
+- In a cross-review summary, write each actionable question on its own line after **Decision needed:**. Open question, Pending decision and the Chinese equivalent are recognized. A title alone is for navigation. Repeated questions, fenced examples and explicit empty answers add no pending items.
+- The live run used native Codex and operator-relayed Claude and Gemini. It covered five work replies, three private replies, one public reply and three new-session checks. It used no fixed chats from the desktop installation.
+
+Recovery used synthetic fixtures. Without WebGL 2, reading and return remain available.
+
 ## Moving to another computer
 
 Extract the entire ZIP on Windows, then open 第一次使用.html. Choose the demo to explore without contacting a model. If your agent can read local files and run commands, give it the extracted folder and this request.

@@ -43,6 +43,9 @@ assets['/auto.css']=['auto.css','text/css'];
 assets['/entry.js']=['entry.js','text/javascript'];
 assets['/relay-upload.js']=['relay-upload.js','text/javascript'];
 assets['/png-upload.js']=['png-upload.js','text/javascript'];
+const town=require('./town-assets.cjs');
+for(const name of town.modules)assets['/'+name]=[name,name.endsWith('.css')?'text/css':'text/javascript'];
+for(const name of town.illustrations)assets['/'+name]=[name,'image/webp'];
 function user(message,statusCode=400){return Object.assign(new Error(message),{public:true,statusCode})}
 function ok(test,message){if(!test)throw user(message)}
 // Adapters may have additional private connection state. Both clients get the
@@ -50,7 +53,7 @@ function ok(test,message){if(!test)throw user(message)}
 function capabilities(source){
  return Object.fromEntries(names.map(id=>{
   const a=source?.[id],out={online:a?.online===true};
-  for(const k of ['vision','relay','nativeImage','fullContext'])if(typeof a?.[k]==='boolean')out[k]=a[k];
+  for(const k of ['vision','relay','nativeImage','fullContext','textOnly'])if(typeof a?.[k]==='boolean')out[k]=a[k];
   if(id==='codex'&&Array.isArray(a?.optionalTools))out.optionalTools=['hub_calculate','hub_find','hub_read_page'].filter(k=>a.optionalTools.includes(k));
   if(typeof a?.reason==='string')out.reason=a.reason;
   if(typeof a?.model==='string'||a?.model===null)out.model=a.model;
@@ -155,7 +158,20 @@ async function body(req,limit){
  for await(const b of req){len+=b.length;if(len>limit)throw user('文件过大。',413);blocks.push(b)}
  ok(len===n,'文件传输不完整。');return Buffer.concat(blocks)
 }
-function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
+function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters(),townCopy=false}={}){
+ let guide;
+ function quickStart(){
+  if(guide)return guide;
+  const html=fs.readFileSync(p.join(__dirname,'快速开始.html'),'utf8').replace(/\r\n?/g,'\n');
+  const tag=key=>{
+   const content=html.match(new RegExp('<'+key+'>([\\s\\S]*?)</'+key+'>'))?.[1];
+   if(!content)throw Error('Incomplete town guide');
+   return "'sha256-"+crypto.createHash('sha256').update(content).digest('base64')+"'"
+  };
+  const csp="default-src 'none'; script-src "+tag('script')+"; style-src "+tag('style')+
+   "; connect-src 'none'; img-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  return guide={bytes:Buffer.from(html),csp}
+ }
  const clients=new Set(),key=crypto.randomBytes(32).toString('hex'),seen=new Map();
  // HTTP/1.1 tabs share a small per-origin socket pool. Even pre-upgrade
  // dashboards reconnect here, so limiting only the new JS is insufficient.
@@ -177,6 +193,8 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
  }
  function scan(){
   rawAgents=drivers.agents();agents=capabilities(rawAgents);
+  // Manual seats in the standalone copy have no fixed-chat transport.
+  if(drivers.manualHandoff)for(const id of ['claude','gemini'])if(!agents[id].online)agents[id].manualRelay=true;
   const sig=JSON.stringify([agents,drivers.classic]);
   if(sig!==signature){signature=sig;changed()}
  }
@@ -194,6 +212,10 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
   if(req.method==='GET'){
    if(url==='/health')return reply(200,{app:'ai-studio-v21',rootHash:hash(__dirname),pid:process.pid,active:busy()});
    const asset=/^\/\?(?:project=(?:home|p-[0-9a-f]{16})(?:&lang=(?:en|zh))?|lang=(?:en|zh)(?:&project=(?:home|p-[0-9a-f]{16}))?)$/.test(url)?'/':url;
+   if(townCopy&&/^\/welcome\.html(?:\?lang=(?:zh|en))?$/.test(asset)){
+    const g=quickStart();
+    return reply(200,g.bytes,'text/html; charset=utf-8',{'Content-Security-Policy':g.csp})
+   }
    if(Object.hasOwn(assets,asset)){
     const [name,mime]=assets[asset],img=mime.startsWith('image/');
     return reply(200,fs.readFileSync(p.join(__dirname,name)),mime+(img?'':'; charset=utf-8'),img?{'Cache-Control':'private, max-age=900'}:{})
@@ -222,8 +244,17 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
     return rt.relay.download(download[1],download[2],req,res,rules)
    }
    if(h['x-ai-hub-panel']!=='2')return deny();
+   const desk=/^\/api\/town\/([tra]-[0-9a-f]{16})\/(desk|private|public|export|project|books|book|memory|receipt|private-export|vaults|vault|handoff)(?:\?(.*))?$/.exec(url);
+   if(desk){
+    if(!scope||h['x-ai-hub-token']!==key)return deny();
+    return reply(200,rt.town().read(desk[1],desk[2],new URLSearchParams(desk[3])))
+   }
    if(url==='/api/revision')return reply(200,{rev,boot});
    if(url==='/api/attention')return reply(200,{alerts:alerts()});
+   if(townCopy&&url==='/api/town-connection'){
+    if(!scope||h['x-ai-hub-token']!==key||projectId!=='home')return deny();
+    return reply(200,rt.sessions().connections())
+   }
    if(url==='/api/sessions')return reply(200,rt.sessions().list());
    const multi=/^\/api\/sessions\/(r-[0-9a-f]{16}|request\/[0-9a-f-]{36})$/.exec(url);
    if(multi)return reply(200,rt.sessions().get(multi[1]));
@@ -261,13 +292,21 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    const autoReq=/^\/api\/auto-request\/([a-f0-9-]{24,64})$/.exec(url);
    if(autoReq)return reply(200,usage.flow(rt.flows.view(rt.flows.byNonce(autoReq[1])),queue));
    if(url==='/api/state'){
-    const tasks=queue.summaries();
-    for(const t of tasks){const fid=rt.flows.owner(t.id);if(fid)t.flowId=fid}
-    return reply(200,{rev,key,agents,...warnings(),rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,flows:rt.flows.list(),relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
+    const tasks=queue.summaries(),owners=rt.flows.owners();
+    for(const t of tasks){const fid=owners.get(t.id);if(fid)t.flowId=fid}
+    return reply(200,{rev,key,agents,...(townCopy?{townCopy:true}:{}),...warnings(),rulesEnabled:workspace.rules.enabled,classic:drivers.classic,hasClassic,vision:true,tasks,flows:rt.flows.list(),relay:rt.relay.state(),presets,files:files.list(),project:rt.summary(),projects:workspace.spaces.list(),memory:workspace.spaces.context(projectId),models:rt.models.get(),reviews:reviews.list(),answered:workspace.spaces.answered(projectId)})
    }
    if(url==='/api/project')return reply(200,workspace.spaces.get(projectId));
    const task=/^\/api\/tasks\/(t-[a-f0-9]{16})$/.exec(url);
-   if(task)return reply(200,{...usage.task(queue.get(task[1])),flowId:rt.flows.owner(task[1])})
+   if(task){
+    const item=usage.task(queue.get(task[1]));
+    const editions=workspace.spaces.editionsForJobs(projectId,item);
+    for(const j of item.jobs)if(editions.has(j.agent)){
+     j.savedEditions=editions.get(j.agent);
+     j.savedVersions=j.savedEditions.length;
+    }
+    return reply(200,{...item,flowId:rt.flows.owner(task[1])})
+   }
   }
   if(req.method!=='POST')return reply(404,{error:'没有这个页面。'});
   if(h.origin!==origin||h['x-ai-hub-token']!==key||h['x-ai-hub-panel']!=='2'||(h['sec-fetch-site']&&h['sec-fetch-site']!=='same-origin'))return deny();
@@ -286,9 +325,14 @@ function start({port=PORT,root=p.join(__dirname,'data'),drivers=adapters()}={}){
    const raw=await body(req,MAX_FILE);const file=files.add(name,raw);changed();return reply(201,file)
   }
   ok(/^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*$/i.test(h['content-type']||''),'请求格式无效。');
-  const raw=await body(req,url==='/api/project'?320000:url==='/api/sessions'?180000:['/api/auto','/api/supplement'].includes(url)?98304:48000);let data;
+  const town=scope&&/^\/api\/town\/([tra]-[0-9a-f]{16})\/(command|import)$/.exec(url);
+  const raw=await body(req,town?.[2]==='import'?36*1024*1024:town?128*1024:url==='/api/project'?320000:url==='/api/sessions'?180000:['/api/auto','/api/supplement'].includes(url)?98304:48000);let data;
   try{data=JSON.parse(raw)}catch{throw user('需要 JSON 参数。')}
   ok(data&&typeof data==='object'&&!Array.isArray(data),'参数无效。');
+  if(town){
+   ok((['import','seal'].includes(data.action))===(town[2]==='import'),'请核对导入类型。');
+   return reply(200,rt.town().operate(town[1],data))
+  }
   if(url==='/api/attention')return reply(200,health.report(data));
   if(url==='/api/sessions')return reply(200,rt.sessions().submit(data));
   if(url==='/api/twins'){

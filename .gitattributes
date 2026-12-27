@@ -8,3 +8,17 @@
 *.cmd whitespace=cr-at-eol
 *.png binary
 *.zip binary
+
+/AI协作中心/** whitespace=cr-at-eol
+/.gitattributes text eol=lf
+/.gitignore text eol=lf
+/qa/** text eol=lf
+/PROJECT_STATE.json text eol=lf
+/docs/*.json text eol=lf
+/docs/*.txt text eol=lf
+/docs/*.html text eol=lf
+/docs/*.css text eol=lf
+/docs/*.js text eol=lf
+*.webp binary
+*.exe binary
+*.jpg binary

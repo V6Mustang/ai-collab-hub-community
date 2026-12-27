@@ -1,0 +1,24 @@
+协作小镇   /   融合预览 10   /   Town preview 10
+
+第一次用？双击「快速开始.html」，点「复制链接和请求」，粘贴到你常用的本机助手里。
+https://github.com/V6Mustang/ai-collab-hub-community
+同一个链接，说「帮我装一下这个协作中心」就能安装连接。想改功能就说「接着开发」。公开下载无需 GitHub 登录。
+请它帮你连接、分工和交付。只想试看片段，可以直接看随源码提供的「快速开始」短片，无需登录。
+如果你想自己开，双击「打开协作小镇.exe」。保留控制窗口。与日常版并用时，只用本副本的启动和结束按钮。
+
+1. Windows x64 先把整个 ZIP 解压到新的可写文件夹。运行需要 Node.js 24 或更新版本。
+2. 单人可用本机已登录的 Codex。三人自动模式还需要 Google 的 Antigravity CLI 1.6.4 和两款模型的使用资格。便携工具没有打进 ZIP。安装需你同意，登录由你完成。
+3. 新建任务，选择让 Codex 带队。确认简报和分工后，Codex 拆题，三人分别写稿，Codex 收稿。正常共用五次模型请求，可能消耗账号额度。未装便携工具的副本可选「三人接力」。
+4. 点「在小镇中观看」进入同一单。点小人看回复，右键或长按写信，点广场工作桌处理决定。公开话会进入后续分工。私信单独发给收信人。
+5. 在原任务或工作桌核对并下载成稿。手记可以导出回放，确认过的公开摘录可以给新成员。私聊备份是单独的 .townmail。
+6. 处理完待办后，在控制窗口点「结束副本」。任务数据保存在 %LOCALAPPDATA%\CollabTownCommunity\Town\hub。不要同时打开两份小镇。
+
+让智能体继续开发？从社区仓库的 main 分支取得完整源码，先读仓库根目录 AGENTS.md。安装和使用步骤见 TOWN_START.md。
+
+Open 快速开始.html, choose English, then Copy link and request. Send the message to your local assistant. One public project link works for both setup and continued development.
+To open Town yourself, run 打开协作小镇.exe and choose Open in English. Keep its control window open.
+Use Windows x64 with Node.js 24+ and a signed-in local Codex. For automatic teamwork, authorize the optional Google Antigravity CLI 1.6.4 and sign in with access to both models. The ZIP contains no accounts or provider binaries.
+Review your brief and let Codex lead. Planning, three drafts and a final edit normally use five model calls. A copy without the portable client offers Trio relay.
+Watch the same task in town. Select a teammate to read replies, right-click to write and use the plaza desk for decisions. Download your final file before stopping this copy.
+Share reviewed public notes with new teammates. Private mail has its own backup. See TOWN_START.md.
+For development, get the full main source and read the root AGENTS.md.

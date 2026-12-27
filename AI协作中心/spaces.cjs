@@ -199,6 +199,21 @@ class Spaces {
     for(const d of this.#find(id).decisions)if(d.stepId)(list[d.stepId]??=[]).push(d.questionIndex);
     return list
   }
+  // Work from the selected project's metadata. Do not reopen saved text or
+  // expose titles, version IDs, past run IDs, or unattached manual drafts.
+  versionsForJobs(id,task) {
+    return new Map([...this.editionsForJobs(id,task)].map(([agent,rows])=>[agent,rows.length]));
+  }
+  editionsForJobs(id,task) {
+    const counts=new Map(),accepted=new Map(task.jobs.filter(j=>j.status==='done'&&j.runId).map(j=>[j.agent,j.runId]));
+    if(accepted.size)for(const v of this.#find(id).versions){
+      if(v.taskId===task.id&&v.runId&&accepted.get(v.agent)===v.runId){
+        if(!counts.has(v.agent))counts.set(v.agent,[]);
+        counts.get(v.agent).push({number:v.number,createdAt:v.createdAt,restored:!!v.restoredFrom});
+      }
+    }
+    return counts;
+  }
   #body(id,v) {
     const file=path.join(this.directory(id),'versions',v.sha256+'.txt');
     const raw=bytes(file,65536*3);

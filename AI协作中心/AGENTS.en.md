@@ -2,7 +2,21 @@
 
 [简体中文](./AGENTS.md) · [English user guide](./USER_GUIDE.en.md)
 
-## Start here on a new PC
+## Town preview 10 · Current entry
+
+For an install request with [the project link](https://github.com/V6Mustang/ai-collab-hub-community), read SHARE.md and PROJECT_STATE.json at the same revision. Verify TownLink.exe, run `plan` and `install`, then use the returned folder and local address. Development uses the full source and `--resume`. Viewing the link authorizes no writes.
+
+Read [TOWN_START.md](./TOWN_START.md) first. For development use the full source checkout, the root AGENTS.md, project requirements, PROJECT_STATE.json and TOWN_HANDOFF.md. Run `node qa/takeover.cjs --resume` there. The branch is `main`.
+
+Viewing and replay never authorize dispatch. Use `node town-go.cjs connect` for the existing local app. Before an authorized trio task, run `node town-setup.cjs --check`, then `node town-go.cjs check` from the application folder. Follow the guide to handle missing components and provider sign-in. The desktop hub's default service, bindings and installer are outside this workflow.
+
+For a requested three-member text job, one stable UUID identifies the action. Keep the original key to query any uncertain receipt. The direct route uses separate Codex, Claude and Gemini sessions, five calls and a verified Markdown delivery. Only use manual relay by explicit choice. Keep private messages out of public project memory and Git. Ask before adding reviewed notes to memory.
+
+## Privacy and scope
+
+Watching or importing a journal cannot authorize a dispatch. Only explicit desk actions change work. Keep private mail out of public history, handoffs and project memory. Let the user check any excerpt before sharing. Do not log credentials or copy user records. For local developer tests, use a fresh directory and simulated agents.
+
+## Mainline reference only · Start here on a new PC
 
 Extract the whole ZIP into a writable Windows folder. Work from the directory containing `connect.cjs`. For a feature tour, use the [feature index](./REFERENCE.en.md#feature-index) or [offline demo](./Start%20Here.html#demo). Read just the relevant section. Do not run dispatch examples as a batch.
 

@@ -253,6 +253,7 @@ test('strict queue, adapter and file center keep a 48k-code-point result across 
    assert.equal(result.status,'error');assert.match(result.error,/48000.*12000/);assert.equal(result.outputId,null)
   }else{
    assert.equal(result.status,'done');assert.equal(result.text,text);assert.equal(result.readEvidence[0].mode,'full-v1');
+   assert.ok(result.outputId,result.note);
    assert.deepEqual(files.read(result.outputId),Buffer.from(text));assert.equal(files.describeFull([result.outputId])[0].text,text)
   }
  }

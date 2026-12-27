@@ -1,0 +1,14 @@
+body:has(#townPortal){overflow:hidden}
+button.watchTown,.main button.watchTown,.chatTop button.watchTown{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:7px 13px;font:inherit;font-weight:650;font-size:14px;
+  line-height:1.35;white-space:nowrap;color:#fffdf4;background:#116454;
+  border:1px solid #0d5649;border-radius:10px;cursor:pointer;box-shadow:0 2px 4px #163f3215;
+}
+.main button.watchTown:hover,button.watchTown:hover{background:#0b5245}
+button.watchTown:active{transform:translateY(1px)}
+button.watchTown:focus-visible{outline:3px solid #116454;outline-offset:3px}
+button.watchTown svg,.chatTop button.watchTown svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+@media(max-width:680px){
+  .main button.watchTown,.chatTop button.watchTown{padding:7px 9px;font-size:13px;gap:4px;min-height:34px}
+}

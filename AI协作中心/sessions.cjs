@@ -1,6 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
-const {steps,prompt}=require('./sessions-steps.cjs');
+const {steps,prompt,englishBrief}=require('./sessions-steps.cjs');
+const {filename:townFileName}=require('./town-delivery.cjs');
 const {sessionStore}=require('./sessions-store.cjs'),{IncompleteMaterial}=require('./queue.cjs');
 const now=()=>new Date().toISOString(),id=c=>c+'-'+crypto.randomBytes(8).toString('hex');
 const active=r=>['running','paused'].includes(r.status);
@@ -37,7 +38,7 @@ function plan(r){
  const remaining=steps(r).map(batch=>batch.filter(s=>row(r,s)?.status!=='done')).filter(b=>b.length);
  return {remaining,missing:(remaining[0]||[]).map(s=>({member:s.member,stage:s.stage,status:row(r,s)?.status||'waiting'}))}
 }
-function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',adapters,changed=()=>{},transfers,beforeDispatch}){
+function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',publication=()=>'',adapters,saveFinal,changed=()=>{},transfers,beforeDispatch}){
  ok(match(project,/^(home|p-[0-9a-f]{16})$/));
  const db=sessionStore(dir,project),data=db.loaded;
  let live,closed=false,fault=false;
@@ -55,7 +56,9 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   seats.set(s.id,s)
  }
  for(const r of data.runs){
-  fields(r,'id nonce signature mode review topic lead members withMemory policy createdAt updatedAt calls status stage notes messages from preference memory budget planned retryAt error version operations attempts inputs imageMode deliver handoff requireFull nativeImage');
+  fields(r,'id nonce signature mode review topic lead members withMemory policy createdAt updatedAt calls status stage notes messages from preference memory budget planned retryAt error version operations attempts inputs imageMode deliver handoff requireFull nativeImage townFile saveError');
+  if(r.townFile!==undefined)ok(townFileName(r.townFile)===r.townFile&&r.mode==='auto'&&r.lead==='codex'&&!material(r));
+  if(r.saveError!==undefined)ok(r.townFile&&r.saveError===true&&r.status==='done');
   const legacy=r.version===undefined;
   r.version??=0;r.operations??=[];r.attempts??=[];r.inputs=files(r.inputs||[]);
   ok(rid(r.id)&&!runs.has(r.id)&&str(r.topic,24000)&&r.topic.trim()&&Array.isArray(r.members)&&
@@ -109,18 +112,18 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
    m.status='stopped';m.error=reason;
    if(attempted(m))seats.get(m.session).blocked=true
   }
-  if(r.messages.length===r.planned&&r.messages.every(m=>m.status==='done')){r.status='done';delete r.error}
+  if(r.messages.length===r.planned&&r.messages.every(m=>m.status==='done')){r.status='done';delete r.error;if(r.townFile&&!r.messages.at(-1)?.outputs?.length)r.saveError=true}
  }
  for(const r of data.runs.filter(active)){interrupt(r,lost);persist(r)}
  function capability(a){
   const d=adapter(a);if(!d)return null;
   const st=d.status();
-  return {agent:a,name:d.name,online:!!st.online&&key(st.epoch),model:st.model||d.name,max:d.max,epoch:st.epoch}
+  return {agent:a,name:d.name,online:!!st.online&&key(st.epoch),model:st.model||d.name,max:d.max,epoch:st.epoch,...(d.manual?{manual:true}:{}),...(d.textOnly?{textOnly:true}:{})}
  }
  function state(s,cap){
   if(s.archived)return 'archived';
   if(live?.r.members.some(m=>m.session===s.id))return 'busy';
-  if(s.expired)return 'expired';
+  if(s.expired||cap?.manual)return 'expired';
   if(s.blocked||!s.handle)return 'blocked';
   if(!cap?.online||s.epoch!==cap.epoch||adapter(s.agent)?.available?.(s.handle)===false)return 'expired';
   return 'ready'
@@ -135,10 +138,32 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
  function needed(r,remaining){
   return r.members.filter(m=>remaining.some(batch=>batch.some(s=>s.member===m.label)))
  }
+ // The prompt stored for a dispatch is immutable. Its delimiter is chosen
+ // outside every user block by sessions-steps.render. Only return an update
+ // count when the complete sequence can be matched, never the prompt itself.
+ function updateCount(r,m){
+  if(!r.notes.length||!m.question||!m.dispatchAt)return;
+  const markers=[...m.question.matchAll(/(?:^|\n)(?:仅以 (【#\d+】) 开头的行分段。|Only lines starting with (【#\d+】) begin a section\.)\n/g)];
+  let value;
+  for(const h of markers){
+   const mark=h[1]||h[2],body=m.question.slice(h.index+h[0].length);
+   const prefix=h[2]?'User update ':'用户补充 ';
+   if(!body.startsWith(mark)||!body.includes(mark+(h[2]?'Current task\nYou are '+m.member+'.':'本轮任务\n你是 '+m.member+'。')))continue;
+   if(value!==undefined)return; // Ambiguous historic records stay unmarked.
+   value=0;
+   for(const block of body.split('\n\n'+mark)){
+    const part=block.startsWith(mark)?block.slice(mark.length):block;
+    if(!part.startsWith(prefix))continue;
+    if(value>=r.notes.length||part!==prefix+(value+1)+'\n'+r.notes[value])return;
+    value++;
+   }
+  }
+  return value;
+ }
  function view(r,full=true,caps){
   ok(r,'未找到本项目的多会话任务。');
-  const out=pick(r,'id mode review lead withMemory policy createdAt updatedAt calls status stage from budget planned retryAt error version inputs imageMode deliver handoff requireFull nativeImage');
-  out.members=r.members.map(m=>pick(m,'label agent role session previousSessions'));
+  const out=pick(r,'id mode review lead withMemory policy createdAt updatedAt calls status stage from budget planned retryAt error version inputs imageMode deliver handoff requireFull nativeImage townFile saveError');
+  out.members=r.members.map(m=>({...pick(m,'label agent role session previousSessions'),...(m.priorRun?{continued:true}:{})}));
   const all=[...r.attempts,...r.messages];
   out.confirmed=all.filter(m=>m.sentAt).length;
   out.received=r.messages.filter(m=>m.status==='done').length;
@@ -150,15 +175,26 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   out.needsHandoff=out.recoverable&&needed(r,remaining).some(m=>expired(r,m,caps?caps.find(c=>c.agent===m.agent):capability(m.agent)));
   if(full){
    out.topic=r.topic;out.notes=r.notes;
-   out.messages=r.messages.map(m=>pick(m,'stage member target session status answer error model sentAt completedAt dispatchAt outputs evidence tool'))
+   out.messages=r.messages.map(m=>{
+    const updates=updateCount(r,m),earlier=r.attempts.filter(old=>same(old,m)).length;
+    return {...pick(m,'stage member target session status answer error model sentAt completedAt dispatchAt outputs evidence tool'),
+     ...(updates===undefined?{}:{updates}),...(earlier?{earlierAttempts:earlier}:{})}
+   })
   }else{out.topic=r.topic.slice(0,160).toWellFormed();out.topicChars=r.topic.length}
   return structuredClone(out)
  }
+ function seatStatus(){
+  const info=summary();
+  return {archived:info.archived,caps:info.members.map(capability).filter(Boolean)}
+ }
+ function connections({archived,caps}=seatStatus()){
+  return {...(saveFinal?{canSaveFinal:true}:{}),adapters:caps.map(({epoch,...x})=>({...x,online:x.online&&!archived})),busy:!!live}
+ }
  function list(){
-  const info=summary(),caps=info.members.map(capability).filter(Boolean);
-  return {adapters:caps.map(({epoch,...x})=>({...x,online:x.online&&!info.archived})),
+  const seats=seatStatus(),{caps}=seats;
+  return {...connections(seats),
    sessions:data.seats.map(s=>({id:s.id,agent:s.agent,label:s.label,model:s.model,status:state(s,caps.find(c=>c.agent===s.agent)),turns:s.turns,updatedAt:s.updatedAt,lastRun:s.lastRun})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),
-   runs:data.runs.slice().reverse().map(r=>view(r,false,caps)),busy:!!live}
+   runs:data.runs.slice().reverse().map(r=>view(r,false,caps))}
  }
  function get(ref){
   if(ref.startsWith('request/')){
@@ -178,7 +214,7 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   persist(r);queueMicrotask(()=>advance(job));return view(r)
  }
  function launch(b){
-  fields(b,'action nonce mode review members budget topic lead policy from withMemory fileIds imageMode requireFull deliver handoff nativeImage');
+  fields(b,'action nonce mode review members budget topic lead policy from withMemory fileIds imageMode requireFull deliver handoff nativeImage townFile');
   const {op,old}=request(b);if(old)return view(old);
   ok(!live,'本项目正在执行多会话，请等当前任务结束。');
   const {mode,topic,policy='auto',lead='codex'}=b,info=summary();
@@ -192,6 +228,13 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   ok((b.imageMode===undefined||b.imageMode==='original')&&(!b.handoff||b.deliver)&&
    (!b.nativeImage||b.deliver&&mode==='ask'&&b.members.every(m=>m?.agent==='gemini')),'请核对材料、交件和生图权限。');
   ok(transfers||!ids.length&&!material(b),'本项目未启用多会话材料收发，未投递。');
+  if(b.townFile!==undefined){
+   ok(saveFinal&&mode==='auto'&&lead==='codex'&&policy==='fresh'&&!b.review&&!b.from&&!ids.length&&!material(b)&&
+    b.members.map(m=>m?.agent).join(',')==='codex,claude,gemini'&&b.members.length===3&&
+    b.members.every(m=>adapter(m.agent)&&!adapter(m.agent).manual),
+    '自动成稿需要已接入的三个独立文字席位。请先核对连接，未派发。Automatic delivery requires three direct text connections.');
+   townFileName(b.townFile)
+  }
   const review=mode==='review'||b.review===true;
   ok(!review||(['review','auto'].includes(mode)&&b.members.length>1),'交叉评审至少需要两名独立成员。');
   const parent=b.from===undefined?null:runs.get(b.from);
@@ -201,6 +244,8 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
    fields(m,'agent session role');const {agent,role=''}=m;
    ok(info.members.includes(agent)&&adapter(agent),'所选成员未接入多会话，未改用固定聊天。');
    const c=capability(agent),count=(counts.get(agent)||0)+1;counts.set(agent,count);
+   if(c.textOnly)ok(!ids.length&&!material(b),'当前自动连接只收发文字。请移除附件与工具。Text only. Remove attachments and tools.');
+   if(c.manual)ok(!ids.length&&!material(b),'独立接力仅支持文字。未派发文件或工具。Manual relay is text-only. No files or tools dispatched.');
    ok(c.online,'多会话连接未就绪，请检查接入端或重新加载连接，未派发。');
    ok(count<=c.max&&str(role,320),'成员数量超限或分工超过 320 字符。');
    const lane='ABCDEF'[i],label=c.name+' '+lane;
@@ -222,7 +267,7 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
    (!b.requireFull||inputs.length&&inputs.every(f=>f.kind==='text')),'请核对材料、原图传递和通读权限。');
   const r={id:id('r'),...op,mode,review,topic,lead,members,withMemory:!!b.withMemory,policy,createdAt:stamp,updatedAt:stamp,
    calls:0,status:'running',stage:'starting',notes:[],messages:[],operations:[],attempts:[],version:0,inputs,
-   ...pick(b,'imageMode deliver handoff nativeImage requireFull')};
+   ...pick(b,'imageMode deliver handoff nativeImage requireFull'),...(b.townFile?{townFile:townFileName(b.townFile)}:{})};
   if(parent)r.from=parent.id;
   r.preference=preference();ok(str(r.preference,4096));
   if(r.withMemory){r.memory=memory();ok(str(r.memory,32000),'项目记忆超限，未投递。')}
@@ -233,11 +278,24 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   data.runs.push(r);runs.set(r.id,r);remember(r,r);
   return begin(r)
  }
+ // The accepted merge has been persisted before this local copy step.
+ // Failure here preserves the text and never schedules another model call.
+ function finishFile(r,save=saveFinal){
+  if(!r.townFile||r.status!=='done'||r.messages.at(-1)?.outputs?.length)return;
+  try{
+   const row=save(r);
+   r.messages.at(-1).outputs=files([row]);delete r.saveError
+  }catch{r.saveError=true}
+ }
  function settle(j,error){
   if(live!==j)return;
   const r=j.r;
   r.status=error?'error':'done';if(error)r.error=error;
-  delete r.retryAt;live=null;persist(r)
+  finishFile(r);delete r.retryAt;live=null;persist(r);
+  // Completed manual seats have no resumable provider session.
+  if(r.status==='done')for(const m of r.members){
+   const d=adapter(m.agent);if(d?.manual)d.release?.(seats.get(m.session)?.handle)
+  }
  }
  function checkEvidence(e){
   fields(e,'verified pages');
@@ -300,7 +358,7 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
    }
    r.error=r.messages.filter(x=>['error','stopped'].includes(x.status)).map(x=>x.member+' '+x.error).join(' / ')||
     '已补收本批回执，后续步骤尚未投递。';
-   if(r.messages.length===r.planned&&r.messages.every(x=>x.status==='done')){r.status='done';delete r.error}
+   if(r.messages.length===r.planned&&r.messages.every(x=>x.status==='done')){r.status='done';delete r.error;finishFile(r)}
    persist(r)
   }
   return view(r)
@@ -324,6 +382,8 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   for(const m of needed(r,plan(r).remaining)){
    const c=capability(m.agent);
    ok(c?.online,'多会话连接未就绪，未改线或派发。');
+   ok(!r.townFile||saveFinal&&!c.manual,'请恢复原来的自动连接，本次未转为人工派发。');
+   ok(!(c.textOnly||c.manual)||!material(r),'文字成员不能接管含材料的任务。Text only.');
    if(!expired(r,m,c))continue;
    ok(b.handoff===true,'原会话已失效或已用于其他任务。请确认授权新会话接收原题和该成员此前必要的工作历史。未改线。');
    const s={id:id('s'),agent:m.agent,label:m.label,lane:seats.get(m.session).lane,model:c.model,epoch:c.epoch,updatedAt:now(),turns:0};
@@ -357,7 +417,7 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
    Object.assign(m,attempt,{dispatchAt:now()});attemptIds.add(attemptId);
    s.lastRun=r.id;r.calls++;persist(r);
    if(live!==j)return;
-   const result=await d.run({...args,signal:j.controller.signal,onSent({route}){
+   const result=await d.run({...args,...(d.manual?{scope:r.id,stage:m.stage,member:m.member}:{}),signal:j.controller.signal,onSent({route}){
     ok(live===j&&m.status==='waiting');checkRoute(s,route);s.route=route;m.status='sent';m.sentAt=now();persist(r)
    }});
    if(live!==j)return;
@@ -377,11 +437,17 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
  function prepare(r,step){
   const member=owner(r,step),s=seats.get(member.session),cap=capability(s.agent);
   ok(cap?.online&&!expired(r,member,cap),'会话连接已失效。请核对原单，未自动换线。');
-  let question=prompt(r,step);
+  const standalone=!!cap.manual;
+  ok(!r.townFile||saveFinal&&!standalone,'请恢复原来的自动连接，本次未转为人工派发。');
+  ok(!(standalone||cap.textOnly)||!material(r),'文字成员不能接收附件。Text only.');
+  const english=(standalone||!!r.townFile)&&englishBrief(r.topic);
+  let question=prompt(r,step,{standalone,english});
+  const news=publication(r.id,english);
+  if(news)question=news+'\n'+question;
   if(s.label!==member.label)question='本任务使用席位名 '+member.label+'，请沿用本会话，并以任务内名称为准。\n'+question;
-  if(!r.messages.some(m=>m.session===s.id&&m.status==='done')){
+  if(standalone||!r.messages.some(m=>m.session===s.id&&m.status==='done')){
    if(r.preference)question=r.preference+'\n'+question;
-   if(r.memory)question='以下是已确认的项目参考，按用户原题执行。\n'+r.memory+'\n\n'+question;
+   if(r.memory)question=(english?'Confirmed project context. Follow the current user brief.\n':'以下是已确认的项目参考，按用户原题执行。\n')+r.memory+'\n\n'+question;
    if(r.mode==='chat'&&member.priorRun){
     const last=runs.get(member.priorRun);
     if(last?.mode==='chat'&&last.status==='done'&&last.members.every(x=>r.members.some(y=>x.session===y.session))){
@@ -466,7 +532,17 @@ function createSessions({dir,project,summary,memory=()=>'',preference=()=>'',ada
   return data.runs.some(r=>r.status!=='done'&&(r.inputs.some(f=>f.id===fid)||
    r.messages.some(m=>m.outputs?.some(f=>f.id===fid))))
  }
- return {list,get,submit,busy:()=>!!live,usingFile,close(){
+ // An explicit plaza action can bind a previously accepted merge even if
+ // the provider is offline. The desk supplies this project's store, never a path.
+ function restoreFinal(id,version,store){
+  const r=runs.get(id);
+  ok(!closed&&!fault&&r?.townFile&&r.version===version&&r.status==='done'&&r.saveError&&
+     !r.messages.at(-1)?.outputs?.length,'请刷新后核对原任务。');
+  finishFile(r,row=>require('./town-delivery.cjs').deliver(store,row));
+  ok(!r.saveError,'成稿仍在，请检查本机空间和同名文件后再补存。Check storage and try saving again.');
+  persist(r);return structuredClone(r.messages.at(-1).outputs[0])
+ }
+ return {list,connections,get,submit,busy:()=>!!live,usingFile,restoreFinal,close(){
   if(live){try{submit({action:'stop',id:live.r.id})}catch{}}
   closed=true;for(const a of Object.values(adapters))a.close?.()
  }}

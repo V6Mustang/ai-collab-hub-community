@@ -73,6 +73,10 @@ body .main main#page:has(#chatRoom){flex:1;min-height:0;width:100%;margin:0 auto
 .chatMsg.user .chatQuote:hover{background:#ffffff2c}
 .chatReply.flat{font-size:12px;padding:3px 6px;color:#537267;margin-top:2px}
 .chatStatus{flex:none;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 18px;border-top:1px solid var(--edge);color:#5a7368;background:#fcfefc}
+#chatStatus{display:flex;min-width:0;align-items:center;gap:8px;overflow-wrap:anywhere}
+#chatUnread{margin:-5px 0 -5px auto;min-height:30px;padding:5px 10px;flex:none;border:0;border-radius:16px;background:#def3e9;font-size:12px;font-weight:650;color:#115a46}
+#chatUnread:hover{background:#c7efdf}
+#chatUnread[hidden]{display:none}
 .chatStatus i.running{animation:chatBlink 1.6s ease-in-out infinite}
 @keyframes chatBlink{50%{opacity:.46}}
 .chatMembers,.chatRail .autoBlock{padding:17px}

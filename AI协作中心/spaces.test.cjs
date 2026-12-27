@@ -107,6 +107,17 @@ test('save, line comparison, recovery and independent series retain provenance a
   const old=s.restoreVersion(id,a.id);
   assert.equal(old.number,3);assert.equal(old.restoredFrom,a.id);
   assert.deepEqual(old,{...a,id:old.id,number:3,createdAt:old.createdAt,restoredFrom:a.id});
+  const task={id:source.taskId,jobs:[{status:'done',agent:source.agent,runId:source.runId}]};
+  assert.deepEqual([...s.versionsForJobs(id,task)],[['claude',2]]);
+  const editions=s.editionsForJobs(id,task).get('claude').sort((x,y)=>x.number-y.number);
+  assert.deepEqual(editions,[{number:1,createdAt:a.createdAt,restored:false},
+    {number:3,createdAt:old.createdAt,restored:true}]);
+  assert.equal(s.editionsForJobs(id,{...task,id:'t-9876543210fedcba'}).size,0);
+  assert.equal(s.editionsForJobs(id,{...task,jobs:[{...task.jobs[0],status:'error'}]}).size,0);
+  assert.equal(s.versionsForJobs('home',task).size,0);
+  assert.equal(s.versionsForJobs(id,{...task,id:'t-9876543210fedcba'}).size,0);
+  for(const patch of [{runId:'r-0123456789abcdef'},{agent:'codex'},{status:'running'}])
+    assert.equal(s.versionsForJobs(id,{...task,jobs:[{...task.jobs[0],...patch}]}).size,0);
   assert.notEqual(old.id,a.id);
   assert(s.compare(id,a.id,old.id).lines.every(l=>l.type==='same'));
   const again=new Spaces({root});

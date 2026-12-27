@@ -2,6 +2,23 @@
 
 [简体中文](./接口参考.md) · [Short commands](./AGENTS.en.md) · [User guide](./USER_GUIDE.en.md) · [MCP](./MCP.en.md)
 
+> **Community town**　For a local assistant, start with [TOWN_START.md](./TOWN_START.md). Use `town-setup.cjs`, `town-go.cjs` and the launcher in this folder. The regular service commands below belong to the main application.
+
+## Town desk · local panel only
+
+The town preserves the existing CLI and MCP dispatch interfaces. The desk is bound to the active project and verified root task or workflow. It requires a panel token. Neither files nor playback receive this authority.
+
+- The current server state determines eligible actions. Writes carry a request identifier and applicable revision and seat checks. Continuing work, resubmitting materials and recording decisions require confirmation.
+- Private mail is scoped to a task, member and active conversation. Later steps on that task get recent public posts. A requested mail reply uses one additional model call and does not count as a workflow delivery.
+- History reads use a backward cursor and 50-row pages. Interrupted delivery remains unconfirmed until checked. There is no automatic resend.
+- Public files use `town.public` version 1 with a 16 MiB limit, up to 256 chapters and 50,000 events total. A chapter has local cast indices, events and file names. Live handles and attachment bodies stay out. Imports are separate.
+- Private `TOWNMAIL1` files use a separate passphrase and a 16 MiB limit. The browser handles key derivation and encryption. The imported library retains only ciphertext. Active mailbox rows remain readable on this computer.
+- Memory accepts a reviewed text extract on explicit confirmation, subject to the current version. Dispatch still respects project memory options.
+- `town-handoff.cjs` issues in-memory slips for the current project, root, seat, channel and recipient. Retrieve a task slip from the desk or a mail slip from its matching channel. Reading a slip does not mark it sent.
+- Confirm `sent` only after the external send. The `answer` must start with the current receipt code followed by up to 12,000 characters of text. Mixed, stale, incorrect and duplicate receipts cannot close a step. Cancelling the wait cannot recall sent text. Shutdown does not trigger retries.
+
+The separate launcher uses its own local directory. Default service instructions below describe the regular installation. See the [user guide](./USER_GUIDE.en.md).
+
 ## Feature index
 
 Start with [first connection and permissions](#first-connection-and-permissions). From the installation directory, prefix short commands with `node agent-cli.cjs`. Where a script name appears, run that script with `node`. Choose one route. Only read the sections and project data needed for the request.

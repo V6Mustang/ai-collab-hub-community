@@ -3,6 +3,7 @@
 // Single writer. Bind the server's port before constructing this queue.
 const fs = require('node:fs');
 const path = require('node:path');
+const { renameLocal } = require('./local-rename.cjs');
 const { randomBytes, createHash } = require('node:crypto');
 
 const names = ['codex', 'claude', 'gemini'];
@@ -101,14 +102,16 @@ function interrupt(t) {
 
 const canonical = p => process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
 function directory(p) {
-  const s = fs.lstatSync(p);
+  const s = fs.lstatSync(p,{bigint:true});
   check(s.isDirectory() && !s.isSymbolicLink() && canonical(fs.realpathSync.native(p)) === canonical(p),
     '任务目录无效，请检查是否使用了链接。');
+  return s;
 }
 function regular(file, optional = false) {
-  const s = fs.lstatSync(file, { throwIfNoEntry: false });
+  const s = fs.lstatSync(file, { throwIfNoEntry: false, bigint:true });
   if (optional && !s) return;
-  check(s?.isFile() && !s.isSymbolicLink() && s.nlink === 1 && s.size <= 8 * 1024 * 1024, '任务文件异常。');
+  check(s?.isFile() && !s.isSymbolicLink() && s.nlink === 1n && s.size <= 8388608n, '任务文件异常。');
+  return s;
 }
 const iso = s => typeof s === 'string' && s.length === 24 && Number.isFinite(Date.parse(s));
 const optionalTime = s => s === null || iso(s);
@@ -332,17 +335,29 @@ class Queue {
   }
 
   #write(t, fresh = false) {
-    directory(this.#dir);
+    const parent = directory(this.#dir);
     const file = path.join(this.#dir, t.id + '.json');
-    if (fresh) check(!fs.lstatSync(file, {throwIfNoEntry:false}), '任务编号冲突。');
-    else regular(file);
+    const before = regular(file, fresh);
+    check(!fresh || !before, '任务编号冲突。');
     const tmp = file + '.' + id('tmp');
     const body = JSON.stringify(t);
     check(Buffer.byteLength(body) <= 8 * 1024 * 1024, '任务记录过长。');
     fs.writeFileSync(tmp, body, {flag:'wx', mode:0o600, flush:true});
-    try { fs.renameSync(tmp, file); }
-    catch (e) {
-      try { fs.unlinkSync(tmp); } catch {}
+    const own = regular(tmp);
+    const same = (a,b) => a.dev === b.dev && a.ino === b.ino && a.birthtimeNs === b.birthtimeNs;
+    const staged = () => {
+      check(same(parent,directory(this.#dir)) && same(own,regular(tmp)), '任务暂存路径异常。');
+      check(fs.readFileSync(tmp).equals(Buffer.from(body)), '任务暂存内容已改变。');
+    };
+    try {
+      renameLocal(tmp,file,()=>{
+        staged();
+        const current = regular(file,fresh);
+        check(fresh ? !current : same(before,current) && before.size === current.size &&
+          before.mtimeNs === current.mtimeNs && before.ctimeNs === current.ctimeNs, '任务记录已改变。');
+      });
+    } catch (e) {
+      try { staged(); fs.unlinkSync(tmp); } catch {}
       throw e;
     }
   }
@@ -761,7 +776,11 @@ class Queue {
       if (!active.includes(t.status)) continue;
       interrupt(t);
       t.updatedAt = now();
-      try { this.#write(t); } catch { this.#fault = true; }
+      // Never overwrite a conflicting snapshot while handling a storage fault.
+      // A clean restart already marks previously running tasks interrupted.
+      if (!this.#fault) {
+        try { this.#write(t); } catch { this.#fault = true; }
+      }
     }
     for (const {abort} of this.#busy.values()) abort.abort();
     this.#changed();
@@ -772,4 +791,4 @@ class Queue {
 function offlineRequest(topic){
   return typeof topic==='string'&&/^\s*(?:\[offline\]|【禁止联网】)/i.test(topic);
 }
-module.exports = {Queue,offlineRequest,IncompleteMaterial};
+module.exports = {Queue,offlineRequest,IncompleteMaterial,materialFailure};

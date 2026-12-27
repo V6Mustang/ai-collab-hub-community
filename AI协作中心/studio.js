@@ -11,15 +11,16 @@ const stages={review:tStudio('交叉评审'),revise:tStudio('各自修订'),summ
 const stepName=(stage,n)=>['review','revise'].includes(stage)?tStudio`第 ${n} 轮${stages[stage]}`:stages[stage]||tStudio('独立提案');
 async function loadStudio(s,k){
  s.allTasks=s.tasks;
+ const reviews=new Map(s.reviews.map(r=>[r.id,r]));
  s.tasks=s.tasks.filter(t=>!t.review).map(t=>{
-  const r=s.reviews.find(r=>r.id===t.id);
+  const r=reviews.get(t.id);
   return r?{...t,status:t.archived?t.status:r.status,reviewSession:r}:t
  });
  let r=null,o=null,result=null,rec=null;
  if(isTask(k)&&s.allTasks.some(t=>t.id===k)){
   const item=s.allTasks.find(t=>t.id===k);
   const group=item.review?.rootId||k;
-  r=s.reviews.find(e=>e.id===group);
+  r=reviews.get(group);
   const viewing=chosen||(item.review?k:r?.currentId||k);
   o=await api('tasks/'+group);
   result=viewing===group?o:await api('tasks/'+viewing)
@@ -31,9 +32,10 @@ async function loadStudio(s,k){
 function studioNav(){
  const meta=state.project;
  draft.agents=draft.agents.filter(a=>meta.members.includes(a));
- $('headProject').textContent=meta.name;
- $('projectSwitch').innerHTML=icon('folder')+`<b>${esc(meta.name)}</b>`+icon('tiny');
- $('nDec').textContent=meta.decisionCount||'';$('nVer').textContent=meta.versionCount||'';
+ navLabel('headProject',meta.name);
+ const current=$('projectSwitch');
+ if(current.querySelector('b')?.textContent!==meta.name)current.innerHTML=icon('folder')+`<b>${esc(meta.name)}</b>`+icon('tiny');
+ navLabel('nDec',meta.decisionCount||'');navLabel('nVer',meta.versionCount||'');
  document.body.classList.toggle('readOnly',meta.archived);
  if(!document.body.querySelector('#projectNote'))$('page').insertAdjacentHTML('beforebegin','<div id="projectNote" hidden></div>');
  $('projectNote').hidden=!meta.archived;
@@ -104,7 +106,7 @@ function modelDialog(){
  showDialog(tStudio('项目成员与模型'),fields(tStudio`<p class="expl">勾选本项目可用的成员。每次新建任务会优先选择已连接的成员。</p>
  <div class="memberRows">${ids.map(a=>{
   const access=state.agents[a],last=state.allTasks.find(t=>t.jobs.some(j=>j.agent===a&&j.status==='done'));
-  return `<label>${person(a)}<div class="grow"><b>${names[a]}</b><small>${esc(a==='codex'?(state.models.model||tStudio('客户端默认模型')):(access.model||tStudio('等待专用连接')))} · ${access.online?tStudio('已连接'):esc(access.reason)}</small>${access.online&&access.fullContext?'<small>'+tStudio('支持完整原文')+(a==='codex'?' · '+tStudio('按需计算、查找、分页'):'')+'</small>':''}${last?tStudio`<a href="#${last.id}" data-do="source" data-id="${last.id}">查看最近回执</a>`:''}</div><input type="checkbox" data-member="${a}" ${meta.members.includes(a)?'checked':''}></label>`
+  return `<label>${person(a)}<div class="grow"><b>${names[a]}</b><small>${access.manualRelay?(globalThis.HubLocale?.en?'Manual relay · Members & sessions':'人工接力 · 成员与会话'):esc(a==='codex'?(state.models.model||tStudio('客户端默认模型')):(access.model||tStudio(access.online?'客户端默认模型':'等待专用连接')))+' · '+(access.online?tStudio('已连接'):esc(access.reason))}</small>${access.online&&access.fullContext?'<small>'+tStudio('支持完整原文')+(a==='codex'?' · '+tStudio('按需计算、查找、分页'):'')+'</small>':''}${last?tStudio`<a href="#${last.id}" data-do="source" data-id="${last.id}">查看最近回执</a>`:''}</div><input type="checkbox" data-member="${a}" ${meta.members.includes(a)?'checked':''}></label>`
  }).join('')}</div>
  ${inputField(tStudio('Codex 请求模型 ID'),'modelId',state.models.model,85,tStudio('留空使用已登录客户端的默认模型'))}
  ${selectField(tStudio('Codex 推理强度'),'effort',[['',globalThis.HubLocale?.en?'Client default':'跟随客户端'],['low',tStudio('低')],['medium',tStudio('中')],['high',tStudio('高')],['xhigh',tStudio('最高')]],state.models.effort)}

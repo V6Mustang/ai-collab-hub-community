@@ -17,7 +17,7 @@ window.ChatUI=(()=>{
  const checked=flag=>flag?' checked':'';
  const draftKey=()=>state.project.id+'|'+(state.autoDetail?.id||'');
  const drafts=new Map();
- let form,posting=false,pendingStart,roomId='',latest='',sidebar='',lastState='',topicProject='';
+ let form,posting=false,pendingStart,roomId='',sidebar='',lastState='',topicProject='';
  const eligible=()=>state.project.members.filter(a=>ids.includes(a));
  function reset(){
   const members=eligible(),lead=members.includes('codex')?'codex':members[0];
@@ -38,13 +38,13 @@ window.ChatUI=(()=>{
    if(!f){rows.push(task);continue}
    if(shown.has(f.id))continue;
    shown.add(f.id);
-   rows.push({id:f.id,title:label+' · '+f.topic,status:Object.hasOwn(phase,f.status)?f.status:'error',chat:f});
+   rows.push({id:f.id,title:label+' · '+f.topic,status:Object.hasOwn(phase,f.status)?f.status:'error',createdAt:f.createdAt||task.createdAt,updatedAt:f.updatedAt||task.updatedAt,chat:f});
   }
   return rows
  }
  function boardRow(row){
   const f=row.chat,team=f.agents.filter(a=>ids.includes(a));
-  return `<a href="#${f.id}" class="trow">${icon('chat')}<div class="grow"><b>${esc(short(row.title,100))}</b><small>${clock(f.updatedAt||f.createdAt)} · ${Number(f.messageCount)||0} ${t('条消息','messages')} · ${Number(f.used)||0} / ${Number(f.budget)||0} ${t('次调用','calls')}</small></div><div class="miniatures" data-lead="${esc(f.lead)}">${team.map(a=>person(a)).join('')}</div>${safeStatus(row.status)}${icon('tiny')}</a>`
+  return `<a href="#${f.id}" class="trow">${icon('chat')}<div class="grow"><b>${esc(short(row.title,100))}</b><small>${clock(row.updatedAt||f.updatedAt||f.createdAt)} · ${Number(f.messageCount)||0} ${t('条消息','messages')} · ${Number(f.used)||0} / ${Number(f.budget)||0} ${t('次调用','calls')}</small></div><div class="miniatures" data-lead="${esc(f.lead)}">${team.map(a=>person(a)).join('')}</div>${safeStatus(row.status)}${icon('tiny')}</a>`
  }
  function history(){
   const rooms=(state.flows||[]).filter(f=>f.mode==='chat'&&AutoUI.isId(f.id));
@@ -115,6 +115,7 @@ window.ChatUI=(()=>{
   if(form.topic.length>openingLimit)return openingOverflow;
   const warning=materialIssue();if(warning)return warning;
   if(form.agents.length<2)return t('至少选择两位成员','Choose at least two members');
+  if(form.agents.some(a=>state.agents[a]?.manualRelay))return t('点上方「多会话分工」发起文字接力。','Choose Use multiple sessions above for a text relay.');
   if(form.agents.some(a=>!state.agents[a]?.online))return t('请连接离线成员或更改选择','Connect offline members or change the team');
   if(form.handoff&&form.agents.some(a=>!state.agents[a]?.relay))return t('工作区连接尚未就绪，请先连接或关闭互传','Connect all file workspaces or turn off handoffs');
   return ''
@@ -135,7 +136,7 @@ window.ChatUI=(()=>{
   $('chatMaterialWarning').textContent=materialWarning;
   for(const a of form.members){
    const el=$('chatReady-'+a);
-   if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):t('离线','Offline')
+   if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):state.agents[a]?.manualRelay?t('人工接力','Manual relay'):t('离线','Offline')
   }
   const why=issue()||(!connected?t('正在重新连接，请稍候。','Reconnecting. Please wait.'):posting?t('正在提交…','Submitting…'):!form.topic.trim()?t('请填写群聊话题。','Enter a topic to start.'):'');
   $('chatStart').setAttribute('aria-describedby','chatHint');
@@ -201,7 +202,7 @@ window.ChatUI=(()=>{
    (!state.project.archived&&f.status==='done'&&messages(f).some(m=>m.kind==='summary')?btn('chat-fork',t('沿用结论开新群聊','Start from summary'),'plus','','quiet'):'');
   return `<a href="#chat" class="button flat">${icon('chat')}${t('全部群聊','All chats')}</a>
    ${safeStatus(f.status)}<span class="chatBudget">${t('调用','Calls')} ${f.used} / ${f.budget}</span>
-   <div class="grow"></div><div class="row wrap chatActions">${controls}${btn('chat-info',t('详情','Details'),'tune','','chatMobile')}</div>`
+   <div class="grow"></div><div class="row wrap chatActions">${globalThis.HubTown?.button()||''}${controls}${btn('chat-info',t('详情','Details'),'tune','','chatMobile')}</div>`
  }
  function renderMention(text){
   return rich(text).replace(/@(claude|gemini|codex)\b/ig,m=>`<span class="chatMention">${m}</span>`)
@@ -211,7 +212,8 @@ window.ChatUI=(()=>{
   return `<button title="${t('定位原消息','Show original message')}" class="chatQuote" data-do="chat-locate" data-id="${m.id}">
    <b>#${m.id} · ${member(m.author)}</b><span>${esc(short(m.text||'',120))}</span></button>`
  }
- function message(f,m,list){
+ const replyButton=m=>btn('chat-reply',t('引用','Reply'),'',''+m.id,'flat chatReply');
+ function message(f,m,list,canReply){
   const own=m.author==='user',summary=m.kind==='summary',pass=m.kind==='pass',name=member(m.author);
   if(own&&m.kind==='material'){
    return `<article id="chatMsg-${m.id}" tabindex="-1" class="chatMsg user chatReference">
@@ -220,7 +222,7 @@ window.ChatUI=(()=>{
       <summary>${t('共享参考材料','Shared reference text')} · ${m.text.length} ${t('字符','characters')}</summary>
       <div class="chatRaw">${esc(m.text)}</div>
      </details>
-     ${canSay(f)?btn('chat-reply',t('引用','Reply'),'',''+m.id,'flat chatReply'):''}
+     ${canReply?replyButton(m):''}
     </div></article>`
   }
   const link=number(m.replyTo)?list.find(p=>p.id===m.replyTo):null;
@@ -231,12 +233,66 @@ window.ChatUI=(()=>{
    ${own?'':person(m.author)}
    <div class="chatText"><div class="chatByline"><b>${name}</b>${extras}<time>${fmtTime(m.time)}</time><span>#${m.id}</span></div>
     <div class="chatBubble">${link?quote(link):''}${mentioned?`<b class="chatMention">@${member(m.mention)} </b>`:''}${renderMention(text)}</div>
-    ${canSay(f)&&!pass?btn('chat-reply',t('引用','Reply'),'',''+m.id,'flat chatReply'):''}</div>
+    ${canReply&&!pass?replyButton(m):''}</div>
   </article>`
  }
- function timeline(f){
-  const list=messages(f);
-  return list.map(m=>message(f,m,list)).join('')
+ // Capture the position before the composer or the status strip changes
+ // height. In particular, a final summary removes the reply buttons.
+ function readingPlace(log){
+  const top=log.scrollTop,selection=document.getSelection?.();
+  const selected=selection&&!selection.isCollapsed&&log.contains(selection.anchorNode);
+  if(!selected&&log.scrollHeight-log.clientHeight-top<52)return null;
+  const edge=log.getBoundingClientRect?.().top;
+  let anchor,y;
+  for(const item of log.children||[]){
+   const rect=item.getBoundingClientRect();
+   if(rect.bottom>edge){anchor=item;y=rect.top;break}
+  }
+  return ()=>{
+   if(anchor?.isConnected)log.scrollTop+=anchor.getBoundingClientRect().top-y;
+   else log.scrollTop=top
+  }
+ }
+ function unread(log,count){
+  const tag=$('chatUnread');
+  log._new=count;tag.hidden=!count;
+  if(count)tag.textContent=t('↓ '+count+' 条新消息','↓ '+count+' new '+(count===1?'message':'messages'))
+ }
+ function latestMessage(log,focus=false){
+  unread(log,0);
+  const last=log.lastElementChild;
+  if(last&&last.offsetHeight>log.clientHeight)log.scrollTop=Math.max(0,last.offsetTop-10);
+  else log.scrollTop=log.scrollHeight;
+  if(focus)last?.focus({preventScroll:true})
+ }
+ function displayMessages(log,f,now,restore){
+  const list=messages(f),prior=log._messages||[],before=prior.length;
+  const next=list.map(m=>JSON.stringify(m));
+  const append=before<=next.length&&prior.every((value,i)=>value===next[i]);
+  if(append&&before===next.length&&now===log._canReply)return;
+  // Only append to an unchanged prefix. If the server corrected a previous
+  // message, redraw its references from the accepted history too.
+  if(append&&log.childElementCount===before&&log.insertAdjacentHTML){
+   if(log._canReply!==now){
+    for(let i=0;i<before;i++){
+     const line=log.children[i],m=list[i];
+     if(!now)line.querySelector('.chatReply')?.remove();
+     else if(m.kind!=='pass')line.querySelector('.chatText').insertAdjacentHTML('beforeend',replyButton(m))
+    }
+   }
+   if(next.length>before)log.insertAdjacentHTML('beforeend',list.slice(before).map(m=>message(f,m,list,now)).join(''))
+  }else{
+   const opened=$('chatReference-2')?.open;
+   log.innerHTML=list.map(m=>message(f,m,list,now)).join('');
+   if(opened&&$('chatReference-2'))$('chatReference-2').open=true
+  }
+  log._messages=next;log._canReply=now;
+  const own=next.length>before&&list.at(-1)?.author==='user';
+  if(!restore||own)latestMessage(log);
+  else{
+   unread(log,append?(log._new||0)+next.length-before:0);
+   restore()
+  }
  }
  function problem(f){
   const failed=f.steps.filter(s=>['error','interrupted','stopped'].includes(s.status));
@@ -328,16 +384,21 @@ window.ChatUI=(()=>{
   const view=$('page'),d=roomDraft(),now=canSay(f);
   const restore=!changed&&AutoUI.rememberFocus(view);
   if(changed){
-   roomId=f.id;latest=sidebar=lastState='';
+   roomId=f.id;sidebar=lastState='';
    view.innerHTML=`<div class="chatRoom" id="chatRoom" data-lead="${esc(f.lead)}">
     <div class="chatColumn surface">
      <div class="row wrap chatTop" id="chatTop"></div>
      <div id="chatAttention"></div>
      <div id="chatLog" class="chatLog" role="log" aria-live="polite" aria-label="${t('群聊消息','Group messages')}" tabindex="0"></div>
-     <div id="chatStatus" role="status" class="chatStatus"></div>
+     <div class="chatStatus"><span id="chatStatus" role="status"></span><button type="button" id="chatUnread" hidden></button></div>
      <div id="chatCompose"></div>
     </div><div class="chatRail" id="chatRail"></div>
     </div>`
+  }
+  const log=$('chatLog'),place=!changed&&readingPlace(log);
+  if(changed){
+   $('chatUnread').onclick=()=>latestMessage(log,true);
+   log.onscroll=()=>{if(log._new&&log.scrollHeight-log.clientHeight-log.scrollTop<8)unread(log,0)}
   }
   // Never replace the live textarea on a status update. This also protects
   // ongoing Chinese IME composition and the cursor position during replies.
@@ -355,28 +416,7 @@ window.ChatUI=(()=>{
    const atLimit=!now&&userCount(f)>=30&&!done(f)&&!closing(f);
    $('chatStatus').innerHTML=`<i class="dot ${Object.hasOwn(phase,f.status)?f.status:'error'}"></i>${esc(status(f))}${atLimit?' · '+t('已达到 30 条补充消息上限','You’ve sent all 30 follow-up messages'):''}`
   }
-  const log=$('chatLog'),html=JSON.stringify([f.messages,now]);
-  if(latest!==html){
-   const topBefore=log.scrollTop,nearEnd=log.scrollHeight-log.clientHeight-topBefore<52;
-   const before=d.lastCount||0;
-   const list=messages(f);
-   const newOwn=list.length>before&&list.at(-1)?.author==='user';
-   if(!changed&&list.length>before&&before>0&&log.childElementCount===before&&now&&log.insertAdjacentHTML){
-    // Only append new messages. Reading a long reply should not jump the view.
-    log.insertAdjacentHTML('beforeend',list.slice(before).map(m=>message(f,m,list)).join(''))
-   }else{
-    // Closing a room removes reply controls. Keep the reader's place in the reference.
-    const opened=!changed&&$('chatReference-2')?.open;
-    log.innerHTML=timeline(f);
-    if(opened&&$('chatReference-2'))$('chatReference-2').open=true
-   }
-   if(changed||nearEnd||newOwn){
-    const last=log.lastElementChild;
-    if(last&&last.offsetHeight>log.clientHeight)log.scrollTop=Math.max(0,last.offsetTop-10);
-    else log.scrollTop=log.scrollHeight
-   }else log.scrollTop=topBefore;
-   d.lastCount=list.length;latest=html
-  }
+  displayMessages(log,f,now,place);
   const rail=$('chatRail'),htmlRail=activity(f);
   if(sidebar!==htmlRail){
    const expanded=new Map(),offset=rail.scrollTop;

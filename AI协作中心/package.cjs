@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {createHash,randomBytes}=require('node:crypto');
 const {crc32,deflateRawSync}=require('node:zlib');
-const filename='AI-Collab-Hub-v2.8.4-Windows.zip';
+const filename='AI-Collab-Hub-v2.8.4-Town-Windows.zip';
 const prefix='AI协作中心/';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Keep verified artwork byte-for-byte, including its embedded provenance credentials.
@@ -14,6 +14,36 @@ const avatars=new Map([
  ['avatars/rice-a3-trim.png','eaf1f8fd3f0835ddac206ba08ab70fb94152d64aeb943f7b86b25051cabcb6f6'],
  ['avatars/rice-book.png','3e6b0e9a8ba688f3bb7e2fcc3b001ad34a9210c969c6fa64ee14a1b37417372e'],
  ['avatars/white-dragon.png','03fecb9a10c3aa58f0adc0b7e6b75d895b8d6eb28f64d0f711ba58e24cf526e1'],
+ ['town/paper/done0.webp','edb630573684a6e74be1a0ba1c4371d66f31e375920fea6ee32069b2cde52675'],
+ ['town/paper/done1.webp','7be572e9af74402293a9d8e2dc57d3dabac42fbf9ae788308e3bcd76bee68457'],
+ ['town/paper/focus0.webp','22c6b405523bb2d7fdb7ef3dcdb94cc63d310026c9b53d2eca7efeb8be7e5d11'],
+ ['town/paper/front0.webp','318c3360eb179a5471300feee70fc42b5b64c56858a08566866cd955f60a4a2a'],
+ ['town/paper/front1.webp','ec17b2931cb6b7d6ce2083529d3679cc4526facb7184bd1256866c2a5896d2dc'],
+ ['town/paper/front2.webp','21f283df31bc936281b692ef60b786eb230c943b2348f0b0a59827bbc576626b'],
+ ['town/paper/front3.webp','cac0a20c31be9f770d83246a4d30c0c88a35f378cca4ff4cddcee8a0d5eeefdf'],
+ ['town/paper/front4.webp','8da9d83c6ced7780457021a134a1a11c0b9c1125b075f05c22bb3650baee9233'],
+ ['town/paper/front5.webp','c87f4828f8f9117272694dd2b5df61ae4116f2dbbff8e7d79f8c056dd3c6f4eb'],
+ ['town/paper/front6.webp','dfb175884db9a4acdde80f18dac428b726c81355a7947f73c705677b82c4cfda'],
+ ['town/paper/front7.webp','af443d28435040812ca2d20f9af0bdf5f130c167f093f7add20a0e39e7926220'],
+ ['town/paper/idle0.webp','17d55e2295b80a2482213d5b1b040550ae94b0b27def889e57aa39953bd5e6fd'],
+ ['town/paper/idle1.webp','34afec93b94800eb75560fa9a304a65685a63dcaae3a9139668c9678bbdebdc4'],
+ ['town/paper/idle2.webp','a8f79133a65bef55175b44000020c0431921e5e162029e378fd74546023a1989'],
+ ['town/paper/idle3.webp','405fb3497862858ed3702567e1510b93c7bcbbf6edda385d03da34f0360adc3e'],
+ ['town/paper/rear0.webp','8eddf9a3f82e46d02b1c99ef2edffa9097087f960da33b10844f27d77d4f3212'],
+ ['town/paper/rear1.webp','a16756467a48be71466e096dcbdad8e9d5b78584d45688605364089b82245e8c'],
+ ['town/paper/rear2.webp','89edb09749fbdae7a92ffae0c15210dd5c556351053e708d807b854e1627e103'],
+ ['town/paper/rear3.webp','f8e01b4ae84a275589789a6e1c3265623e2a930ec5c9c0bc96930c91ad86518a'],
+ ['town/paper/rear4.webp','0fb062b78c9701f031192a2e3112ede1bbd693a8a90467f05d1e64ca010798db'],
+ ['town/paper/rear5.webp','1aae60f12605abc1c21d81f5bccf866866acdbce15e7ca6cb719985c00830aa2'],
+ ['town/paper/rear6.webp','e7c72eb8be57b6b323d6a7ad0d90f87201f80171e9cfbf0efedf21547bf46831'],
+ ['town/paper/rear7.webp','83b698994b9516544c57b8c9b0408c5756c9e6cebdff9eaf9f8a42cd76d8c2a2'],
+ ['town/paper/shut0.webp','e97f5cc8b77bd902a777df9b1da4bb9d094728fe8dbdac3576e3c8cf4d7b06b4'],
+ ['town/paper/working0.webp','70ad275d9959bb176da89f9748df160056ac4dd33c1fcf5694eb40b9d48d2770'],
+ ['town/paper/working1.webp','c34bd0ecaff81476bb471846b3914c6e75d0132f0456583b6c00ab9c234c281c'],
+ ['town/paper/working2.webp','67e4c1da2cfe5f9ee141b959b507b6f1772401d8ba8fd5a0bb84cd2f3b25870b'],
+ ['town/paper/working3.webp','5c1a36b7e7be3a0209d26a99ab28357e69aecf0f7bfc7554c8faf46a19fb9574'],
+ ['town/paper/working4.webp','6cbe70876162d7b8303bbed35118eecbbe94843010337e9f59305cbc46365292'],
+ ['town/paper/working5.webp','197fc0b2359d3c8bc65ab8252d313d4909aca6ef5553122a264c695f5c9d31f1'],
  ['avatars/claude-amber.png','d04f5da1331cbec71c93ec4e469a4d6bf2bccb142353c05953d24d89d30272e0'],
  ['avatars/gemini.png','84157755d2f2651b86b0f978cd020b5dfbd71f077e6c28d8a336d51b0bb9d381'],
  ['avatars/gemini-base.png','6c2f9a6e24c369fb3b2f9b3a6244aed3f1d79486aa6ce5511d1f3ddfc879a9f3'],
@@ -22,6 +52,13 @@ const avatars=new Map([
 ]);
 // No glob, directory traversal, "include everything except", or user-provided manifest.
 const manifest=Object.freeze([
+ 'town-assets.cjs','town-desk.cjs','town-log.cjs','town-handoff.cjs','town-local.cjs','town-link.cjs','town-setup.cjs','town-agy.cjs','town-go.cjs','town-delivery.cjs','打开协作小镇.exe','00-先打开小镇.txt',
+ '快速开始.html','TOWN_START.md','CLAUDE.md','GEMINI.md',
+  'town/notebook.mjs','town/chronicle.mjs','town/seal.mjs','town/desk.mjs',
+  'town/square.mjs','town/board.mjs','town/bulletin.mjs','town/feedback.mjs','town/labels.mjs','town/controls.mjs',
+  'town/entry.js','town/entry.css','town/progress.mjs','town/watch.mjs','town/watch.css','town/math.mjs',
+  'town/mesh.mjs','town/batches.mjs','town/grid.mjs','town/story.mjs','town/camera.mjs','town/terrain.mjs',
+  'town/models.mjs','town/residents.mjs','town/craft.mjs','town/village.mjs','town/interiors.mjs','town/render.mjs',
  'Start Here.html','Start Hub.cmd','Stop Hub.cmd','locale.js','strings-en.js','messages-en.js','cli-en.cjs','AGENTS.en.md','USER_GUIDE.en.md','ARTWORK.en.md','REFERENCE.en.md','MCP.en.md','connector/README.en.md','skills/ai-collab-hub/SKILL.en.md',
  'agent-cli.cjs','hub.cmd','mcp.cjs','schema.cjs','MCP.md','接口参考.md','LICENSE','ARTWORK.md','第一次使用.html','welcome.css','welcome.js','entry.js','connect.cjs','install-skill.cjs',
  'skills/ai-collab-hub/SKILL.md','skills/ai-collab-hub/agents/openai.yaml','skills/ai-collab-hub/scripts/hub.cjs',
@@ -32,7 +69,7 @@ const manifest=Object.freeze([
  'relay.cjs','relay-store.cjs','relay-ag.cjs','relay-cli.cjs','relay-codex.cjs',
  'relay-upload.js','relay-ui.js','relay-ui.css','png-upload.js',
  'harness.cjs','harness-ui.js','harness-ui.css','native-artifact.cjs',
- 'hub.cjs','queue.cjs','codex-peer.cjs','codex.cjs','ag.cjs','files.cjs','full-read.cjs','usage.cjs','workbench.js','workbench.css','twins.cjs','twins-cli.cjs','twins-driver.cjs','twins-bridge.cjs','twins-ui.js','twins-ui.css','sessions.cjs','sessions-store.cjs','session-files.cjs','CHANGELOG.md','sessions-steps.cjs','sessions-codex.cjs','sessions-cli.cjs','mcp-sessions.cjs','sessions-ui.js','sessions-ui.css','attention.cjs','connection-alerts.js','connection-alerts.css','image-stage.cjs',
+ 'hub.cjs','queue.cjs','local-rename.cjs','codex-peer.cjs','codex.cjs','ag.cjs','files.cjs','full-read.cjs','usage.cjs','workbench.js','workbench.css','twins.cjs','twins-cli.cjs','twins-driver.cjs','twins-bridge.cjs','twins-ui.js','twins-ui.css','sessions.cjs','sessions-store.cjs','session-files.cjs','CHANGELOG.md','sessions-steps.cjs','sessions-codex.cjs','sessions-cli.cjs','mcp-sessions.cjs','sessions-ui.js','sessions-ui.css','attention.cjs','connection-alerts.js','connection-alerts.css','image-stage.cjs',
  'v2.cjs','launcher.cjs','vision-entry.cjs','index.html','panel.js','panel.css','brand.svg',
  '启动协作中心.cmd','停止协作中心.cmd','简明使用说明.md','AGENTS.md',
  'connector/installer.cjs','connector/hub-sidecar.cjs','connector/README.md',...avatars.keys()
@@ -68,6 +105,7 @@ const rules=[
  ['固定凭据',/(?:api[_-]?key|access[_-]?key|token|secret|password|authorization|credential|cookie)["']?\s*[:=]\s*(?:["'`][^"'`\r\n]+["'`]|[a-z0-9_-]{18,}(?=[\s,;}]))/i]
 ];
 function inspect(name,bytes){
+ if(name==='打开协作小镇.exe')return sha(bytes)==='54e95ecd241ddf8d17933c2dc1126bbdffa5c8a01c40a78ac5c34fce9e8efd09'?[]:['小镇启动器校验失败'];
  if(avatars.has(name))return sha(bytes)===avatars.get(name)?[]:['头像校验失败，请先人工审核来源'];
  let text;
  try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}

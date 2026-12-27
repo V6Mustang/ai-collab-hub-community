@@ -47,7 +47,9 @@ test('pause is a batch barrier, stop prevents next call and ignores late results
  h.submit({id:r.id,action:'intervene',note:'补充C'});
  h.submit({id:r.id,action:'resume'});await wait(1);assert(log[1].question.includes('补充C'));
  h.submit({id:r.id,action:'stop'});await wait(40);assert.equal(log.length,4);
- assert.equal(h.get(r.id).status,'stopped')
+ const out=h.get(r.id);assert.equal(out.status,'stopped');
+ assert.deepEqual(out.messages.map(m=>m.updates),[0,1,1,1]);
+ assert.ok(out.messages.every(m=>!Object.hasOwn(m,'question')))
 });
 test('rate gate waits before dispatch, no auto-retry on missing materials',async t=>{
  const {hub:h,log,hooks}=demo(t);hooks.time=Date.now()+20000;

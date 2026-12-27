@@ -4,6 +4,7 @@
 // archives are data, never paths or instructions. One local hub owns the store.
 const fs = require('node:fs');
 const path = require('node:path');
+const { renameLocal } = require('./local-rename.cjs');
 const { createHash, randomBytes } = require('node:crypto');
 const PngUpload = require('./png-upload.js');
 const MAX_FILE = 20 * 1024 * 1024, MAX_TOTAL = 512 * 1024 * 1024;
@@ -43,6 +44,7 @@ const missing = '文件不存在或已移除。';
 function validDir(dir) {
   const stat = fs.lstatSync(dir);
   check(stat.isDirectory() && !stat.isSymbolicLink() && samePath(dir, fs.realpathSync.native(dir)), unsafe);
+  return stat;
 }
 function regular(file, max, expected) {
   const st = fs.lstatSync(file, {throwIfNoEntry:false});
@@ -197,6 +199,63 @@ function inspect(name, b) {
   return {kind,mime,...size};
 }
 
+// A short-lived Windows sharing lock can prevent the last directory rename
+// even after both files have been written. Retry only that local operation.
+// Never re-create a task, rewrite a file, or replace another destination.
+function publishShared(folder, id, data, record) {
+  const tmp = path.join(folder,'.pending-'+id), dest = path.join(folder,id);
+  const empty = () => check(!fs.lstatSync(dest,{throwIfNoEntry:false}), '文件编号冲突，请重试。');
+  const parent = validDir(folder);
+  empty();
+  fs.mkdirSync(tmp,{mode:0o700});
+  const staged = validDir(tmp);
+  function unchanged(after, before) {
+    check(before.dev === after.dev && before.ino === after.ino && before.birthtimeMs === after.birthtimeMs, unsafe);
+  }
+  const parts = [
+    {file:path.join(tmp,'data.bin'),bytes:data},
+    {file:path.join(tmp,'meta.json'),bytes:record}
+  ];
+  function verify({file,bytes,own,complete}) {
+    unchanged(regular(file,bytes.length),own);
+    const actual = readPlain(file,bytes.length,complete ? bytes.length : undefined);
+    check(actual.equals(bytes.subarray(0,actual.length)), '暂存文件已变化，未生成共享副本。');
+  }
+  try {
+    for (const part of parts) {
+      const fd = fs.openSync(part.file,'wx',0o600);
+      try {
+        // Remember ownership before a short write can leave a partial file.
+        part.own = fs.fstatSync(fd);
+        fs.writeFileSync(fd,part.bytes);
+        part.complete = true;
+      } finally { fs.closeSync(fd) }
+    }
+    empty();
+    renameLocal(tmp,dest,()=>{
+      unchanged(validDir(folder),parent);
+      unchanged(validDir(tmp),staged);
+      check(fs.readdirSync(tmp).length === parts.length, unsafe);
+      for (const part of parts) verify(part);
+      empty();
+    });
+  } catch (err) {
+    // Only clean up files created by this call that are still our own.
+    // Keep an unexpected entry in place for inspection.
+    for (const part of parts) {
+      if (!part.own) continue;
+      try {
+        unchanged(validDir(folder),parent);
+        unchanged(validDir(tmp),staged);
+        verify(part);
+        fs.unlinkSync(part.file);
+      } catch {}
+    }
+    try { unchanged(validDir(folder),parent); unchanged(validDir(tmp),staged); fs.rmdirSync(tmp) } catch {}
+    throw err;
+  }
+}
+
 class Files {
   constructor(root) {
     guard(() => {
@@ -261,22 +320,7 @@ class Files {
       const id = 'f-'+randomBytes(8).toString('hex');
       const meta = {id,name,size:buffer.length,...format,owner,taskId,runId,
         createdAt:new Date().toISOString(),sha256:sha(buffer)};
-      const tmp = path.join(this.folder,'.pending-'+id), dest = path.join(this.folder,id);
-      check(!fs.lstatSync(dest,{throwIfNoEntry:false}), '文件编号冲突，请重试。');
-      fs.mkdirSync(tmp,{mode:0o700});
-      try {
-        validDir(tmp);
-        const write = (part,bytes) => fs.writeFileSync(path.join(tmp,part),bytes,{flag:'wx',mode:0o600});
-        write('data.bin',buffer);
-        write('meta.json',JSON.stringify({...meta,seq})+'\n');
-        fs.renameSync(tmp,dest);
-      } catch (err) {
-        for (const part of ['data.bin','meta.json']) {
-          try { validDir(tmp); fs.unlinkSync(path.join(tmp,part)) } catch {}
-        }
-        try { validDir(tmp); fs.rmdirSync(tmp) } catch {}
-        throw err;
-      }
+      publishShared(this.folder,id,buffer,Buffer.from(JSON.stringify({...meta,seq})+'\n'));
       return meta;
     });
   }
@@ -341,4 +385,4 @@ class Files {
   }
 }
 module.exports = Files;
-Object.assign(module.exports,{inspect,preparePngUpload,Files,MAX_FILE,MAX_TOTAL,MAX_TEXT});
+Object.assign(module.exports,{inspect,displayName,preparePngUpload,Files,MAX_FILE,MAX_TOTAL,MAX_TEXT});

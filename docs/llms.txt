@@ -1,5 +1,12 @@
 # AI Collab Hub Community (AI 协作中心) · v2.8.4
 
+## Default for the public link · 协作小镇
+
+[Install, connect or continue development](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/SHARE.md) · [Manifest](https://github.com/V6Mustang/ai-collab-hub-community/blob/main/PROJECT_STATE.json) · [Installer and bilingual videos](https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10)
+
+收到项目链接，默认按小镇入口。已有本机安装先核对并重连，接手开发使用完整源码。浏览或安装不会派任务。
+For the public project link, follow SHARE.md first. Use the town installer, local connection or full source according to the request. No model dispatch during setup. The classic instructions below apply only to explicit classic requests.
+
 > V6Mustang describes this as a 100% vibe-coded hobby project. A local Windows multi-agent dashboard for Codex and Antigravity-backed Claude and Gemini. Supports group chat, autonomous runs with call limits, parallel proposals, cross-review, file handoffs, human intervention and desktop companions. DeepSeek is visual-only. No model subscription included.
 
 ## Anime-style AI companions · B 站 AI娘化与 AI拟人

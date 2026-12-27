@@ -1,5 +1,7 @@
 # AI 协作中心常见问题 · FAQ
 
+> **协作小镇**　从[统一项目入口](https://github.com/V6Mustang/ai-collab-hub-community)安装、连接或继续开发。本页面是常规版 v2.8.4 的说明。
+
 [English](./FAQ.en.md) · [回到首页](https://v6mustang.github.io/ai-collab-hub-community/)
 
 ## 第一次来，怎样免费试一遍？

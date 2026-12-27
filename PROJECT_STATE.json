@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "project": "AI Collab Hub Community",
+  "source": "https://github.com/V6Mustang/ai-collab-hub-community",
+  "branch": "main",
+  "tag": "v2.8.4-town.10",
+  "release": "https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10",
+  "channel": "community-town-preview",
+  "preview": 10,
+  "baseVersion": "2.8.4",
+  "platform": "Windows x64",
+  "node": ">=24",
+  "share": {
+    "instructions": "SHARE.md",
+    "installer": {
+      "name": "TownLink.exe",
+      "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/TownLink.exe",
+      "bytes": 23745536,
+      "sha256": "ce4590560a2607f1ae5c8253f3099215e4eed2eb76a3dce0b07ee696a3b69c11"
+    },
+    "plan": [
+      "plan"
+    ],
+    "installAndConnect": [
+      "install"
+    ],
+    "dispatchOnInstall": false
+  },
+  "kit": {
+    "name": "AI-Collab-Hub-v2.8.4-Town-Windows.zip",
+    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/AI-Collab-Hub-v2.8.4-Town-Windows.zip",
+    "bytes": 23710281,
+    "sha256": "0929b214072c395712c4fba7de2e85bacb48e1e1f3727b4f6a53440cbcab4310",
+    "entries": 205
+  },
+  "launcher": {
+    "file": "AI协作中心/打开协作小镇.exe",
+    "bytes": 28672,
+    "sha256": "54e95ecd241ddf8d17933c2dc1126bbdffa5c8a01c40a78ac5c34fce9e8efd09"
+  },
+  "tutorials": {
+    "zh-CN": {
+      "video": {
+        "name": "Town-Guide-zh-CN.mp4",
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4",
+        "bytes": 25491048,
+        "sha256": "05311bb3d23c802054b99110bbddcd08a0fa66bfa31bca82279870e3b34229fc"
+      },
+      "subtitles": {
+        "name": "Town-Guide-zh-CN.srt",
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.srt",
+        "bytes": 1258,
+        "sha256": "c8b27a6771d824b1937b2ff50bcf894f4aff1605c7821502bf553a79052536c3"
+      }
+    },
+    "en": {
+      "video": {
+        "name": "Town-Guide-en.mp4",
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4",
+        "bytes": 25470041,
+        "sha256": "81ef9a7bdfad4b50592bba6de2e85141b84d66da26190d73ab4eb896e44574ba"
+      },
+      "subtitles": {
+        "name": "Town-Guide-en.srt",
+        "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.srt",
+        "bytes": 1254,
+        "sha256": "0af7178160b6a18030e3520b1d91815aa497e2727c018a8872d138be58502a2b"
+      }
+    }
+  },
+  "checksums": {
+    "name": "SHA256SUMS.txt",
+    "url": "https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/SHA256SUMS.txt",
+    "bytes": 525,
+    "sha256": "b3c37fdb571ccea880faa69437fe97f82818dd419a4e2716815eac9bb535172a"
+  },
+  "local": {
+    "service": "127.0.0.1",
+    "port": "random",
+    "store": "%LOCALAPPDATA%/CollabTownCommunity/Town/hub",
+    "guide": "AI协作中心/TOWN_START.md",
+    "connect": "node town-go.cjs connect",
+    "trioCheck": "node town-go.cjs check"
+  },
+  "development": {
+    "resume": "node qa/takeover.cjs --resume",
+    "verify": "node qa/takeover.cjs --release",
+    "handoff": "TOWN_HANDOFF.md",
+    "requirements": "PROJECT_REQUIREMENTS.md",
+    "changes": "AI协作中心/CHANGELOG.md",
+    "status": "Town in task view, in-town desk, messaging, public journal replay, optional Codex-led text team, Windows installer and public project handoff.",
+    "next": [
+      "Start with the requested change and preserve local edits.",
+      "Recheck optional provider availability on the target account before real work.",
+      "For distribution changes, rebuild and verify new release assets before publishing."
+    ],
+    "constraints": [
+      "Never reuse credentials, conversation logs, workspace bindings or permissions from a previous install.",
+      "Only the user can authorize installation, new tools, dispatch or publication.",
+      "A completed local connection does not guarantee a signed-in model."
+    ]
+  }
+}

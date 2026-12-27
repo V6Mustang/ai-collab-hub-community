@@ -4,6 +4,10 @@
 
 AI Collab Hub Community is a free, independent hobby project by V6Mustang. The [MIT license](./LICENSE.txt) covers the code and accompanying software documentation. Character designs, illustrations, sprite sheets and embedded character images have separate terms. Product names and logos belong to their respective owners and identify compatible products.
 
+## Town preview
+
+The 30 WebP animation sheets under town/paper come from this project's 3D collaboration town. The walkthroughs show the same characters in a fictional example. Existing character credits and artwork terms below apply. Local scene code builds the land, houses, furniture, lights, envelopes and blanket. A resting character uses the existing eyes-closed pose. DeepSeek is a visual preview.
+
 ## Where the characters came from
 
 Bilibili creators draw AI models as anime characters and imagine how they would behave. This project draws on that fan culture. V6Mustang used AI to help redraw the portraits, costumes and props, separate the layers and animate the companions. The package includes those adaptations and their parts. The creators’ videos, original model sheets, Bilibili screenshots and other desktop pet plugins are excluded. The nicknames, personalities and dialogue here reflect this project’s interpretation. The character page links to examples and inspiration.

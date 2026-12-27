@@ -14,3 +14,27 @@ AI协作中心/三人桌宠_动作与拆件.html
 AI协作中心/大肥鱼_动作与拆件.html
 AI协作中心/*.zip
 *.tmp
+
+# Community-town data, optional clients and local acceptance evidence
+.checks/
+verification/
+本地工具/
+*.townmail
+*.town.json
+*.townbook
+*.townlog
+*.journal
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key
+*.pfx
+*.p12
+*.dmp
+*.user
+*.har
+*.mp4
+*.zip
+*.exe
+!AI协作中心/打开协作小镇.exe

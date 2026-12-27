@@ -243,3 +243,9 @@ body:has(.ws-roles) #pet-dock.pet-toolbar-mode:not(.has-whale){display:none}
  #pet-dock.pet-toolbar-mode .pet-label{font-size:9px}
  #pet-dock.pet-toolbar-mode .pet-label i{display:none}
 }
+
+/* Keep the toolbar reservation and live status while the opaque viewer covers
+   the dock. Dropping the portal resumes the same characters and preferences. */
+body:has(> #townPortal) #pet-dock{visibility:hidden}
+body:has(> #townPortal) #pet-dock,
+body:has(> #townPortal) #pet-dock *{animation-play-state:paused!important}

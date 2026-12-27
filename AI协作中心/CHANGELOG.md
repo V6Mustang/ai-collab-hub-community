@@ -3,6 +3,14 @@
 这是 V6Mustang 自己做着玩的项目，100% 使用 Vibe Coding 制作。欢迎大家一起玩。
 A hobby project by V6Mustang, built entirely through vibe coding. Have fun making it your own.
 
+## V2.8.4 · v2.8.4-town.10 · 公开小镇预览 / Public town preview
+
+- 把 [同一个公开链接](https://github.com/V6Mustang/ai-collab-hub-community) 给本机助手即可安装、连接或接手源码。安装器核对文件后按用户安装，复用完整副本，遇到修改就停。只安装或查看进度不会派单。
+- 用同一份任务记录切换列表与小镇。点角色看回复，在工作桌确认待办、取成稿，右键写私信或项目公开消息。公开手记可回放，采纳成项目记忆前须人工核对。
+- 可选三人文字协作由 Codex 主理，Claude 和 Gemini 需要另行授权的 Google Antigravity CLI、账号与模型权限。社区版使用独立数据目录与随机本机端口。旧版 V2.8.4 仍可按原标签获取。
+- Use the same public link for setup, reconnection and development. The installer checks its files, keeps local edits intact and sends no tasks. The community town has its own storage and a random local port.
+- Switch between a task and its town, read replies, check the desk, send direct or team messages and replay public journals. Review excerpts before adding them to shared memory. Codex can lead a text task with Claude and Gemini when the optional Google client and accounts are ready.
+
 ## V2.8.4 · 工作台与会话交接 / Workspace and handoff
 
 - 新建任务支持快捷补充要求、撤销、按主理选人和派发前预览。多会话结果页优先展示交件或汇总，提供阶段跳转和投递明细。海港工作室插画来自本轮 Gemini 原生生图实测。

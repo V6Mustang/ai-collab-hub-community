@@ -5,6 +5,14 @@ description: "用户明确要求了解、接入或使用协作中心，群聊、
 
 [English instructions](./SKILL.en.md)
 
+## 融合副本先判断入口
+
+当用户提供[融合链接](https://github.com/V6Mustang/ai-collab-hub-community)时，先读可信版本根目录的 SHARE.md。安装使用核对过的 TownLink.exe，开发使用完整源码和 `node qa/takeover.cjs --resume`。已有应用目录时按 TOWN_START.md 用 `node town-go.cjs connect` 接入。安装不发单。
+
+若用户交付的应用目录含 `TOWN_START.md` 和 `town-go.cjs`，请直接读该目录的 `AGENTS.md`、`TOWN_START.md`。完整源码仓库另从根目录的 AGENTS.md 和 PROJECT_STATE.json 接手。只想查看时打开「快速开始.html」。只在授权后从该目录操作 `town-setup.cjs` 与 `town-go.cjs`。不要使用已绑定的全局技能、旧版服务、固定端口、桌面连接或后续主线命令。没有明确的项目位置时请先核对目标。
+
+## 仅限原有主线安装
+
 只有解压包时，在含 `connect.cjs` 的目录先读 `AGENTS.md`，运行 `node connect.cjs --check`。可选技能默认只绑定安装时的目录。换电脑后重新核对绑定。
 
 PowerShell 7，保留调用目录。自动定位已绑定版本，不猜目录或降级。

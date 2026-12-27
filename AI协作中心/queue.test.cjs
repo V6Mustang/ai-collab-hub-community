@@ -322,3 +322,96 @@ test('restore a missing shared text copy locally, once and bound to the exact co
  assert.equal(q2.restoreCopy(task.id,'codex',j.runId).jobs[0].outputId,first.jobs[0].outputId);
  assert.equal(calls.length,1);assert.equal(saved.length,1);assert.equal(saved[0].body,'原回复');
 })
+
+// Only interfere with the journal in the current fixture. All adapters are mocks.
+function stallJournal(t,root,when) {
+  const rename = fs.renameSync, dir = path.join(root,'tasks');
+  const attempts=[];
+  t.mock.method(fs,'renameSync',function(from,to) {
+    if (path.dirname(from)===dir && from.startsWith(to+'.tmp-')) {
+      const value=JSON.parse(fs.readFileSync(from,'utf8'));
+      attempts.push({from,to,status:value.status});
+      const code=when({from,to,value,n:attempts.length});
+      if (code) throw Object.assign(new Error('busy journal'),{code});
+    }
+    return rename.apply(this,arguments);
+  });
+  return attempts;
+}
+test('journal locks before dispatch and after a reply retry the snapshot, not the adapter',async t=>{
+  const {root,queue:q,open,calls,saved,disk}=fixture(t);
+  const seen=new Set();
+  const attempts=stallJournal(t,root,({value})=>{
+    if(!seen.has(value.status)){
+      seen.add(value.status);
+      return value.status==='done'?'EPERM':'EBUSY';
+    }
+  });
+  const task=q.create(solo);
+  assert.equal(calls.length,1);
+  calls[0].resolve({text:'这是原回复'});await next();
+  assert.deepEqual([...seen],['queued','running','done']);
+  for(const status of seen){
+    const sent=attempts.filter(row=>row.status===status);
+    assert.ok(sent.length>=2);
+    assert.ok(sent.every(row=>row.from===sent[0].from&&row.to===sent[0].to));
+  }
+  assert.equal(disk(task.id).jobs[0].text,'这是原回复');
+  q.shutdown();const restored=open().get(task.id);
+  assert.equal(restored.jobs[0].runId,task.jobs[0].runId);
+  assert.equal(restored.jobs[0].status,'done');
+  assert.equal(calls.length,1);assert.equal(saved.length,1);
+});
+test('a blocked final error snapshot stays an error across restart',async t=>{
+  const {root,queue:q,calls,open,disk}=fixture(t);
+  const task=q.create(solo);
+  const attempts=stallJournal(t,root,({n})=>n===1?'EACCES':null);
+  calls[0].reject(new Error('synthetic interruption'));await next();
+  assert.ok(attempts.length>=2);
+  assert.equal(disk(task.id).status,'error');
+  q.shutdown();const restored=open().get(task.id);
+  assert.equal(restored.status,'error');
+  assert.equal(restored.jobs[0].runId,task.jobs[0].runId);
+  assert.equal(calls.length,1);
+});
+test('persistent task commit failure stops before dispatch and clears its own temp',t=>{
+  const {root,queue:q,calls}=fixture(t);
+  const attempts=stallJournal(t,root,()=>'EPERM');
+  assert.throws(()=>q.create(solo),/无法安全保存/);
+  assert.equal(attempts.length,5);
+  assert.throws(()=>q.create(solo),/任务存储异常/);
+  assert.equal(calls.length,0);
+  assert.deepEqual(fs.readdirSync(path.join(root,'tasks')),[]);
+});
+test('an intervening task update survives both retry and queue shutdown',t=>{
+  const {root,queue:q,calls}=fixture(t,agents);
+  const task=q.create(solo);
+  const attempts=stallJournal(t,root,({to,n})=>{
+    if(n===1){fs.writeFileSync(to,'other-writer');return 'EPERM'}
+  });
+  assert.throws(()=>q.act({id:task.id,action:'pause'}),/无法安全保存/);
+  q.shutdown();
+  assert.equal(attempts.length,1);
+  assert.equal(fs.readFileSync(attempts[0].to,'utf8'),'other-writer');
+  assert.equal(calls.length,0);
+});
+test('journal rejects a new destination, a changed temp or a non-sharing error',t=>{
+  for(const mode of ['destination','temp','disk']){
+    const {root,queue:q,calls}=fixture(t);
+    const original=fs.renameSync;
+    let count=0;
+    const mock=t.mock.method(fs,'renameSync',function(from,to){
+      if (path.dirname(from)!==path.join(root,'tasks'))return original.apply(this,arguments);
+      count++;
+      if(mode==='destination')fs.writeFileSync(to,'existing');
+      if(mode==='temp')fs.writeFileSync(from,'changed');
+      throw Object.assign(new Error('synthetic failure'),{code:mode==='disk'?'ENOSPC':'EBUSY'});
+    });
+    try { assert.throws(()=>q.create(solo),/无法安全保存/) }
+    finally{mock.mock.restore()}
+    assert.equal(count,1);
+    const dir=path.join(root,'tasks'),left=fs.readdirSync(dir).map(f=>fs.readFileSync(path.join(dir,f),'utf8'));
+    assert.deepEqual(left,mode==='disk'?[]:[mode==='temp'?'changed':'existing']);
+    assert.equal(calls.length,0);
+  }
+});

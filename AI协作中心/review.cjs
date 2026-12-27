@@ -34,13 +34,23 @@ function feedback(text,author,recipient,team){
  return tagged.filter(m=>m[1]==='all'||m[1]==='to:'+recipient).map(m=>m[0]).join('\n');
 }
 function decisions(text){
- const lines=[];
+ // A title can be just a navigation aid. Only explicit, non-empty
+ // "label: question" lines become actionable. Preserve the order on disk.
+ const items=new Set();
+ let fence='';
  for(const line of text.split(/\r?\n/)){
-  const m=line.match(/^\s*(?:(?:[-+*•]|\d+[.、)])\s+)?(?:\*\*)?待决(?:\*\*)?\s*[:：]\s*(.+?)\s*$/u);
-  const item=m?.[1].replace(/^\*\*|\*\*$/g,'').trim();
-  if(item&&!/^(?:无|暂无|没有)[。.]?$/.test(item)&&!lines.includes(item))lines.push(item);
+  if(fence){
+   const end=line.trim();
+   if(end.startsWith(fence)&&![...end].some(c=>c!==fence[0]))fence='';
+   continue
+  }
+  const start=/^\s*([~]{3,}|[\x60]{3,})/.exec(line);
+  if(start){fence=start[1];continue}
+  const m=line.match(/^\s*(?:#{1,6}\s*|[-*+•]\s+|\d+[.)、]\s*|[一二三四五六七八九十]+、\s*)?(?:\*\*|【)?(?:待决(?:问题|事项|定)?|Open questions?|Decisions? needed|Pending decisions?)(?:\*\*|】)?\s*[:：](.*)$/iu);
+  const item=m?.[1].trim().replace(/^\*\*|\*\*$/g,'').trim();
+  if(item&&!/^(?:无|暂无|没有|none|none pending|no(?: open questions?| pending decisions?| decisions? needed)|n\/a)[。.]?$/i.test(item))items.add(item);
  }
- return lines;
+ return [...items];
 }
 function next(s){
  const last=s.steps.at(-1);
@@ -210,7 +220,7 @@ class Reviews{
   const draft=stage==='revise'?(round===1?root:prev(-2)):prior;
   const revised=stage==='followup'?this.#child(s,s.steps.findLast(x=>x.stage==='revise')):null;
   const instructions={},contexts={};
-  const final='列出共识、分歧和依据。每项需要用户决定的问题单独一行，以“待决：”开头，没有则省略。不得代替用户决定。';
+  const final='列出共识、分歧和依据。每项需要用户决定的问题单独一行，以“待决：”开头（英文答复用“Decision needed: ”），没有则省略。不得代替用户决定。';
   for(const a of team){
    const rows=[];
    const peers=(t,label)=>{for(const j of t.jobs)if(j.agent!==a)rows.push([j.agent+' '+label,j.text])};

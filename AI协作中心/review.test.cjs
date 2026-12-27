@@ -205,3 +205,22 @@ test('an explicit preflight refusal remains actionable after restart without rep
  assert.equal(f.get().status,'error');assert.match(f.get().error,/材料超过上限/);assert.equal(f.calls.length,0);
  f.restart();f.tick();assert.match(f.get().error,/拆分任务/);assert.equal(f.calls.length,0);
 });
+
+
+test('bilingual decisions require an explicit question, preserve order and ignore examples',async t=>{
+ const f=await fixture(t);f.start();await f.complete();await f.complete();
+ await f.complete([
+  '## Open questions','Decision needed: Choose the meeting point.',
+  '• **Open question:** Who brings tea?', '### Pending decision: Hold two seats?',
+  '1. decision needed: Choose the meeting point.', '【待决事项】：选时间', '待决：暂无。',
+  'Open questions: None.', 'Decision needed: N/A', '**Decision needed:**', 'Pending decisions: None pending.',
+  '> Decision needed: quote', 'Let us discuss an open question: exit',
+  '~~~~text','~~~','Decision needed: sample', '~~~~', '\x60\x60\x60md','待决：示例','\x60\x60\x60',
+  'Agreement: Done','- 待决定：走哪条路'
+ ].join('\r\n'));
+ const expected=['Choose the meeting point.','Who brings tea?','Hold two seats?','选时间','走哪条路'];
+ assert.deepEqual(f.get().decisions,expected);
+ f.restart();f.tick();assert.deepEqual(f.get().decisions,expected);
+ const {Board}=await import('./town/board.mjs');
+ assert.deepEqual(Board.topics('~~~~md\n~~~\nPending decision: ignore\n~~~~\n• Pending decision: question'),[{kind:'question',line:4}])
+});

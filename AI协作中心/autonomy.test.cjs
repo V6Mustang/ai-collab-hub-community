@@ -242,3 +242,17 @@ test('cancelling an initial lookup before its callback starts avoids invoking th
  const {id}=a.act({...params(),web:true,urls:['https://example.org/']});a.act(ctrl(id,'stop'));
  await pump(f);assert.equal(reads,0);assert.equal(a.pending.size,0);assert.equal(f.calls.length,0)
 });
+
+test('a dashboard reverse index agrees with the original owner lookup and expires between snapshots',()=>{
+ const a={id:'first',steps:[{taskId:'shared'},{taskId:null},{taskId:'old'}]},
+       b={id:'second',steps:[{taskId:'shared'},{taskId:'latest'}]};
+ const flows=Object.create(Flows.prototype);
+ flows.records=new Map([[a.id,a],[b.id,b]]);
+ const index=flows.owners();
+ for(const id of ['old','latest','shared','unassigned'])assert.equal(index.get(id),flows.owner(id));
+ assert.equal(index.get('shared'),'first');assert.equal(index.size,3);
+ a.steps[1].taskId='new';a.steps[2].taskId=null;
+ const fresh=flows.owners();
+ assert.equal(fresh.get('old'),undefined);assert.equal(fresh.get('new'),'first');
+ assert.equal(index.get('old'),'first');assert.equal(index.get('new'),undefined)
+});

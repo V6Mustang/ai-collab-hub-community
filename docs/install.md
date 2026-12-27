@@ -1,5 +1,7 @@
 # Install AI Collab Hub Community · 让 AI 帮我安装协作中心
 
+> **协作小镇**　从[统一项目入口](https://github.com/V6Mustang/ai-collab-hub-community)安装、连接或继续开发。本页面是常规版 v2.8.4 的说明。
+
 [English](./install.en.md)
 
 V6Mustang · Windows x64 · Node.js 24+ · Stable v2.8.4

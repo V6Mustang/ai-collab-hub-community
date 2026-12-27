@@ -9,22 +9,22 @@
 <meta property="og:title" content="AI Collab Hub · Multi-agent chat meets anime AI companions"><meta property="og:type" content="website">
 <meta property="og:description" content="White Dragon writes the code, Lady Claude spots the flaws, Star Kitty has an idea and Blue Whale wants more rice. Try the interactive preview. DeepSeek is a character only."><meta property="og:url" content="https://v6mustang.github.io/ai-collab-hub-community/en.html">
 <link rel="icon" href="./art/brand.svg"><link rel="alternate" type="text/plain" href="llms.txt" title="For AI assistants">
-<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css?v=284crew">
+<link rel="stylesheet" href="art/pets.css"><link rel="stylesheet" href="art/pet-motion.css"><link rel="stylesheet" href="art/rice.css"><link rel="stylesheet" href="style.css?v=284town10">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Collab Hub Community","alternateName":"AI 协作中心","url":"https://v6mustang.github.io/ai-collab-hub-community/en.html","inLanguage":"en","description":"A Windows desktop dashboard for local Codex and for Claude and Gemini via Antigravity. Preview tasks before sending. Run group chats or cross-reviews with separate sessions. With approval, Gemini sessions can exchange files or use native image generation. Check receipts before resuming an interrupted run. Includes an offline demo, a CLI and optional MCP tools. Click the Bilibili-inspired AI companions for a line of playful dialogue. DeepSeek is a character preview only.","operatingSystem":"Windows x64","applicationCategory":"DeveloperApplication","softwareVersion":"2.8.4","softwareRequirements":"Node.js 24+","downloadUrl":"https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip","author":{"@type":"Person","name":"V6Mustang","url":"https://github.com/V6Mustang"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"fileSize":"19605797 bytes","featureList":["Group chat","Parallel proposals","Cross-review","Gemini file delivery","Native Gemini image generation","Resume an interrupted run","CLI and optional MCP tools","Interactive in-browser pets and optional personas"],"keywords":["multi-agent collaboration","AI group chat","Codex","Claude","Gemini","Antigravity","cross-review","MCP","anime AI companions","desktop pets","virtual pets","anime girls","Bilibili","AI personification"]}</script>
-<script src="art/pet-parts.js" defer></script><script src="art/pet-art.js" defer></script><script src="art/rice.js" defer></script><script src="site.js?v=240" defer></script>
+<script src="art/pet-parts.js" defer></script><script src="art/pet-art.js" defer></script><script src="art/rice.js" defer></script><script src="site.js?v=284town10" defer></script>
 </head>
 <body>
 <header class="mast"><div class="container bar">
 <a class="logo" href="en.html"><img src="art/brand.svg" alt="" width="36" height="36">AI Collab Hub</a>
-<nav><a href="#install">Get started</a><a href="credits-en.html">Art credits</a><a href="make-en.html" class="make-link">Make it yours</a><a href="./" lang="zh-CN">中文</a><a class="repo" href="https://github.com/V6Mustang/ai-collab-hub-community">GitHub ↗</a></nav></div></header>
+<nav><a href="#town">Get started</a><a href="credits-en.html">Art credits</a><a href="make-en.html" class="make-link">Make it yours</a><a href="./" lang="zh-CN">中文</a><a class="repo" href="https://github.com/V6Mustang/ai-collab-hub-community">GitHub ↗</a></nav></div></header>
 <main class="container">
 <section class="hero">
 <div class="intro">
 <div class="eyebrow"><span class="dot"></span> COMMUNITY　/　V2.8.4</div>
 <h1>Three AI agents.<br><em>One table.</em></h1>
 <p>Let Codex, Claude and Gemini split the work, chat and review each other’s drafts. Or ask three independent Gemini sessions for three takes on one brief. <strong>You get to be the client.</strong></p>
-<div class="actions"><a class="primary" href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Windows ZIP</a><a class="secondary" href="#install">Ask AI to install ↓</a></div>
-<small>19.6 MB · English and Chinese · Try it offline. The dashboard needs Windows x64 and Node.js 24+.</small>
+<div class="actions"><a class="primary" href="#town">Get the town ↓</a><a class="secondary" href="#install">Classic v2.8.4</a></div>
+<small>Windows x64 · English and Chinese · Node.js 24+</small>
 </div>
 <section class="stage" id="companions" aria-labelledby="crew-title">
 <div class="stagehead"><span>✧　Meet the crew</span><span>Tap a character</span></div>
@@ -39,10 +39,32 @@
 <div class="stagefoot">No model calls. DeepSeek is a preview. <a href="credits-en.html">What’s the joke?</a></div>
 </section>
 </section>
+<section class="section town" id="town" aria-labelledby="town-title">
+<p class="eyebrow">TOWN　/　PREVIEW 10</p>
+<h2 id="town-title">One link to get started</h2>
+<div class="two">
+<article class="sheet focus">
+<h3>Send this to your local assistant</h3>
+<p>Choose setup or development. Paste the message into an assistant with local access. Approve missing tools and sign in yourself.</p>
+<div class="town-tabs" role="group" aria-label="Choose a request"><button type="button" aria-pressed="true" data-town="install">Install and connect</button><button type="button" aria-pressed="false" data-town="dev">Develop</button></div>
+<textarea id="town-request" rows="4" readonly aria-label="Message for your assistant">https://github.com/V6Mustang/ai-collab-hub-community
+Please install AI Collab Hub on this PC, connect it and give me the local link.</textarea>
+<div class="actions"><button class="primary" type="button" id="town-copy">Copy link and request</button><button class="secondary" type="button" id="town-link">Copy link only</button></div>
+<small role="status" id="town-status">Copies text only. Setup sends no tasks.</small>
+</article>
+<article class="sheet film">
+<a class="town-preview" href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4"><img src="art/town-en.jpg" width="1920" height="1080" loading="lazy" alt="Download the English town walkthrough"></a>
+<h3>Watch a task in 67 seconds</h3>
+<p>Watch Codex, Claude and Gemini make an invitation. The video shows a package. Today you can send the link.</p>
+<div class="actions"><a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-zh-CN.mp4" lang="zh-CN">中文 MP4 ↗</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4-town.10/Town-Guide-en.mp4" lang="en">English MP4 ↗</a><a href="https://github.com/V6Mustang/ai-collab-hub-community/releases/tag/v2.8.4-town.10">Files and captions ↗</a></div>
+<small><a href="https://github.com/V6Mustang/ai-collab-hub-community/blob/main/SHARE.md">Assistant guide ↗</a> · Windows x64. Automatic teams need model access.</small>
+</article>
+</div>
+</section>
 <section class="letter"><span aria-hidden="true">✎</span><p><b>I built this with 100% vibe coding.</b> It started as a hobby. Come play! <a href="make-en.html">Make it yours, no coding needed →</a></p><strong>V6Mustang</strong></section>
 <section class="section" id="install">
-<p class="eyebrow">01　/　QUICK START</p>
-<h2>How would you like to start?</h2>
+<p class="eyebrow">01　/　CLASSIC V2.8.4</p>
+<h2>Use the classic release</h2>
 <div class="two">
 <article class="sheet focus"><div class="opt">A　·　WITH AN ASSISTANT</div><h3>Ask your AI to install it</h3>
 <p>Paste this into a client with terminal access on your Windows PC. Review the commands before you approve them.</p>

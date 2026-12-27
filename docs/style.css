@@ -87,3 +87,12 @@ html[lang=en] .intro p,html[lang=en] .sheet p,html[lang=en] .steps p,html[lang=e
  #companions .nametag{font-size:10px}
  html[lang=en] #companions .pet-job{font-size:9px}
 }
+.town{padding-top:32px}
+.town-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.town-tabs button{border:1px solid var(--edge);border-radius:20px;background:white;padding:7px 13px;font-weight:600;font-size:14px}
+.town-tabs button[aria-pressed=true]{background:#164b3e;color:white;border-color:#164b3e}
+.town-preview{display:block;overflow:hidden;border-radius:14px;margin-bottom:20px}
+.town-preview img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.town .actions{margin-top:16px}
+.town textarea{width:100%;min-height:108px;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+@media(max-width:440px){.town .actions button{width:100%}.town-tabs button{font-size:13px;padding:6px 10px}.town textarea{min-height:158px}}

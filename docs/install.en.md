@@ -1,5 +1,7 @@
 # Install AI Collab Hub Community with a local Agent
 
+> **Town edition**　Use the [single project link](https://github.com/V6Mustang/ai-collab-hub-community) for setup or development. This page is for classic v2.8.4.
+
 [简体中文](./install.md) · V6Mustang · Windows x64 · Node.js 24+ · Stable v2.8.4
 
 [Website](https://v6mustang.github.io/ai-collab-hub-community/en.html) · [Source](https://github.com/V6Mustang/ai-collab-hub-community) · [Release manifest](https://v6mustang.github.io/ai-collab-hub-community/release.json) · [Stable release API](https://api.github.com/repos/V6Mustang/ai-collab-hub-community/releases/latest) · [Windows ZIP](https://github.com/V6Mustang/ai-collab-hub-community/releases/download/v2.8.4/AI-Collab-Hub-v2.8.4-Windows.zip)

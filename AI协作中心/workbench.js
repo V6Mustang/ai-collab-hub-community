@@ -21,26 +21,108 @@ globalThis.Workbench=(()=>{
  $('modal').insertAdjacentHTML('afterend','<dialog id="jumpBox" aria-label="'+jumpLabel+'"><div class="jumpHead">'+loupe+'<input id="jumpTerm" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="jumpList" aria-autocomplete="list" aria-label="'+jumpLabel+'" placeholder="'+t('查找任务、群聊和页面','Find tasks, chats or pages')+'"><kbd>Esc</kbd><button type="button" id="jumpClose" aria-label="'+t('关闭查找','Close search')+'">'+icon('x')+'</button></div><div id="matchCount" role="status"></div><div role="listbox" id="jumpList" aria-label="'+t('搜索结果','Results')+'"></div><footer>'+t('↑ ↓ 选择　 Enter 打开','↑ ↓ Select　 Enter Open')+'<span>'+t('仅在本机查找','Local search only')+'</span></footer></dialog>');
  const box=$('jumpBox'),term=$('jumpTerm'),list=$('jumpList');
  let active=0,hits=[],catalog=[],restore=null;
- function recent(rows,flows=[]){
+ function recent(rows,flows=[],limit=Infinity){
   const byId=new Map(flows.map(f=>[f.id,f])),seen=new Set(),out=[];
   for(const task of rows){
    if(task.archived)continue;
    const f=byId.get(task.flowId);
    const entry=f?{id:f.id,title:AutoUI.title+' · '+f.topic,status:Object.hasOwn(phase,f.status)?f.status:'error'}:task;
-   if(!seen.has(entry.id)){out.push(entry);seen.add(entry.id)}
+   if(!seen.has(entry.id)){out.push(entry);seen.add(entry.id);if(out.length>=limit)break}
   }
   return out
+ }
+ // One project record per visible workflow. The original queue is left intact
+ // for activity indicators, usage, recovery and direct links to each step.
+ const isActive=s=>['running','queued','paused'].includes(s);
+ const stamp=r=>r.updatedAt||r.createdAt||'';
+ const newer=(a,b)=>a&&a>b?a:b;
+ const array=v=>Array.isArray(v)?v:[];
+ function actionFor(row,source){
+  if(row.archived)return '';
+  if(row.needsHandoff)return t('确认接替','Confirm handoff');
+  if(row.uncertain>0)return t('核对回执','Check delivery');
+  if(row.status==='interrupted')return t('检查中断','Check interruption');
+  if(row.status==='partial')return t('核对缺少的回复','Check missing replies');
+  if(row.status==='error')return row.recoverable?t('检查后继续','Review to resume'):t('查看原因','Check issue');
+  if(row.status==='paused')return t('等待继续','Paused');
+  if(row.status==='stopped'&&row.recoverable)return t('可继续','Can resume');
+  const s=row.reviewSession;
+  if(s?.status==='done'&&s.currentId&&array(s.steps).some(v=>v.id===s.currentId)){
+   const answered=new Set(array(source.answered?.[s.currentId]));
+   const count=array(s.decisions).filter((_,i)=>!answered.has(i)).length;
+   if(count)return t(count+' 项待决定',count===1?'1 open decision':count+' open decisions');
+  }
+  if(!s&&array(row.jobs).some(j=>j.copyMissing))return t('缺少共享副本','Missing copy');
+  return ''
+ }
+ function projectRows(source,runs=[],base=source.tasks||source.allTasks||[]){
+  const out=[],added=new Set(),last=new Map(),flows=array(source.flows);
+  const owners=new Set(flows.map(f=>f.id));
+  const reviews=new Map(array(source.reviews).map(r=>[r.id,r]));
+  // A child can advance before its owner is saved again. Take the latest
+  // timestamp without counting the child as another project.
+  for(const r of source.allTasks||base){
+   const owner=r.flowId||r.review?.rootId;
+   if(owner&&!r.archived)last.set(owner,newer(stamp(r),last.get(owner)||''));
+  }
+  function add(row){
+   if(!row.id||added.has(row.id))return;
+   added.add(row.id);
+   const updatedAt=newer(stamp(row),last.get(row.id)||'')||row.createdAt;
+   const attention=actionFor(row,source),status=Object.hasOwn(phase,row.status)?row.status:'error';
+   const people=row.multi?array(row.members).map(m=>m.label+' '+m.agent):
+    row.chat||row.auto?array((row.chat||row.auto).agents):array(row.jobs).map(j=>j.agent);
+   const category=row.multi?t('多会话','Sessions'):row.chat?ChatUI.title:row.auto?AutoUI.title:
+    row.reviewSession?t('交叉评审','Review'):t('任务','Task');
+   const terms=[category,phase[status],attention,people.join(' '),attention?t('待处理','Needs attention'):''].join(' ');
+   out.push({...row,updatedAt,status,attention,category,terms,title:row.title||row.id});
+  }
+  for(const row of base){
+   if(row.review||!row.archived&&(owners.has(row.flowId)||row.chat))continue;
+   const review=row.reviewSession||reviews.get(row.id);
+   add(!row.archived&&review?{...row,reviewSession:review,status:review.status,updatedAt:newer(stamp(review),stamp(row))}:row)
+  }
+  for(const f of flows){
+   if(f.archived||!/^a-[0-9a-f]{16}$/.test(f.id))continue;
+   const chat=f.mode==='chat';
+   add({id:f.id,title:(chat?ChatUI.title:AutoUI.title)+' · '+f.topic,status:f.status,createdAt:f.createdAt,
+    updatedAt:f.updatedAt,...(chat?{chat:f}:{auto:f})})
+  }
+  for(const r of runs)add(r);
+  return out.sort((a,b)=>stamp(a)>stamp(b)?-1:stamp(a)<stamp(b)?1:0)
+ }
+ // Treat a seat name as a phrase. The "B" of "Gemini B" must not
+ // accidentally match a hex digit in an unrelated task identifier.
+ function wordsOf(query){
+  return query.trim().toLowerCase().match(/(?:codex|gemini|claude|deepseek)\s+[a-f](?=\s|$)|\S+/g)?.map(w=>w.replace(/\s+/g,' '))||[]
+ }
+ function matches(r,query){
+  const words=Array.isArray(query)?query:wordsOf(query);
+  if(!words.length)return true;
+  const haystack=[r.title??r.label,r.terms,r.id?'':r.kind].join(' ').toLowerCase();
+  // Short numbers in titles are meaningful. Don't match them by accident
+  // inside a hidden random ID or the five-character suffix shown in Ctrl+K.
+  const id=r.id||'';
+  return words.every(word=>haystack.includes(word)||
+    (/^(?:[tar]-[0-9a-f]+|[0-9a-f]{4,16})$/.test(word)&&id.includes(word)))
+ }
+ function selected(r,key){
+  if(key==='attention')return !!r.attention;
+  if(key==='live')return isActive(r.status);
+  if(key==='end')return !isActive(r.status);
+  return key==='all'
  }
  const build=()=>{
   const pages=navRoutes.map(k=>{
    const el=grab(k);if(!el)return null;const title=Array.from(el.childNodes).filter(n=>n.nodeType===3||n.tagName==='SPAN').map(n=>n.textContent).join('').trim();
    return {key:k,label:title,kind:shortcuts[k]?t(...shortcuts[k]):t('页面','Page'),glyph:el.dataset.icon,terms:k}
   });
-  const records=[...(state?.flows||[]),...(state?.allTasks||[]).filter(r=>!r.flowId&&!r.review&&!r.archived)]
-    .filter(r=>!r.archived&&/^[ta]-[a-f0-9]{16}$/.test(r.id)).sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')))
-    .map(r=>({key:r.id,label:r.title||r.topic||r.id,kind:[r.mode==='chat'?ChatUI.title:r.id[0]==='a'?AutoUI.title:t('任务','Task'),phase[r.status]||r.status,r.id.slice(-5)].join(' · '),glyph:r.mode==='chat'?'chat':r.id[0]==='a'?'branch':'doc',terms:r.id}));
-  const runs=(globalThis.SessionsUI?.rows()||[]).map(r=>({key:r.id,label:r.title,kind:phase[r.status]+' · '+r.id.slice(-5),glyph:'team',terms:r.id+' '+r.members.map(m=>m.label).join(' ')}));
-  return [...pages.filter(Boolean),...runs,...records]
+  const rows=typeof projectBoardRows==='function'?projectBoardRows():projectRows(state,globalThis.SessionsUI?.rows()||[]);
+  const records=rows.filter(r=>!r.archived&&/^[tar]-[a-f0-9]{16}$/.test(r.id)).map(r=>({
+   key:r.id,id:r.id,label:r.title,kind:[r.category,phase[r.status]||r.status,r.attention,r.id.slice(-5)].filter(Boolean).join(' · '),
+   glyph:r.multi?'team':r.chat?'chat':r.auto?'branch':'doc',terms:r.terms
+  }));
+  return [...pages.filter(Boolean),...records]
  };
  function highlight(i){
   active=i;const options=Array.from(list.querySelectorAll('[role=option]'));
@@ -48,16 +130,30 @@ globalThis.Workbench=(()=>{
   if(options[i]){term.setAttribute('aria-activedescendant',options[i].id);options[i].scrollIntoView({block:'nearest'})}
   else term.removeAttribute('aria-activedescendant')
  }
- function filterList(){
-  const words=term.value.trim().toLowerCase().split(/\s+/);
-  hits=catalog.filter(r=>words.every(w=>(r.label+' '+r.kind+' '+r.terms).toLowerCase().includes(w)));
-  $('matchCount').textContent=hits.length?t(hits.length+' 项匹配',hits.length===1?'1 match':hits.length+' matches'):t('没有匹配项，换一个关键词试试。','No results. Try a different name.');
+ function filterList(refresh=false){
+  // Keep the same destination across live reordering. A removed or newly
+  // archived result must never turn Enter into a jump to a different task.
+  const keep=refresh?hits[active]?.key:null,words=wordsOf(term.value);
+  const next=words.length?catalog.filter(r=>matches(r,words)):catalog;
+  if(refresh&&hits.length===next.length&&next.every((r,i)=>{
+   const old=hits[i];return old.key===r.key&&old.label===r.label&&old.kind===r.kind&&old.glyph===r.glyph
+  }))return;
+  hits=next;
+  const index=refresh?hits.findIndex(h=>h.key===keep):0;
+  $('matchCount').textContent=!hits.length?t('没有匹配项，换一个关键词试试。','No results. Try a different name.'):
+    index<0?t('结果已更新，请重新选择。','Results changed. Select a result again.'):
+    t(hits.length+' 项匹配',hits.length===1?'1 match':hits.length+' matches');
   term.setAttribute('aria-expanded',String(hits.length>0));list.hidden=!hits.length;
+  const scroll=list.scrollTop;
   list.innerHTML=hits.map((r,i)=>'<div role="option" id="navOpt'+i+'" data-ix="'+i+'">'+icon(r.glyph||'doc')+'<span>'+esc(r.label)+'</span><small>'+esc(r.kind)+'</small></div>').join('');
-  list.scrollTop=0;highlight(0)
+  list.scrollTop=refresh?scroll:0;highlight(index)
+ }
+ function refreshSearch(){
+  if(!box.open)return;
+  catalog=build();filterList(true)
  }
  function open(){
-  if(document.querySelector('dialog[open]')||window.CanvasBoard?.isOpen())return;
+  if(document.querySelector('dialog[open]')||window.CanvasBoard?.isOpen()||document.getElementById?.('townPortal'))return;
   if(!state||working)return toast(t('正在处理，请稍后再查找。','Please wait for the current action to finish.'));
   if(drawer.getAttribute('aria-expanded')==='true')menu(false);
   restore=document.activeElement;
@@ -74,13 +170,15 @@ globalThis.Workbench=(()=>{
   const r=box.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()
  });
- term.oninput=filterList;
+ term.oninput=()=>filterList();
  term.onkeydown=e=>{
   if(e.isComposing||!hits.length)return;
   if(['ArrowDown','ArrowUp','Enter'].includes(e.key)){
    e.preventDefault();
    if(e.key==='Enter'){if(!e.repeat)visit(active);return}
-   highlight((active+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length)
+   const down=e.key==='ArrowDown',reselect=active<0;
+   highlight(reselect?(down?0:hits.length-1):(active+(down?1:-1)+hits.length)%hits.length);
+   if(reselect)$('matchCount').textContent=t(hits.length+' 项匹配',hits.length===1?'1 match':hits.length+' matches')
   }
  };
  list.onclick=e=>{const el=e.target.closest('[data-ix]');if(el)visit(Number(el.dataset.ix))};
@@ -154,5 +252,5 @@ globalThis.Workbench=(()=>{
  document.addEventListener('input',e=>{if(['autoUrls','autoConsent','autoHandoff','chatHandoff','autoWeb'].includes(e.target.id))permissions()});
  document.addEventListener('click',e=>{if(e.target.closest('[data-do="mode"]'))queueMicrotask(update)});
  if(state)refresh(page());
- return {menu,refresh,recent}
+ return {menu,refresh,refreshSearch,recent,projectRows,matches,selected,wordsOf}
 })();

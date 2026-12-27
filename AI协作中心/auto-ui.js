@@ -397,13 +397,14 @@ window.AutoUI=(()=>{
    (form.budget<recommended?t(`建议留出 ${recommended} 次调用，当前上限不变。`,` Consider allowing ${recommended} calls. Your limit is unchanged.`):''):'';
   for(const a of form.members){
    const el=$('autoWho-'+a);
-   if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):t('离线','Offline')
+   if(el)el.textContent=state.agents[a]?.online?(a===form.lead?t('负责人','Lead'):t('就绪','Ready')):state.agents[a]?.manualRelay?t('人工接力','Manual relay'):t('离线','Offline')
   }
   const offline=form.agents.some(a=>!state.agents[a]?.online);
   const address=urlIssue(),share=address||(form.web&&!form.consent?(consentChanged?t('成员或网址已变更，请重新同意分享。','Recipients or URLs changed. Confirm sharing again.'):t('请确认分享网址及摘录。','Confirm sharing of URLs and excerpts.')):'');
   $('autoUrls')?.setAttribute?.('aria-invalid',String(!!address));
   const urlNote=$('autoUrlIssue');if(urlNote){urlNote.hidden=!share;setHint(urlNote,share)}
   const problem=goalIssue()||(form.agents.length<2?t('至少选两位成员','Select at least two members'):
+   form.agents.some(a=>state.agents[a]?.manualRelay)?t('点上方「多会话分工」发起文字接力。','Choose Use multiple sessions above for a text relay.'):
    offline?t('请连接所选成员或更改选择','Connect selected members or change the team'):
    share||workspaceIssue());
   const reason=problem||(!connected?t('正在重新连接，请稍候。','Reconnecting. Please wait.'):posting?t('正在提交…','Submitting…'):!form.topic.trim()?t('请填写协作目标。','Enter a goal to start.'):'');
@@ -603,8 +604,8 @@ window.AutoUI=(()=>{
     t('已发出的调用可能计费。','Sent calls may count against your quota.')):
    t('请检查搜索、文件互传和已完成的步骤。确认后可继续。','Check searches, handoffs and completed steps before resuming.');
   const messages=[...(f.notes||[]),...(f.skipped||[])];
-  return `<div class="autoView">
-   <div class="row wrap autoTop"><a href="#auto" class="button">${icon('branch')}${label}</a>${status(f.status)}<span class="grow muted">${clock(f.createdAt)}</span>${controls}</div>
+  const intro=`
+   <div class="row wrap autoTop"><a href="#auto" class="button">${icon('branch')}${label}</a>${status(f.status)}<span class="grow muted">${clock(f.createdAt)}</span>${globalThis.HubTown?.button()||''}${controls}</div>
    <h1${f.topic.length>90?' class="autoLongGoal"':''}>${esc(f.topic)}</h1>
    <div class="autoMeter surface"><div class="row wrap"><div class="miniatures" data-lead="${esc(f.lead)}">${f.agents.filter(a=>agents.includes(a)).map(a=>person(a)).join('')}</div>
     <b>${member(f.lead)} · ${t('负责人','Lead')}</b><div class="grow"></div>
@@ -621,9 +622,23 @@ window.AutoUI=(()=>{
      ${f.actionIssue?.query?searchRecovery(f):problem?`<div class="row wrap autoIssue">${isTask(problem.taskId)?`<a class="button" href="#${problem.taskId}">${t('查看原任务','Open task')}</a>`:''}${btn('auto-skip-action',skipLabel,'tiny')}</div>`:''}</div>`:''}
     ${messages.map(m=>`<small>${esc(systemText(m))}</small>`).join('')}
    </div>
-   ${sources(f)}${searches(f)}${transfers(f)}
-   <div class="autoBlock surface"><div class="row wrap"><h2>${t('执行记录','Run log')}</h2><span class="muted">${done} / ${f.steps.length} ${t('步已完成','steps complete')}</span><div class="grow"></div><small>${esc(f.id)}</small></div>
-   ${f.steps.map((s,i)=>step(f,s,i)).join('')||`<p class="autoBlank">${t('暂无成员回复','No replies yet')}</p>`}</div></div>`
+   ${sources(f)}${searches(f)}${transfers(f)}`;
+  const rows=[{key:'title',html:`<div class="row wrap"><h2>${t('执行记录','Run log')}</h2><span class="muted">${done} / ${f.steps.length} ${t('步已完成','steps complete')}</span><div class="grow"></div><small>${esc(f.id)}</small></div>`}];
+  // Index as well as identity matters. A retry or a shifted step may
+  // look identical but must not inherit its predecessor's interactive DOM.
+  f.steps.forEach((s,i)=>rows.push({key:JSON.stringify([i,s.key,s.kind,s.agent,s.taskId,s.runId]),html:step(f,s,i)}));
+  if(!f.steps.length)rows.push({key:'empty',html:`<p class="autoBlank">${t('暂无成员回复','No replies yet')}</p>`});
+  return {intro,rows}
+ }
+ function renderDetail(page,f,same){
+  const {intro,rows}=detail(f);
+  const frame=log=>`<div class="autoView"><div id="autoIntro">${intro}</div><div class="autoBlock surface" id="autoLog">${log}</div></div>`;
+  if(typeof paintList!=='function'){page.innerHTML=frame(rows.map(row=>row.html).join(''));return}
+  if(!same||!$('autoLog')||!$('autoIntro')){
+   page.innerHTML=frame('');
+  }else if($('autoIntro')._source!==intro)$('autoIntro').innerHTML=intro;
+  $('autoIntro')._source=intro;
+  paintList($('autoLog'),rows,row=>row.html,row=>row.key)
  }
  function render(k,same){
   const page=$('page');
@@ -639,11 +654,11 @@ window.AutoUI=(()=>{
   if(!f||f.id!==k){page.innerHTML=`<div class="autoPanel surface"><a href="#auto">${t('未找到协作记录，返回列表','Run not found. Back to all runs')}</a></div>`;return}
   const originals=f.transfers?.length?state.relay?.items?.filter(x=>f.transfers.some(t=>t.id===x.id)):undefined;
   const updated=JSON.stringify([f,state.project.archived,originals]);
-  if(same&&lastRun===k&&signature===updated)return;
+  if(same&&lastRun===k&&signature===updated&&$('autoLog'))return;
   const expanded=new Map();
   if(same)for(const el of q('[data-auto-expand]'))expanded.set(el.dataset.autoExpand,el.open);
   const restore=same&&rememberFocus(page);
-  page.innerHTML=detail(f);
+  renderDetail(page,f,same&&lastRun===k);
   for(const el of q('[data-auto-expand]'))if(expanded.has(el.dataset.autoExpand))el.open=expanded.get(el.dataset.autoExpand);
   if(restore)restore();
   signature=updated;lastRun=k

@@ -347,11 +347,14 @@ const tPets=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduc
  });
  if('ResizeObserver' in window)new ResizeObserver(safeLayout).observe(document.querySelector('main'));
  media.addEventListener('change',apply);
+ // Keep status updates live. Only gaze and idle gestures belong to the visible dock.
+ const covered=()=>!!document.getElementById('townPortal');
  let frame=0;
  document.addEventListener('pointermove',e=>{
-  if(quiet()||prefs.fold||drag||frame||e.pointerType==='touch')return;
+  if(quiet()||prefs.fold||drag||frame||e.pointerType==='touch'||covered())return;
   frame=requestAnimationFrame(()=>{
    frame=0;
+   if(covered())return;
    const r=group.getBoundingClientRect(),dx=e.clientX-r.x-r.width/2,dy=e.clientY-r.y-r.height/2;
    const len=Math.max(64,Math.hypot(dx,dy));
    root.style.setProperty('--look-x',(dx/len*1.45).toFixed(1)+'px');
@@ -361,7 +364,7 @@ const tPets=globalThis.HubLocale?.text||((s,...a)=>typeof s==='string'?s:s.reduc
  function pulse(){
   if(document.hidden||!snapshot)return;
   if(Object.values(moods).some(m=>m==='done'||m==='error'))sync(snapshot,online);
-  if(!quiet()&&!demo&&!prefs.fold&&panel.hidden&&++sinceIdle>=13){
+  if(!quiet()&&!demo&&!prefs.fold&&panel.hidden&&!covered()&&++sinceIdle>=13){
    sinceIdle=0;
    const resting=(whaleEnabled()?[...pets,whale]:pets).filter(p=>p.dataset.mood==='idle'&&!p.dataset.reaction);
    if(resting.length){

@@ -1,6 +1,7 @@
 'use strict';
 
 // Run from a fresh source copy. No launcher, client discovery or model calls.
+require('../qa/local-only.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -36,7 +37,7 @@ async function main() {
       [id, {online:true, reason:'本机模拟成员，未连接真实 AI'}])),
     run:async () => ({source:'preview', model:'模拟成员', text:'这是预览用的固定回复。没有把任务发给任何 AI。'})
   };
-  const app = await start({port:0, root, drivers});
+  const app = await start({port:0, root, drivers, townCopy:true});
   if (/^4873[123]$/.test(new URL(app.origin).port)) {
     app.close();
     throw Error('随机分到了正式面板的保留端口，已取消预览，请重试。');

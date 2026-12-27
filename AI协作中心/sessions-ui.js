@@ -77,9 +77,9 @@ globalThis.SessionsUI=(()=>{
   number(r.received)&&t('成功 ','Received ')+r.received,r.uncertain>0&&t('可能计费、待核对 ','Unconfirmed, may cost credits ')+r.uncertain].filter(Boolean).join(' · ');
  const modeName=r=>modes[r.mode]+(r.mode==='auto'&&r.review?' + '+modes.review:'');
  const rows=()=>data.runs.map(r=>({...r,multi:true,title:modeName(r)+' · '+r.topic}));
- const merge=tasks=>data.runs.length?[...tasks,...rows()].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))):tasks;
+ const merge=tasks=>data.runs.length?[...tasks,...rows()].sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''))):tasks;
  function boardRow(r){
-  return `<a href="#${r.id}" class="trow sxBoard">${icon('team')}<div class="grow"><b>${esc(r.title)}</b><small>${esc(clock(r.createdAt))} · ${esc(progress(r))}</small></div>
+  return `<a href="#${r.id}" class="trow sxBoard">${icon('team')}<div class="grow"><b>${esc(r.title)}</b><small>${esc(clock(r.updatedAt||r.createdAt))} · ${esc(progress(r))}</small></div>
    <div class="miniatures" data-lead="${esc(r.lead||'codex')}">${r.members.map(m=>personFor(m.agent)).join('')}</div>${badge(r.status)}${icon('tiny')}</a>`
  }
  function petState(s){
@@ -103,6 +103,12 @@ globalThis.SessionsUI=(()=>{
   const bar=intro?.querySelector('.row');
   if(bar&&!bar.querySelector('[data-sx="enter"]'))bar.insertAdjacentHTML('afterbegin',entry(k==='new'?'ask':k));
   if(k==='new'&&intro){
+   const relay=bar?.querySelector('[data-sx="brief-trio"]');
+   if(bar&&ready&&hasTrio()&&(directTrio()||trio.some(a=>state.agents?.[a]?.manualRelay))){
+    const label=directTrio()?t('让 Codex 带队','Let Codex lead'):t('三人接力','Trio relay');
+    if(!relay)bar.insertAdjacentHTML('afterbegin',control('brief-trio',icon('team')+label,'','sxTrio'));
+    else if(relay.textContent.trim()!==label)relay.innerHTML=icon('team')+label
+   }else relay?.remove();
    if(!$('sxNow'))intro.insertAdjacentHTML('afterend','<div id="sxNow" role="status"></div>');
    const current=data.runs.filter(active);
    fill('sxNow',current.map(r=>`<a href="#${r.id}">${icon('team')}${badge(r.status)}<b>${esc(modeName(r))}</b><span>${esc(r.topic)}</span><small>${esc(progress(r))}</small>${icon('tiny')}</a>`).join(''))
@@ -123,7 +129,7 @@ globalThis.SessionsUI=(()=>{
   for(const btn of $('sxRecovery').querySelectorAll('button'))btn.disabled=pending
  }
  function fresh(mode='ask',topic='',members=[]){
-  const pick=data.adapters.find(a=>a.online&&a.agent==='gemini')||data.adapters.find(a=>a.online)||data.adapters[0];
+  const pick=data.adapters.find(a=>a.online&&a.agent==='gemini'&&!a.manual)||data.adapters.find(a=>a.online&&!a.manual)||data.adapters.find(a=>a.online)||data.adapters[0];
   if(!members.length&&pick)members=Array.from({length:Math.min(2,pick.max||6)},()=>({agent:pick.agent,role:''}));
   return {mode,topic,members,lead:state.project.members.includes('codex')?'codex':state.project.members[0],review:false,budget:'',source:'',
     inputs:[],deliver:false,handoff:false,requireFull:false,nativeImage:false}
@@ -178,7 +184,7 @@ globalThis.SessionsUI=(()=>{
   }).join('')||`<p class="sxBlank">${t('暂无匹配的会话。','No matching sessions.')}</p>`)
  }
  function runList(){
-  fill('sxRuns',data.runs.map(r=>`<a class="sxRun" href="#${r.id}"><div class="row"><b class="grow">${esc(modeName(r))}</b>${badge(r.status)}</div><span>${esc(r.topic)}</span><small>${esc(clock(r.createdAt))} · ${esc(progress(r))}</small></a>`).join('')||
+  fill('sxRuns',data.runs.map(r=>`<a class="sxRun" href="#${r.id}"><div class="row"><b class="grow">${esc(modeName(r))}</b>${badge(r.status)}</div><span>${esc(r.topic)}</span><small>${esc(clock(r.updatedAt||r.createdAt))} · ${esc(progress(r))}</small></a>`).join('')||
    `<p class="sxBlank">${t('发送后在这里查看每一步的进度和原回复。','After sending, track each step and its original reply here.')}</p>`)
  }
  const shared=id=>state.files?.find(f=>f.id===id);
@@ -222,7 +228,15 @@ globalThis.SessionsUI=(()=>{
  const deliverHint=f=>f.mode==='ask'||f.mode==='chat'?t('每位成员须交回文件。','Each member must return a file.'):
     f.mode==='review'||f.review?t('初稿、修订及汇总须交文件。互评可附文件。','Drafts, revisions and summary require files. Reviewers may include files.'):
      t('分工和汇总须交文件。','Contributions and summary require files.');
+ const manualSeat=m=>!!adapter(m.agent)?.manual;
+ const trio=['codex','claude','gemini'];
+ const hasTrio=()=>trio.every(k=>adapter(k)?.online&&state.project.members.includes(k));
+ const directTrio=()=>data.canSaveFinal===true&&hasTrio()&&trio.every(k=>!adapter(k)?.manual);
+ const relayHint=t('人工接力席位只收文字。进小镇点工作桌，逐席复制任务到独立新对话，确认已发出，再贴回带编号的答复。','Manual relay is text only. In town, use the desk to copy each turn to a new chat, mark it sent and paste the coded reply.');
  function materialIssue(f){
+  if((f.inputs.length||f.deliver||f.requireFull||f.nativeImage||f.handoff)&&f.members.some(manualSeat))return relayHint;
+  if((f.inputs.length||f.deliver||f.requireFull||f.nativeImage||f.handoff)&&f.members.some(m=>adapter(m.agent)?.textOnly))
+   return t('此连接只收文字。请移除材料与工具。','This connection accepts only text. Remove attachments and tools.');
   if(f.inputs.length>6||f.inputs.some(x=>!sameFile(x,shared(x.id))))return t('附件不可用或已变更，请移出后重新选择。','A selected attachment changed or is unavailable. Remove and reselect it.');
   if((f.inputs.length||f.deliver||f.nativeImage||f.handoff)&&f.members.some(m=>m.agent!=='gemini'))
    return t('多会话选材、交件和生图目前仅支持 Gemini。请核对成员或关闭这些选项。','Session files, deliverables and image generation currently require Gemini. Check the roster or disable these options.');
@@ -237,10 +251,10 @@ globalThis.SessionsUI=(()=>{
  function editor(){
   const f=form;
   $('sxMain').innerHTML=`<section id="sxEditor" class="surface sxBox">
-    <div class="row wrap"><h2 class="grow">${t('安排任务','Set up a run')}</h2>${control('fresh',icon('plus')+t('新开一组','New group'),'','quiet')}</div>
+    <div class="row wrap"><h2 class="grow">${t('安排任务','Set up a run')}</h2>${control('trio',icon('team')+t('Codex 领队 · 三人分工','Codex-led trio'),'','quiet',!hasTrio())}${control('fresh',icon('plus')+t('新开一组','New group'),'','quiet')}</div>
     <label class="row wrap sxChair">${t('主理成员','Chair')}<select id="sxChair">${state.project.members.map(a=>'<option value="'+esc(a)+'">'+esc(names[a]||a)+'</option>').join('')}</select><small>${t('仅标记发起人，不额外调用。','Identifies the initiator. No extra call.')}</small></label>
     <div class="sxModes" role="group" aria-label="${t('任务模式','Run mode')}">${Object.keys(modes).map(k=>control('mode',modes[k],k)).join('')}</div>
-    <p id="sxHint" class="sxDesc"></p><label id="sxReviewRow" class="sxCheck"><input id="sxReview" type="checkbox" ${f.review?'checked':''}>${t('汇总前加入互评与修订','Include review and revision before summary')}</label>
+    <p id="sxHint" class="sxDesc"></p><p id="sxManual" class="sxCallout" hidden></p><label id="sxReviewRow" class="sxCheck"><input id="sxReview" type="checkbox" ${f.review?'checked':''}>${t('汇总前加入互评与修订','Include review and revision before summary')}</label>
     ${f.source?`<p class="sxCallout">${esc(f.source)}</p>`:''}
     <div class="row"><label class="strong grow" for="sxTopic">${t('共同任务','Shared brief')}</label><span class="count" id="sxCounter"></span></div>
     <textarea rows="4" autocomplete="off" id="sxTopic" aria-describedby="sxCounter sxHelp sxReason" placeholder="${t('写下目标、共同限制和交付要求…','Describe the goal, constraints and expected result…')}"></textarea>
@@ -298,7 +312,7 @@ globalThis.SessionsUI=(()=>{
   return `<article class="sxMember"><div class="row wrap">${personFor(m.agent)}<b>${esc(head)}</b>
     ${first?`<span class="sxLead">${form.mode==='auto'?t('规划与汇总','Plan & summarize'):t('汇总','Summarize')}</span>`:''}
     <div class="grow"></div>${i?control('up',icon('up')+t('上移','Move up'),i,'flat'):''}${control('remove',icon('x')+t('移除','Remove'),i,'flat')}</div>
-   <label class="sxCheck"><input type="checkbox" data-sx-follow="${i}" ${follow?'checked':''}>${t('继续原会话','Use existing session')}</label>
+   ${manualSeat(m)?'<small>'+t('人工接力 · 每步使用空白对话','Manual relay · Use a fresh chat for each turn')+'</small>':`<label class="sxCheck"><input type="checkbox" data-sx-follow="${i}" ${follow?'checked':''}>${t('继续原会话','Use existing session')}</label>`}
    ${follow?`<select aria-label="${esc(head)} · ${t('选择原会话','Select session')}" data-sx-origin="${i}">${choices(m)}</select>`:''}
    <textarea rows="2" id="sxRole${i}" aria-label="${esc(head)} · ${t('分工','Assignment')}" aria-describedby="sxRoleCount${i}" placeholder="${t('分工（可选），例如独立核查风险','Optional assignment, e.g. check for risks')}" autocomplete="off"></textarea>
    <small class="count" id="sxRoleCount${i}"></small></article>`
@@ -360,7 +374,11 @@ globalThis.SessionsUI=(()=>{
   $('sxDeliverHint').textContent=deliverHint(f)+' '+t('每步最多 3 份文字或图片，每份最多 20 MiB。互传和生图均需收取交件。','Up to three text or image files per step, 20 MiB each. Handoff and image generation enable collection.');
   $('sxHandoffHint').textContent=transferHint(f);
   $('sxRules').hidden=!f.nativeImage||state.rulesEnabled===true;
-  $('sxHint').textContent=hints[f.mode];
+  const trioBtn=$('sxEditor').querySelector('[data-sx="trio"]');
+  if(trioBtn){trioBtn.hidden=!hasTrio();trioBtn.disabled=locked||!hasTrio()}
+  $('sxManual').hidden=!f.members.some(manualSeat);
+  $('sxManual').textContent=relayHint;
+  $('sxHint').textContent=hints[f.mode]+(n&&['review','auto'].includes(f.mode)?' '+t('第一席负责汇总 · ','First seat summarizes · ')+label(f.members[0],0):'');
   $('sxTopic').setAttribute('aria-invalid',String(f.topic.length>24000));
   $('sxCounter').textContent=f.topic.length+' / 24000';
   f.members.forEach((m,i)=>{
@@ -381,11 +399,35 @@ globalThis.SessionsUI=(()=>{
    ...(f.requireFull?{requireFull:true}:{}),...(f.deliver?{deliver:true}:{}),...(f.handoff?{handoff:true}:{}),...(f.nativeImage?{nativeImage:true}:{}),
    members:f.members.map(m=>({agent:m.agent,...(m.session?{session:m.session}:{}),...(m.role?.trim()?{role:m.role.trim()}:{})}))}
  }
+ function quickBrief(){
+  if(data.busy||!connected||pending||readIssue||uncertain||state.project.archived||!directTrio())
+   return toast(t('请先等当前任务完成，并核对三位成员的连接。','Wait for the current task and check all three connections.'));
+  const topic=draft.topic?.trim();
+  if(!topic){$('topic')?.focus();return toast(t('写下一句话，告诉 Codex 你想做什么。','Tell Codex what you would like to make.'))}
+  if(topic.length>24000||draft.fileIds?.length||draft.relayIds?.length||draft.requireFull||draft.toolMode||draft.imageMode)
+   return toast(t('三人协作只收文字。请移除材料和工具，或使用原来的任务入口。','This trio accepts text only. Remove attachments and tools or use the regular task form.'));
+  if(draft.split&&draft.agents.some(a=>draft.instructions?.[a]?.trim()))
+   return toast(t('简报里已有分工，请切换为相同任务让 Codex 分配，或保留原分工派发。','You have assignments. Choose Shared brief for automatic roles, or send the current assignments.'));
+  const pc=state.project.id,title=draft.title?.trim()||'',before=JSON.stringify(draft);
+  const safe=title.normalize('NFKC').replace(/\.md$/i,'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>:"/\\|?*]+/gu,' ').replace(/^[.\s]+|[.\s]+$/g,'');
+  const name=safe&&!/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9]|lpt[0-9])\s*(?:\.|$)/i.test(safe)?Array.from(safe).slice(0,48).join('').trim():t('协作成稿','Final');
+  const townFile=name+'.md';
+  const preview=[topic,t('Codex 分工，Claude 和 Gemini 参与，最后由 Codex 合成一份文件。','Codex assigns the work, brings in Claude and Gemini, and puts the final file together.'),
+   t('成稿将保存为 ','The file will be saved as ')+townFile,
+   t('三个新会话共享简报和相关回复，不附带记忆或附件。共 5 次调用，使用你的模型额度。','Three fresh chats share the brief and relevant replies. No extra memory or attachments. Five calls use your model allowance.')].join('\n\n');
+  confirmBox(t('让 Codex 带队','Let Codex lead'),preview,t('开始协作','Start together'),()=>{
+   if(page()!=='new'||state.project.id!==pc||JSON.stringify(draft)!==before||!directTrio()||pending||uncertain||!connected||data.busy||state.project.archived)
+    return toast(t('任务或成员有变，请重新核对。','The brief or team changed. Review again.'));
+   return write({action:'start',nonce:crypto.randomUUID(),mode:'auto',review:false,topic,lead:'codex',budget:5,policy:'fresh',townFile,members:trio.map(agent=>({agent}))})
+  });
+  $('modal')?.querySelector('.expl')?.classList.add('sxBriefPreview')
+ }
  function start(){
   if(!$('sxEditor')||$('sxStart').disabled||invalid()||pending||uncertain)return;
   const sent=build(),memory=JSON.stringify([state.memory,state.project.decisionCount,state.project.id]);
   const people=sent.members.map((m,i)=>label(m,i)+' · '+(m.session?t('续聊 ','Continue ')+m.session:t('新开','Fresh'))).join('\n');
-  const notes=[t('主理成员 · ','Chair · ')+names[sent.lead],hints[sent.mode],sent.mode!=='ask'&&t('按流程在成员间共享分工和相关回复。','Relevant assignments and replies are shared across these sessions.'),
+  const notes=[t('主理成员 · ','Chair · ')+names[sent.lead],hints[sent.mode],
+   ['review','auto'].includes(sent.mode)&&t('第一席负责汇总 · ','First seat summarizes · ')+label(sent.members[0],0),sent.members.some(manualSeat)&&relayHint,sent.mode!=='ask'&&t('按流程在成员间共享分工和相关回复。','Relevant assignments and replies are shared across these sessions.'),
    sent.policy!=='fresh'&&t('续聊会保留原聊天上下文，请确认可用于本轮。','Continued sessions retain earlier context. Check that it can be used here.'),
    sent.policy!=='fresh'&&sent.mode==='chat'&&t('同组续聊会补入上轮后续发言。','A continued group chat can include later messages from the previous round.'),
    sent.withMemory?t('向全组发送已确认项目记忆与决策。','Share confirmed project memory and decisions with everyone.'):t('不额外发送项目记忆和决策。','No additional project memory or decisions.'),
@@ -511,9 +553,10 @@ globalThis.SessionsUI=(()=>{
   const summary=combine?completed[0]?.answer:'';
   if(!items.length&&!summary)return '';
   const headline=combine?t('最终成果','Final result'):t('本轮交件','Deliverables');
-  const intro=summary?.split(/【(?:交件|原图)】/)[0].trim();
+  const first=summary?.split(/【(?:交件|原图)】/)[0].trim();
+  const intro=r.townFile&&first?first.split(/\r?\n/).map(x=>x.trim().replace(/^#{1,6}\s+/,'').replace(/^\*\*(.+?)\*\*$/,'$1')).filter(Boolean).slice(0,4).join('\n'):first;
   const more=items.length-2;
-  return `<section class="sxFeatured"><div class="row"><h2>${headline}</h2>
+  return `<section class="sxFeatured${r.townFile?' sxFinalDocument':''}"><div class="row"><h2>${headline}</h2>
    ${combine?control('jump',t('查看汇总','Read summary')+icon('arrow'),'merge','flat'):''}</div>
    ${intro?`<p dir="auto">${esc(intro)}</p>`:''}
    ${materialCards(items.slice(0,2),false,true)}
@@ -558,14 +601,16 @@ globalThis.SessionsUI=(()=>{
  }
  function card(r,m,i){
   const member=r.members.find(a=>a.label===m.member);
-  const receipt=[m.sentAt&&t('确认投递 ','Sent ')+clock(m.sentAt),m.completedAt&&t('收到回执 ','Received ')+clock(m.completedAt),
+  const manual=m.model?.endsWith(' · Manual relay')||!m.model&&manualSeat(member);
+  const badge=manual&&m.status==='waiting'?t('待人工转交','Forward manually'):manual&&m.status==='sent'?t('待登记回信','Awaiting entry'):messageStatus[m.status];
+  const receipt=[m.sentAt&&(manual?t('人工确认送出 ','Marked sent '):t('确认投递 ','Sent '))+clock(m.sentAt),m.completedAt&&t('收到回执 ','Received ')+clock(m.completedAt),
    m.tool&&t('工具 · ','Tool · ')+m.tool,m.evidence&&(m.evidence.verified===true?t('全文投递已核验','Full text delivery verified'):t('全文投递未核验','Full text delivery unverified')),
    number(m.evidence?.pages)&&t(m.evidence.pages+' 页',m.evidence.pages+' pages')].filter(Boolean).join(' · ');
   return `<article class="sxMessage surface sxBox" data-code="${m.status}">
    <div class="sxAuthor">${personFor(member.agent)}<div class="grow">
     <b>${esc(m.member)}${m.target?'<span class="sxArrow"> → </span>'+esc(m.target):''}</b>
     <small>${t('第 '+(i+1)+' 步','Step '+(i+1))} · ${esc(stage(m.stage))}</small></div>
-    <span class="sxBadge" data-code="${m.status}">${messageStatus[m.status]}</span></div>
+    <span class="sxBadge" data-code="${m.status}">${badge}</span></div>
    ${m.question?`<details><summary>${t('查看本次提问','View step prompt')}</summary><pre dir="auto" tabindex="0">${esc(m.question)}</pre></details>`:''}
    ${m.answer?`<pre class="sxAnswer" dir="auto" tabindex="0">${esc(m.answer)}</pre>`:''}
    ${m.outputs?.length?`<div class="sxOutputs"><b>${t('本步交件','Step deliverables')} · ${m.outputs.length}</b>${destinations(r,m)}${materialCards(m.outputs)}</div>`:''}
@@ -587,7 +632,9 @@ globalThis.SessionsUI=(()=>{
   const phaseTitle=r.status==='done'?'':`<b>${esc(stage(r.stage))}</b>`;
   const cost=r.uncertain>0?t(r.uncertain+' 次待核对，可能计费',r.uncertain+' unconfirmed, may cost credits'):'';
   fill('sxSummary',`<div class="sxTop"><div class="sxStatus">${badge(r.status)}${phaseTitle}${progressMeter(r)}</div>
-    <div class="sxActions">${controls}</div></div>
+    <div class="sxActions">${globalThis.HubTown?.button()||''}${controls}</div></div>
+    ${live&&r.members.some(manualSeat)?`<p class="sxCallout">${relayHint}</p>`:''}
+    ${r.saveError?'<p class="sxIssue">'+t('成稿已保留，文件还未保存。打开小镇工作桌，点「补存成稿」即可，无需重新派发。','Your text is safe. Save the final copy from the town desk without running the task again.')+'</p>':''}
     ${quota}${issue?`<p class="sxIssue">${esc(info)}</p>`:''}
     ${highlightResult(r)}
     <div class="sxFolds">
@@ -623,6 +670,7 @@ globalThis.SessionsUI=(()=>{
    if(node._sx!==html){const open=node.querySelector('details')?.open;node.innerHTML=html;node._sx=html;if(open&&node.querySelector('details'))node.querySelector('details').open=true}
   })
   timeline(r)
+  globalThis.HubTown?.changed()
  }
  const lastBatch=r=>(number(r.version)?r.messages.length:r.calls)>=r.planned;
  function noteControls(r){
@@ -640,7 +688,7 @@ globalThis.SessionsUI=(()=>{
   const k=page();problems();
   if(k==='sessions'&&$('sxPanel')){
    fill('sxAdapters',data.adapters.map(a=>`<div class="row">${personFor(a.agent)}<div class="grow"><b>${esc(a.name)}</b><small>${esc(a.model||t('型号待确认','Model unconfirmed'))} · ${t('最多 ','Up to ')}${esc(a.max)}</small></div>
-    <span><i class="dot ${a.online?'green':''}"></i> ${a.online?t('在线','Online'):t('离线','Offline')}</span></div>`).join(''));
+    <span><i class="dot ${a.online&&!a.manual?'green':''}"></i> ${a.manual?t('人工接力','Manual relay'):a.online?t('在线','Online'):t('离线','Offline')}</span></div>`).join(''));
    runList();history();
    if(!ready||state.project.archived||!data.adapters.length){
     fill('sxMain',`<p class="surface sxBox">${!ready?t('正在读取会话状态…','Checking sessions…'):state.project.archived?t('已归档项目仅可查看记录。','Archived projects are read-only.'):t('此项目暂无支持多会话的成员。','No members in this project support multiple sessions.')}</p>`);return
@@ -717,7 +765,8 @@ globalThis.SessionsUI=(()=>{
    track(next);data=next;ready=true;readIssue='';
    if(changed){
     window.DeskPets?.sync(petState(state),connected);nav();decorate(page());
-    if(page()==='board'&&$('results'))results()
+    if(page()==='board'&&$('results'))results();
+     if(!isId(page()))globalThis.HubTown?.changed()
    }
    if(isId(k)&&page()===k&&(forceRead||!currentDetail(data.runs.find(r=>r.id===k)))){
     forceRead=false;
@@ -742,15 +791,15 @@ globalThis.SessionsUI=(()=>{
   }
   if(!validDetail(r,body.id||r?.id))throw Error(badReceipt);
   if(body.action==='start'){
-   if(r.topic!==body.topic||r.mode!==body.mode||r.budget!==body.budget||r.lead!==body.lead||!!r.withMemory!==!!body.withMemory||
+   if(r.townFile!==body.townFile||r.topic!==body.topic||r.mode!==body.mode||r.budget!==body.budget||r.lead!==body.lead||!!r.withMemory!==!!body.withMemory||
     ['requireFull','deliver','handoff','nativeImage'].some(k=>!!r[k]!==!!body[k])||
     JSON.stringify((r.inputs||[]).map(f=>f.id))!==JSON.stringify(body.fileIds||[])||
     (r.inputs||[]).some((f,i)=>!sameFile(f,form?.inputs[i]))||
     (r.inputs||[]).some(f=>f.kind==='image')!==(body.imageMode==='original')||
     r.mode==='auto'&&!!r.review!==body.review||r.members.length!==body.members.length||
     body.members.some((m,i)=>m.agent!==r.members[i].agent||(m.role||'')!==(r.members[i].role||'')||m.session&&m.session!==r.members[i].session))throw Error(badReceipt);
-   form=null;
-   if(page()==='sessions')go(r.id);else toast(t('已收到回执 ','Receipt received ')+r.id)
+   if(!body.townFile)form=null;
+   if(page()==='sessions'||body.townFile&&page()==='new')go(r.id);else toast(t('已收到回执 ','Receipt received ')+r.id)
   }
   if(body.action==='recheck'){
    if(!number(r.version)||view?.id===body.id&&r.version<view.version)throw Error(badReceipt);
@@ -786,7 +835,7 @@ globalThis.SessionsUI=(()=>{
     if(!readOnly)try{await recover(body)}catch(check){issue=problemText(err.message)+' '+problemText(check.message)+' '+caution}
    }
    if(issue){
-    const actions=uncertain&&$('sxProblem')?control('lookup',t('只读核对原单','Check original receipt'),'','primary'):'';
+    const actions=uncertain?control('lookup',t('只读核对原单','Check original receipt'),'','primary'):'';
     if(!document.hidden&&!document.querySelector('dialog[open]')&&!window.CanvasBoard?.isOpen())
      showDialog(t('请核对多会话操作','Check the session action'),'<p class="expl">'+esc(issue)+'</p><div class="row wrap end">'+btn('close',t('关闭','Close'))+control('connections',t('排查连接','Check connections'))+actions+'</div>');
     else toast(issue)
@@ -826,6 +875,18 @@ globalThis.SessionsUI=(()=>{
   }
   if(cmd==='enter'&&Object.hasOwn(modes,key))return enter(key);
   if(uncertain||state.project.archived||readIssue)return;
+  if(cmd==='brief-trio'&&page()==='new'&&ready&&hasTrio()){
+   if(directTrio())return quickBrief();
+   // A new, editable, text-only proposal. No implicit send. Do not take
+   // hidden assignments, selected files, conversations or authorizations.
+   const next=fresh('auto',draft.topic||'',trio.map(agent=>({
+    agent,role:draft.split&&draft.agents.includes(agent)?draft.instructions[agent]||'':''
+   })));
+   next.lead='codex';
+   next.source=t('Codex 规划和定稿，Claude 与 Gemini 由你转交。请检查三位成员和用量。原草稿保留，未附带附件、权限或记忆。',
+    'Codex plans and edits. You relay Claude and Gemini turns. Review all three seats and the cost. Your original draft stays in place. No files, permissions or memory copied.');
+   return replace(next)
+  }
   if(cmd==='follow'){
    const v=lookup(key);if(v?.status!=='ready')return;
    return replace(fresh('ask','',[{agent:v.agent,session:v.id,lastRun:v.lastRun,role:''}]))
@@ -864,6 +925,11 @@ globalThis.SessionsUI=(()=>{
   const f=form,i=Number(key);
   if(cmd==='start')return start();
   if(cmd==='fresh')return replace(fresh());
+  if(cmd==='trio'&&hasTrio()){
+    const next=fresh('auto',form.topic,trio.map(agent=>({agent,role:form.members.find(m=>m.agent===agent)?.role||''})));
+    next.lead='codex';
+    return replace(next)
+  }
   if(cmd==='pick'||cmd==='unpick'){
    if(!fileId(key))return;
    if(cmd==='unpick')f.inputs=f.inputs.filter(item=>item.id!==key);
@@ -899,5 +965,44 @@ globalThis.SessionsUI=(()=>{
  });
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync()});
  document.addEventListener('close',()=>{if(alerts.size)setTimeout(()=>void alertRun(),120)},true);
- return {syncLead,title,isId,rows,merge,count,petState,boardRow,entry,render,decorate,sync,hasDraft}
+ // The project session list is already newest first. Replay the roster in
+ // creation order so an added seat never displaces a house on an older street.
+ // Keep the private identifiers here, even for a replacement or reordered team.
+ let streetCache;
+ function district(current){
+  if(!ready)return {street:[],busy:[],seats:[],ready:false};
+  if(streetCache?.runs!==data.runs){
+   const street=[],assignments=new Map(),known=new Map(),roles=new Set();
+   for(const r of data.runs.slice().reverse()){
+    const occupied=new Set(),seat=[],aliases=m=>[m.session,...(m.previousSessions||[])];
+    for(const [i,m] of r.members.entries()){
+     const id=aliases(m).map(a=>known.get(a)).find(q=>q&&!occupied.has(q));
+     if(id){seat[i]=id;occupied.add(id)}
+    }
+    for(const [i,m] of r.members.entries()){
+     if(!seat[i]){
+      let n=1,id=m.agent;
+      while(occupied.has(id))id=m.agent+'-'+(++n);
+      seat[i]=id;occupied.add(id);
+     }
+     if(seat[i]!==m.agent&&!street.includes(seat[i]))street.push(seat[i]);
+     for(const key of aliases(m))known.set(key,seat[i]);
+    }
+    const roleKey=r.members.some(m=>m.role?.trim())&&JSON.stringify(r.members.map(m=>[m.agent,m.role||'']));
+    assignments.set(r.id,{seat,active:r.status==='running',sameRoles:!!roleKey&&roles.has(roleKey)});
+    if(roleKey)roles.add(roleKey);
+   }
+   streetCache={runs:data.runs,street,assignments};
+  }
+  const {street,assignments}=streetCache,selected=assignments.get(current),busy=[];
+  for(const [id,row] of assignments)if(row.active&&id!==current)busy.push(...row.seat);
+  return {street,busy,seats:selected?.seat||[],sameRoles:!!selected?.sameRoles,ready:!readIssue};
+ }
+ function townStep(k,i){
+  if(view?.id!==k||page()!==k||!Number.isSafeInteger(i)||!view.messages[i]||!$('sxMessages'))return;
+  if(filters.has(k)){filters.delete(k);timeline(view)}
+  return $('sxMessages').children[i]
+ }
+ const town=k=>isId(k)&&view?.id===k?{item:view,adapters:data.adapters,stale:!!readIssue}:null;
+ return {town,district,townStep,syncLead,title,isId,rows,merge,count,petState,boardRow,entry,render,decorate,sync,hasDraft}
 })();

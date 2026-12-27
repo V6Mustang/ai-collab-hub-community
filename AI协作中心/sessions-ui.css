@@ -169,6 +169,10 @@ body:has(#sxEditor,#sxRun) #modal:has([data-do=confirm]) .expl{white-space:pre-l
 .sxFeatured h2{display:flex;align-items:center;gap:9px}
 .sxFeatured h2:before{content:"";width:5px;height:17px;border-radius:4px;background:var(--sx-warm)}
 .sxFeatured p{margin:7px 0 12px;color:#26494b;font-size:14px;line-height:1.75;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sxFeatured.sxFinalDocument p{display:block;white-space:pre-line;overflow-wrap:anywhere;max-height:8.75em}
+.sxFeatured.sxFinalDocument p::first-line{font-weight:700;color:#15463f}
+#modal .sxBriefPreview{line-height:1.58;white-space:pre-wrap;overflow-wrap:anywhere;max-height:56vh;overflow-y:auto}
+#modal .sxBriefPreview::first-line{font-weight:650;color:var(--ink,#173f3c)}
 #sxRun .sxFeatured .flat{color:#075f58;font-weight:600}
 .sxFeatured .sxFile{margin-top:10px;background:white;border:1px solid #d4e8e3;border-radius:10px;padding:10px 12px;gap:9px}
 .sxFeatured .sxFile>.i{color:var(--sx-teal);width:22px;height:22px}

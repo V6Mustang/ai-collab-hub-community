@@ -244,3 +244,140 @@ test('strict dispatch takes complete ordinary text, preserves BOM, and refuses e
  assert.throws(()=>files.describeFull([files.add('empty.txt',Buffer.from('  ')).id]));
  assert.deepEqual(files.describeFull([]),[])
 })
+
+// A production save can fail after writing both files but before publishing.
+// Exercise that boundary without actually locking the user's file system.
+function simulateRenameFailures(t, failures) {
+  const rename = fs.renameSync, attempts = [];
+  t.mock.method(fs,'renameSync',(from,to)=>{
+    if (path.basename(from).startsWith('.pending-f-')) {
+      attempts.push([from,to]);
+      const fail=failures[attempts.length-1];
+      if (fail) {
+        if (typeof fail==='function') fail(from,to);
+        throw Object.assign(new Error('fixture sharing lock'),{code:typeof fail==='string'?fail:'EPERM'});
+      }
+    }
+    return rename(from,to);
+  });
+  return attempts;
+}
+test('shared files retry a busy final rename in place without rewriting the reply',t=>{
+  const {files,root}=fixture(t),original=fs.openSync;
+  const writes=[];
+  t.mock.method(fs,'openSync',(file,...rest)=>{
+    if (rest[0]==='wx'&&String(file).includes('.pending-f-')) writes.push(path.basename(file));
+    return original(file,...rest);
+  });
+  const tries=simulateRenameFailures(t,['EPERM','EBUSY','EACCES']);
+  const body=Buffer.from('🐳'.repeat(20000)+'x'.repeat(27999)+'尾');
+  const meta=files.add('answer.md',body,{owner:'gemini',taskId:'t-example',runId:'r-example'});
+  assert.deepEqual(writes,['data.bin','meta.json']);
+  assert.ok(tries.length>=4&&tries.length<=5);
+  for (const pair of tries) assert.deepEqual(pair,tries[0]);
+  assert.deepEqual(fs.readdirSync(path.join(root,'shared-files')),[meta.id]);
+  const reopened=new Files(root);
+  assert.deepEqual(reopened.read(meta.id),body);
+  assert.deepEqual(reopened.list().map(m=>m.id),[meta.id]);
+});
+test('persistent sharing failure stops and cleans only the two unchanged staging files',t=>{
+  const {files,root}=fixture(t),tries=simulateRenameFailures(t,Array(10).fill('EPERM'));
+  rejects(()=>files.add('answer.txt',Buffer.from('reply')),/读写失败/);
+  assert.equal(tries.length,5);
+  assert.deepEqual(fs.readdirSync(path.join(root,'shared-files')),[]);
+});
+test('other file errors do not retry the rename',t=>{
+  const {files,root}=fixture(t),tries=simulateRenameFailures(t,['ENOSPC']);
+  rejects(()=>files.add('answer.txt',Buffer.from('reply')),/读写失败/);
+  assert.equal(tries.length,1);
+  assert.deepEqual(fs.readdirSync(path.join(root,'shared-files')),[]);
+});
+test('a new destination is never overwritten or removed on a retry',t=>{
+  const {files}=fixture(t);
+  const tries=simulateRenameFailures(t,[(_,to)=>{
+    fs.mkdirSync(to);
+    fs.writeFileSync(path.join(to,'keep'),'existing');
+  }]);
+  rejects(()=>files.add('answer.txt',Buffer.from('reply')),/冲突/);
+  assert.equal(tries.length,1);
+  assert.equal(fs.readFileSync(path.join(tries[0][1],'keep'),'utf8'),'existing');
+});
+test('changed staging data or metadata blocks publication even if the length matches',t=>{
+  const {files}=fixture(t);
+  const change=part=>from=>{
+    const file=path.join(from,part),buf=fs.readFileSync(file);
+    buf[0]^=1;
+    fs.writeFileSync(file,buf);
+  };
+  const tries=simulateRenameFailures(t,[change('data.bin'),change('meta.json')]);
+  for (const part of ['data.bin','meta.json']) {
+    rejects(()=>files.add('answer.txt',Buffer.from('reply')),/暂存文件/);
+    const [src,dst]=tries.at(-1);
+    assert.ok(!fs.existsSync(dst));
+    assert.deepEqual(fs.readdirSync(src),[part]);
+  }
+  assert.equal(tries.length,2);
+  assert.deepEqual(files.list(),[]);
+});
+test('a replaced staging folder is never published or cleared',t=>{
+  const {files,root}=fixture(t);
+  const originalRename=fs.renameSync;
+  const tries=simulateRenameFailures(t,[from=>{
+    originalRename(from,path.join(root,'original-stage'));
+    fs.mkdirSync(from);
+    fs.writeFileSync(path.join(from,'data.bin'),'reply');
+  }]);
+  rejects(()=>files.add('answer.txt',Buffer.from('reply')),/路径/);
+  const [src,dst]=tries[0];
+  assert.ok(!fs.existsSync(dst));
+  assert.equal(fs.readFileSync(path.join(src,'data.bin'),'utf8'),'reply');
+});
+
+test('a long lock preserves the reply for local recovery after restart without another dispatch',async t=>{
+  const {Queue}=require('./queue.cjs');
+  const {root,files}=fixture(t);
+  const tries=simulateRenameFailures(t,Array(5).fill('EBUSY'));
+  let calls=0;
+  const text='周六开放日，按侧门指示牌入园。';
+  const open=()=>new Queue({root,files,online:()=>true,run:async()=>{calls++;return {text}}});
+  const queue=open();
+  let id,job;
+  try {
+    id=queue.create({topic:'写一份邀请函',agents:['codex']}).id;
+    await new Promise(resolve=>setImmediate(resolve));
+    job=queue.get(id).jobs[0];
+    assert.equal(job.status,'done');
+    assert.equal(job.text,text);
+    assert.equal(job.outputId,null);
+    assert.equal(queue.summaries(id)[0].jobs[0].copyMissing,true);
+    assert.equal(tries.length,5);
+    assert.deepEqual(files.list(),[]);
+  } finally { queue.shutdown() }
+  const reopened=open();
+  try {
+    const saved=reopened.restoreCopy(id,'codex',job.runId).jobs[0];
+    assert.ok(saved.outputId,saved.note);
+    assert.deepEqual(new Files(root).read(saved.outputId),Buffer.from(text));
+    const again=reopened.restoreCopy(id,'codex',job.runId).jobs[0];
+    assert.equal(again.outputId,saved.outputId);
+    assert.equal(files.list().length,1);
+    assert.equal(calls,1);
+  } finally { reopened.shutdown() }
+});
+
+test('a partial write is cleaned locally and never retried as a rename',t=>{
+  const {files,root}=fixture(t),original=fs.writeFileSync;
+  const tries=simulateRenameFailures(t,[]);
+  let writes=0;
+  t.mock.method(fs,'writeFileSync',(file,bytes,...rest)=>{
+    if (typeof file==='number'&&++writes===2) {
+      original(file,bytes.subarray(0,7));
+      throw Object.assign(new Error('mock short write'),{code:'ENOSPC'});
+    }
+    return original(file,bytes,...rest);
+  });
+  rejects(()=>files.add('answer.txt',Buffer.from('reply')),/读写失败/);
+  assert.equal(writes,2);
+  assert.deepEqual(tries,[]);
+  assert.deepEqual(fs.readdirSync(path.join(root,'shared-files')),[]);
+});

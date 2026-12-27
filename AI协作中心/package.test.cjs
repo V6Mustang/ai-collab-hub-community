@@ -7,6 +7,21 @@ const {createHash}=require('node:crypto');
 const {build,manifest}=require('./package.cjs');
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const expect=[
+ 'town-assets.cjs','town-desk.cjs','town-log.cjs','town-handoff.cjs','town-local.cjs','town-link.cjs','town-setup.cjs','town-agy.cjs','town-go.cjs','town-delivery.cjs','打开协作小镇.exe','00-先打开小镇.txt',
+ '快速开始.html','TOWN_START.md','CLAUDE.md','GEMINI.md',
+  'town/notebook.mjs','town/chronicle.mjs','town/seal.mjs','town/desk.mjs',
+  'town/square.mjs','town/board.mjs','town/bulletin.mjs','town/feedback.mjs','town/labels.mjs','town/controls.mjs',
+  'town/entry.js','town/entry.css','town/progress.mjs','town/watch.mjs','town/watch.css','town/math.mjs',
+  'town/mesh.mjs','town/batches.mjs','town/grid.mjs','town/story.mjs','town/camera.mjs','town/terrain.mjs',
+  'town/models.mjs','town/residents.mjs','town/craft.mjs','town/village.mjs','town/interiors.mjs','town/render.mjs',
+  'town/paper/idle0.webp','town/paper/idle1.webp','town/paper/idle2.webp','town/paper/idle3.webp',
+  'town/paper/working0.webp','town/paper/working1.webp','town/paper/working2.webp','town/paper/working3.webp',
+  'town/paper/working4.webp','town/paper/working5.webp','town/paper/done0.webp','town/paper/done1.webp',
+  'town/paper/shut0.webp','town/paper/focus0.webp','town/paper/front0.webp','town/paper/front1.webp',
+  'town/paper/front2.webp','town/paper/front3.webp','town/paper/front4.webp','town/paper/front5.webp',
+  'town/paper/front6.webp','town/paper/front7.webp','town/paper/rear0.webp','town/paper/rear1.webp',
+  'town/paper/rear2.webp','town/paper/rear3.webp','town/paper/rear4.webp','town/paper/rear5.webp',
+  'town/paper/rear6.webp','town/paper/rear7.webp',
  'Start Here.html','Start Hub.cmd','Stop Hub.cmd','locale.js','strings-en.js','messages-en.js','cli-en.cjs','AGENTS.en.md','USER_GUIDE.en.md','ARTWORK.en.md','REFERENCE.en.md','MCP.en.md','connector/README.en.md','skills/ai-collab-hub/SKILL.en.md',
  'agent-cli.cjs','hub.cmd','mcp.cjs','schema.cjs','MCP.md','接口参考.md','LICENSE','ARTWORK.md','第一次使用.html','welcome.css','welcome.js','entry.js','connect.cjs','install-skill.cjs',
  'skills/ai-collab-hub/SKILL.md','skills/ai-collab-hub/agents/openai.yaml','skills/ai-collab-hub/scripts/hub.cjs',
@@ -20,9 +35,9 @@ const expect=[
  'AGENTS.md','ag.cjs','avatars/claude-amber.png','avatars/costume.png','avatars/sleeves.png','avatars/gemini.png','avatars/white-dragon.png',
  'harbor.jpg','brand.svg','codex-peer.cjs','codex.cjs','connector/README.md','connector/hub-sidecar.cjs',
  'connector/installer.cjs','files.cjs','full-read.cjs','usage.cjs','workbench.js','workbench.css','twins.cjs','twins-cli.cjs','twins-driver.cjs','twins-bridge.cjs','twins-ui.js','twins-ui.css','sessions.cjs','sessions-store.cjs','session-files.cjs','CHANGELOG.md','sessions-steps.cjs','sessions-codex.cjs','sessions-cli.cjs','mcp-sessions.cjs','sessions-ui.js','sessions-ui.css','attention.cjs','connection-alerts.js','connection-alerts.css','hub.cjs','image-stage.cjs','index.html','launcher.cjs',
- 'panel.css','panel.js','queue.cjs','v2.cjs','vision-entry.cjs','停止协作中心.cmd','启动协作中心.cmd','简明使用说明.md'
+ 'panel.css','panel.js','queue.cjs','local-rename.cjs','v2.cjs','vision-entry.cjs','停止协作中心.cmd','启动协作中心.cmd','简明使用说明.md'
 ].sort();
-const archiveName='AI-Collab-Hub-v2.8.4-Windows.zip';
+const archiveName='AI-Collab-Hub-v2.8.4-Town-Windows.zip';
 const previousNames=['AI协作中心_V2.2.4_桌宠统一画风版.zip','AI协作中心_V2.2.3_完整发尾版.zip','AI协作中心_V2.2.2_白米饭桌宠版.zip','AI协作中心_V2.1_通用版.zip','AI协作中心_V2.1.1_桌宠版.zip','AI协作中心_V2.1.2_原画桌宠版.zip','AI协作中心_V2.1.3_原画桌宠版.zip','AI协作中心_V2.1.4_原画桌宠版.zip','AI协作中心_V2.1.5_原画桌宠版.zip'];
 function fixture(t){
  const parent=fs.realpathSync.native(os.tmpdir());
@@ -40,7 +55,7 @@ function fixture(t){
   fs.writeFileSync(file(name),value);
  };
  for(const name of expect){
-  const content=/\.(png|jpg)$/.test(name)?fs.readFileSync(path.join(__dirname,name)):
+  const content=/\.(png|jpg|webp|exe)$/.test(name)?fs.readFileSync(path.join(__dirname,name)):
     '中文示例 '+name+' / NoLogo / http://127.0.0.1:48733/\n';
   put(name,content);
  }
@@ -79,6 +94,8 @@ function inspectZIP(b,file){
 test('strict allowlist, deterministic UTF-8 ZIP with one root and no personal state',t=>{
  const {put,root,file,out}=fixture(t);
  assert.deepEqual([...manifest].sort(),expect);
+ const {modules,illustrations}=require('./town-assets.cjs');
+ assert.deepEqual(manifest.filter(n=>n.startsWith('town/')).sort(),[...modules,...illustrations].sort(),'town service and distribution must contain the same reviewed assets');
  for(const name of previousNames)put(name,'original-release '+name);
  for(const name of ['skills/ai-collab-hub/hub.local.json','skills/ai-collab-hub/secret.txt','data/tasks/private.json','data/files/image.png','connector/routes.local.json',
   '主Agent工作区/home/codex/w-abcdef0123456789/private.zip','data/persona.json','connector/exchange/input.json',
@@ -140,6 +157,9 @@ test('private markers stop release without logging their values or replacing an 
   assert.equal(fs.readFileSync(out,'utf8'),'existing');
  }
  put('connector/README.md','通用说明');
+ fs.appendFileSync(file('打开协作小镇.exe'),'unreviewed build');
+ assert.throws(()=>build(root,{replace:true}),/小镇启动器校验失败/);
+ put('打开协作小镇.exe',fs.readFileSync(path.join(__dirname,'打开协作小镇.exe')));
  fs.appendFileSync(file('avatars/gemini.png'),'do not distribute');
  assert.throws(()=>build(root,{replace:true}),/头像校验失败/);
  assert.equal(fs.readFileSync(out,'utf8'),'existing');
